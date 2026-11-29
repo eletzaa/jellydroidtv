@@ -140,19 +140,19 @@ ORTE=("Deutschland" "Österreich" "Schweiz" "Niederlande" "Belgien" "Luxemburg" 
 
 # Gemerkte Eingaben (ohne Passwörter und Tokens)
 M_IP=""; M_PORT=5555; M_JF_URL=""; M_SEERR_URL=""; M_SEERR_USER=""; M_SEERR_ART=jellyfin
-M_DIENSTE=""; M_REIHEN=""; M_JF_APP=com.edde746.plezy; M_THEME=DARK; M_ORT=0; M_DNS=dns.adguard-dns.com
+M_DIENSTE=""; M_REIHEN=""; M_JF_APP=com.edde746.plezy; M_THEME=DARK; M_ORT=0
 M_AIRPLAY=1; M_AIRPLAY_NAME=Jellydroid; M_SCHRIFT=standard; M_SCHRIFT_PFAD=""
 M_HA=1; M_HA_POPUP=1; M_HA_TV=""; M_HA_BELL=""; M_HA_DOOR=""
 # shellcheck disable=SC1090
 [ -f "$EINST" ] && . "$EINST"
 save_merk() {
-    { for v in M_IP M_PORT M_JF_URL M_SEERR_URL M_SEERR_USER M_SEERR_ART M_DIENSTE M_REIHEN M_JF_APP M_THEME M_ORT M_DNS M_AIRPLAY M_AIRPLAY_NAME M_SCHRIFT M_SCHRIFT_PFAD M_HA M_HA_POPUP M_HA_TV M_HA_BELL M_HA_DOOR; do
+    { for v in M_IP M_PORT M_JF_URL M_SEERR_URL M_SEERR_USER M_SEERR_ART M_DIENSTE M_REIHEN M_JF_APP M_THEME M_ORT M_AIRPLAY M_AIRPLAY_NAME M_SCHRIFT M_SCHRIFT_PFAD M_HA M_HA_POPUP M_HA_TV M_HA_BELL M_HA_DOOR; do
         printf '%s=%q\n' "$v" "${!v}"; done; } > "$EINST"
 }
 
 # Zustand
 GERAET=""; VERBUNDEN=0; MODELL=""; PAKETE=" "; DEAKTIVIERT=" "; LAUNCHER_DA=0; ALT_LAUNCHER_DA=0; SICHER_ORDNER=""
-OPT_APK=0; SEL_APPS=""; METHODE=uninstall; OPT_DNS=0; OPT_ANIM=0
+OPT_APK=0; SEL_APPS=""; METHODE=uninstall; OPT_ANIM=0
 OPT_LAUNCHER=0; APK_DATEI=""; OPT_HOME=1; OPT_FAV=1; AVATAR=""
 JF_TOKEN=""; JF_USER=""; JF_USERNAME=""; JF_DEVICE=""; JF_SERVER=""
 SEERR_COOKIE=""; SEERR_UID=-1; SEERR_NAME=""
@@ -305,15 +305,10 @@ step_bloatware() {
     METHODE="$m"
     local def; [ "$modus" = voll ] && def=on || def=off
     local ex
-    ex=$(ui_checklist "Werbefilter und Tempo" "Zusätzliche Einstellungen:" \
-        dns "Privates DNS als Werbefilter setzen ($M_DNS)" "$def" \
+    ex=$(ui_checklist "Tempo" "Zusätzliche Einstellungen:" \
         anim "Animationen verkürzen (halbe Dauer)" "$def") || return 1
-    OPT_DNS=0; OPT_ANIM=0
-    [[ "$ex" == *dns* ]] && OPT_DNS=1; [[ "$ex" == *anim* ]] && OPT_ANIM=1
-    if [ $OPT_DNS = 1 ]; then
-        local d; d=$(ui_input "Privates DNS" "Hostname des DNS-Anbieters:" "$M_DNS") || return 1
-        [[ "$d" =~ ^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]] && M_DNS="$d" || { ui_msg "Privates DNS" "Ungültiger Hostname, Werbefilter wird übersprungen."; OPT_DNS=0; }
-    fi
+    OPT_ANIM=0
+    [[ "$ex" == *anim* ]] && OPT_ANIM=1
     save_merk
 }
 
@@ -738,7 +733,7 @@ step_restore() {
         ui_msg "Vergleich" "Seit der Sicherung entfernt: $fehlen\nSeitdem neu installiert: $neu (bleiben)\nAPK-Dateien gesichert: $([ -d "$SICHER/$R_ORDNER/apks" ] && echo ja || echo nein)"
     fi
     local -a opt=()
-    [ -n "$R_ORDNER" ] && opt+=(apps "Entfernte und deaktivierte Apps zurückholen" on einst "Einstellungen zurücksetzen (Privates DNS, Animationen)" on)
+    [ -n "$R_ORDNER" ] && opt+=(apps "Entfernte und deaktivierte Apps zurückholen" on einst "Einstellungen zurücksetzen (Animationen)" on)
     [ -n "$R_ORDNER" ] && [ -d "$SICHER/$R_ORDNER/apks" ] && opt+=(apk "Fehlende Play-Store-Apps aus APK neu installieren" off)
     { [ $LAUNCHER_DA = 1 ] || [ $ALT_LAUNCHER_DA = 1 ]; } && opt+=(home "Startbildschirm zurück auf Android TV" off deinst "Eigenen Launcher deinstallieren" off)
     [ ${#opt[@]} -eq 0 ] && return 1
@@ -783,15 +778,24 @@ do_entfernen() {
     done
     mv "$SICHER/letzte-auswahl.txt.neu" "$SICHER/letzte-auswahl.txt"
     [ -n "$SICHER_ORDNER" ] && cp "$SICHER/letzte-auswahl.txt" "$SICHER_ORDNER/entfernt.txt"
-    if [ $OPT_DNS = 1 ]; then
-        tvsh 'settings put global private_dns_mode hostname' >/dev/null
-        tvsh "settings put global private_dns_specifier $M_DNS" >/dev/null
-        log "  Privates DNS: $(tvsh 'settings get global private_dns_specifier')"
-    fi
     if [ $OPT_ANIM = 1 ]; then
         for p in window_animation_scale transition_animation_scale animator_duration_scale; do tvsh "settings put global $p 0.5" >/dev/null; done
         log "  Animationen: 0.5"
     fi
+}
+
+# Uhrzeit automatisch stellen und Privates DNS auf "Automatisch". Ein festes Privates DNS (z. B. ein
+# Werbefilter) braucht die richtige Uhrzeit für TLS. Fernseher ohne Uhr-Batterie starten nach einer
+# Stromtrennung mit dem Firmware-Datum und kommen dann weder an DNS noch an die Uhrzeit: kein Internet.
+set_netz_und_zeit() {
+    if [ "$(trim "$(tvsh 'settings get global private_dns_mode')")" = hostname ]; then
+        tvsh 'settings put global private_dns_mode opportunistic' >/dev/null
+        tvsh 'settings delete global private_dns_specifier' >/dev/null
+        log "  Privates DNS: automatisch (festes DNS entfernt)"
+    fi
+    tvsh 'settings put global auto_time 1' >/dev/null
+    tvsh 'settings put global auto_time_zone 1' >/dev/null
+    log "  Uhrzeit: automatisch"
 }
 
 # Nach "am force-stop" bindet Android die Bedienungshilfe des Launchers nicht neu an, die Home-Taste
@@ -1015,6 +1019,7 @@ do_restore() {
         local ns k v
         while IFS='|' read -r ns k v; do
             [ -z "$k" ] && continue; [[ "$k" == *accessibility* ]] && continue   # regelt der Startbildschirm-Punkt
+            [[ "$k" == private_dns* ]] && continue   # festes Privates DNS nicht zurückholen (siehe set_netz_und_zeit)
             if [ -z "$v" ] || [ "$v" = null ]; then tvsh "settings delete $ns $k" >/dev/null; else tvsh "settings put $ns $k $v" >/dev/null; fi
             log "  $k = $v"
         done < "$d/einstellungen.txt"
@@ -1045,8 +1050,9 @@ zusammenfassung() {
     fi
     if [ "$modus" = voll ] || [ "$modus" = erneut ]; then
         z+="2. $(echo $SEL_APPS | wc -w) Apps $([ "$METHODE" = disable ] && echo deaktivieren || echo 'für deinen Benutzer entfernen')\n"
-        [ $OPT_DNS = 1 ] && z+="   Privates DNS: $M_DNS\n"; [ $OPT_ANIM = 1 ] && z+="   Animationen: halbe Dauer\n"
+        [ $OPT_ANIM = 1 ] && z+="   Animationen: halbe Dauer\n"
     fi
+    case "$modus" in voll|erneut|launcher|update) z+="   Uhrzeit und Privates DNS: automatisch\n" ;; esac
     if [ "$modus" = voll ] || [ "$modus" = launcher ]; then
         [ $OPT_LAUNCHER = 1 ] && z+="3. Launcher installieren: $(basename "$APK_DATEI")$([ $OPT_HOME = 1 ] && echo ', Home-Taste übernehmen')\n"
         local jf se
@@ -1081,6 +1087,7 @@ step_ausfuehren() {
         update)    do_sicherung 0; do_update ;;
         restore)   do_restore ;;
     esac
+    case "$modus" in voll|erneut|launcher|update) set_netz_und_zeit ;; esac
     { [ "$modus" = voll ] || [ "$modus" = launcher ] || [ "$modus" = update ]; } && [ $LAUNCHER_DA = 1 ] && tvsh "am start -n $LAUNCHER_PKG/.MainActivity" >/dev/null
     log "=== Fertig ==="
     lade_pakete

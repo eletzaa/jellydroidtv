@@ -1,4 +1,4 @@
-# Rueckgaengig: Privates DNS auf "Automatisch", Animationen auf 1.0 (Zustand vor der Aenderung).
+# Rueckgaengig: Animationen auf 1.0, Privates DNS bleibt auf "Automatisch".
 param([string]$Ip)
 $adb    = Join-Path $PSScriptRoot '..\platform-tools\adb.exe'
 . (Join-Path $PSScriptRoot '..\skripte\fernseher.ps1')
