@@ -13,9 +13,6 @@ Philips-Registrierung (sonst Absturzschleife), TV-Guide, Android-TV-Startbildsch
 YouTube ohne Werbung
 SmartTube ersetzt die YouTube-App ohne Werbung. Trailer aus dem Launcher öffnen sich dann dort.
 
-Werbefilter per Privatem DNS
-AdGuard-DNS blockt Werbung und Tracker in vielen Apps. Lädt eine App nicht mehr richtig, im Installer unter Wiederherstellen die Einstellungen zurücksetzen.
-
 Jellyfin-Anmeldung per Quick Connect
 Der Installer zeigt einen Code. Gib ihn in Jellyfin am Handy oder PC ein (Profil > Quick Connect), dann ist der Fernseher angemeldet, ohne dass du ein Passwort tippst.
 

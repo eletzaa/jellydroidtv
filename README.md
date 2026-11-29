@@ -6,7 +6,7 @@ Jellydroid macht aus einem Android-TV-Gerät einen Fernseher ohne Werbung, desse
 
 ## Was anders ist als bei Android TV
 
-Android TV zeigt ab Werk gesponserte Reihen, Empfehlungen von Streaminganbietern und vorinstallierte Apps des Herstellers. Jellydroid entfernt diese Apps, filtert Werbung über Privates DNS und ersetzt den Startbildschirm. Übrig bleiben die eigenen Favoriten, die eigene Mediathek und die Apps, die man wirklich nutzt.
+Android TV zeigt ab Werk gesponserte Reihen, Empfehlungen von Streaminganbietern und vorinstallierte Apps des Herstellers. Jellydroid entfernt diese Apps und ersetzt den Startbildschirm. Übrig bleiben die eigenen Favoriten, die eigene Mediathek und die Apps, die man wirklich nutzt.
 
 Jellyfin ist fest in den Startbildschirm eingebaut. Weiterschauen, Beliebtes und Genres kommen direkt aus der eigenen Mediathek, mit Auflösung und Tonformat im Detail-Fenster. Abgespielt wird mit einem Klick in [Plezy](https://github.com/edde746/plezy). Serien lassen sich als gesehen markieren oder ausblenden.
 
@@ -42,7 +42,7 @@ Die Bilder sind ein Nachbau der Oberfläche aus dem Launcher-Code mit Platzhalte
 | `installer/` | Geführter Installer für Windows und Linux. Der einfachste Einstieg. |
 | `launcher/` | Quellcode des Launchers, Kotlin mit Jetpack Compose for TV. |
 | `docs/` | Screenshots und der HTML-Nachbau der Oberfläche, aus dem sie entstehen. |
-| `skripte/` | Einzelne PowerShell-Skripte für ADB: Apps entfernen und zurückholen, DNS, Animationen. |
+| `skripte/` | Einzelne PowerShell-Skripte für ADB: Apps entfernen und zurückholen, Uhrzeit/DNS, Animationen. |
 
 ## Vorbereitung am Fernseher
 
@@ -67,7 +67,7 @@ Mehr dazu in [`installer/LIESMICH.md`](installer/LIESMICH.md).
 | `stufe1.ps1` | Werbe- und Telemetrie-Apps deaktivieren | `stufe1-rueckgaengig.ps1` |
 | `stufe1-uninstall.ps1` | Dieselben Apps für Benutzer 0 entfernen | `stufe1-uninstall-rueckgaengig.ps1` |
 | `stufe2-entfernen.ps1` | Weitere vorinstallierte Apps entfernen | `stufe2-wiederherstellen.ps1` |
-| `dns-animationen.ps1` | Privates DNS über AdGuard, kürzere Animationen | `dns-animationen-rueckgaengig.ps1` |
+| `dns-animationen.ps1` | Uhrzeit und Privates DNS auf Automatisch, kürzere Animationen | `dns-animationen-rueckgaengig.ps1` |
 
 ADB wird unter `platform-tools/adb.exe` im Hauptordner erwartet. Der Installer legt es dort an, alternativ die [Platform-Tools von Google](https://developer.android.com/tools/releases/platform-tools) entpacken. Die Adresse des Fernsehers kommt aus `-Ip`, sonst aus der letzten Installer-Verbindung, sonst fragt das Skript.
 

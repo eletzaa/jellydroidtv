@@ -68,7 +68,7 @@ $Gruppen = [ordered]@{
 
 # Gemerkte Eingaben vom letzten Mal (ohne Passwörter und Tokens)
 $Merk = [ordered]@{ ip = ''; port = '5555'; jellyfinUrl = ''; seerrUrl = ''; seerrUser = ''; seerrArt = 'jellyfin';
-    dienste = @(); reihen = @(); jellyfinApp = 'com.edde746.plezy'; theme = 'DARK'; ort = 0; dns = 'dns.adguard-dns.com'; airplay = $true; airplayName = 'Jellydroid'; schrift = 'standard'; schriftDateien = @()
+    dienste = @(); reihen = @(); jellyfinApp = 'com.edde746.plezy'; theme = 'DARK'; ort = 0; airplay = $true; airplayName = 'Jellydroid'; schrift = 'standard'; schriftDateien = @()
     ha = $true; haPopup = $true; haTv = ''; haBell = ''; haDoor = '' }
 if (Test-Path $EinstDatei) {
     try {
@@ -460,9 +460,7 @@ $RbUninst.Text = 'Für meinen Benutzer entfernen (empfohlen)'; $RbUninst.Left = 
 $RbDisable = New-Object System.Windows.Forms.RadioButton
 $RbDisable.Text = 'Nur deaktivieren'; $RbDisable.Left = 370; $RbDisable.Top = 406; $RbDisable.Width = 200
 foreach ($ctl in @($RbUninst, $RbDisable)) { $p.Controls.Add($ctl) }
-$ChkDns = Chk 'Werbefilter: Privates DNS setzen auf' 0 438 300; $p.Controls.Add($ChkDns)
-$TxtDns = Txt $Merk.dns 300 436 220; $p.Controls.Add($TxtDns)
-$ChkAnim = Chk 'Animationen verkürzen (halbe Dauer, Fernseher wirkt flotter)' 0 466 500; $p.Controls.Add($ChkAnim)
+$ChkAnim = Chk 'Animationen verkürzen (halbe Dauer, Fernseher wirkt flotter)' 0 452 500; $p.Controls.Add($ChkAnim)
 $ChkGefahr = Chk 'Ich habe den Hinweis gelesen und entferne Apps auf eigene Gefahr.' 0 500 740; $ChkGefahr.Font = $FontB
 $p.Controls.Add($ChkGefahr)
 
@@ -525,15 +523,13 @@ $Pages['bloatware'] = @{ Panel = $p
             $fremd = @($vor | Where-Object { $katPakete -notcontains $_ -and $S.Pakete -contains $_ })
             if ($fremd.Count -gt 0) { $ChkExperte.Checked = $true }
             Fill-Apps $vor
-            $ChkDns.Checked = ($S.Modus -eq 'voll'); $ChkAnim.Checked = ($S.Modus -eq 'voll')
+            $ChkAnim.Checked = ($S.Modus -eq 'voll')
             $script:AppsGeladen = $true
         }
     }
     Leave = {
         $sel = Get-AppAuswahl
         if ($sel.Count -gt 0 -and -not $ChkGefahr.Checked) { Msg 'Bitte bestätige den Hinweis "auf eigene Gefahr" oder wähle keine App aus.' 'Warning'; return $false }
-        if ($ChkDns.Checked -and $TxtDns.Text.Trim() -notmatch '^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$') { Msg 'Bitte einen gültigen DNS-Hostnamen eingeben, z. B. dns.adguard-dns.com.' 'Warning'; return $false }
-        $Merk.dns = $TxtDns.Text.Trim(); Save-Merk
         return $true
     } }
 
@@ -1184,7 +1180,7 @@ $LbSich.Left = 0; $LbSich.Top = 96; $LbSich.Width = 360; $LbSich.Height = 200
 $p.Controls.Add($LbSich)
 $LblSichInfo = Lbl '' 380 96 360 200; $p.Controls.Add($LblSichInfo)
 $ChkRApps = Chk 'Entfernte und deaktivierte Apps zurückholen' 0 310 740; $ChkRApps.Checked = $true
-$ChkREinst = Chk 'Einstellungen zurücksetzen (Privates DNS, Animationen)' 0 338 740; $ChkREinst.Checked = $true
+$ChkREinst = Chk 'Einstellungen zurücksetzen (Animationen)' 0 338 740; $ChkREinst.Checked = $true
 $ChkRHome = Chk 'Startbildschirm zurück auf Android TV (Launcher-Home-Taste ausschalten)' 0 366 740
 $ChkRDeinst = Chk 'Eigenen Launcher deinstallieren' 0 394 740
 $ChkRApk = Chk 'Fehlende Play-Store-Apps aus gesicherten APK-Dateien neu installieren' 0 422 740
@@ -1266,9 +1262,9 @@ function Plan-Text {
         $sel = Get-AppAuswahl
         $art = if ($RbDisable.Checked) { 'deaktivieren' } else { 'für deinen Benutzer entfernen' }
         $z += "2. $($sel.Count) Apps $art"
-        if ($ChkDns.Checked) { $z += "    Privates DNS: $($TxtDns.Text)" }
         if ($ChkAnim.Checked) { $z += '    Animationen: halbe Dauer' }
     }
+    if ($S.Modus -in @('voll','erneut','launcher','update')) { $z += '    Uhrzeit und Privates DNS: automatisch' }
     if ($S.Modus -in @('voll','launcher')) {
         if ($ChkLauncher.Checked) { $z += "3. Launcher installieren: $(Split-Path $TxtApk.Text -Leaf)" + $(if ($ChkHome.Checked) { ', Home-Taste übernehmen' } else { '' }) }
         $jf = if ($S.JfToken) { "Jellyfin angemeldet als $($S.JfUserName)" } elseif ($TxtJf.Text) { 'Jellyfin-Adresse ohne Anmeldung' } else { 'ohne Jellyfin' }
@@ -1341,15 +1337,24 @@ function Do-Entfernen {
     }
     $zeilen | Set-Content (Join-Path $SicherDir 'letzte-auswahl.txt') -Encoding UTF8
     if ($S.SicherungOrdner) { $zeilen | Set-Content (Join-Path $S.SicherungOrdner 'entfernt.txt') -Encoding UTF8 }
-    if ($ChkDns.Checked) {
-        [void](TvShell 'settings put global private_dns_mode hostname')
-        [void](TvShell "settings put global private_dns_specifier $($TxtDns.Text.Trim())")
-        Log "  Privates DNS: $(TvShell 'settings get global private_dns_specifier')"
-    }
     if ($ChkAnim.Checked) {
         foreach ($k in @('window_animation_scale','transition_animation_scale','animator_duration_scale')) { [void](TvShell "settings put global $k 0.5") }
         Log '  Animationen: 0.5'
     }
+}
+
+# Uhrzeit automatisch stellen und Privates DNS auf "Automatisch". Ein festes Privates DNS (z. B. ein
+# Werbefilter) braucht die richtige Uhrzeit für TLS. Fernseher ohne Uhr-Batterie starten nach einer
+# Stromtrennung mit dem Firmware-Datum und kommen dann weder an DNS noch an die Uhrzeit: kein Internet.
+function Set-NetzUndZeit {
+    if ((TvShell 'settings get global private_dns_mode').Trim() -eq 'hostname') {
+        [void](TvShell 'settings put global private_dns_mode opportunistic')
+        [void](TvShell 'settings delete global private_dns_specifier')
+        Log '  Privates DNS: automatisch (festes DNS entfernt)'
+    }
+    [void](TvShell 'settings put global auto_time 1')
+    [void](TvShell 'settings put global auto_time_zone 1')
+    Log '  Uhrzeit: automatisch'
 }
 
 # Nach "am force-stop" bindet Android die Bedienungshilfe des Launchers nicht neu an, die Home-Taste
@@ -1585,6 +1590,7 @@ function Do-Restore {
         foreach ($z in (Read-Liste (Join-Path $d 'einstellungen.txt'))) {
             $t = $z -split '\|', 3
             if ($t.Count -lt 3 -or $t[1] -like '*accessibility*') { continue }   # Bedienungshilfen regelt der Startbildschirm-Punkt
+            if ($t[1] -like 'private_dns*') { continue }   # festes Privates DNS nicht zurückholen (siehe Set-NetzUndZeit)
             if ($t[2] -eq 'null' -or -not $t[2]) { [void](TvShell "settings delete $($t[0]) $($t[1])") }
             else { [void](TvShell "settings put $($t[0]) $($t[1]) $($t[2])") }
             Log "  $($t[1]) = $($t[2])"
@@ -1609,6 +1615,7 @@ $BtnLos.Add_Click({
             'update'    { Do-Sicherung $false; $Bar.Value = 30; Do-Update }
             'restore'   { Do-Restore }
         }
+        if ($S.Modus -in @('voll','erneut','launcher','update')) { Set-NetzUndZeit }
         $Bar.Value = 100
         Log '=== Fertig ==='
         if ($S.Modus -in @('voll','launcher','update') -and $S.LauncherDa) { [void](TvShell "am start -n $LauncherPkg/.MainActivity") }
