@@ -109,5 +109,8 @@ class SeerrState(
         }
     }
 
+    /** Suche (Lupe in der Leiste). Wirft bei Fehlern, damit die Oberfläche sie anzeigen kann. */
+    suspend fun search(query: String): List<MediaItem> = withContext(Dispatchers.IO) { client.search(query) }.also { loggedIn = client.isLoggedIn }
+
     fun logout() { client.logout(); loggedIn = false; requests = emptyList(); popular = emptyList(); genreRows = emptyList() }
 }

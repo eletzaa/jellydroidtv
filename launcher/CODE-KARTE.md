@@ -1,6 +1,6 @@
 # Code-Karte Jellydroid (launcher/)
 
-Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.10.
+Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.11.
 
 ## Start und Systemdienste (app/src/main/java/de/jellydroid/launcher/)
 - `JellydroidApp.kt`: Application, führt SetupImport aus (nur im Hauptprozess), startet HA und AirPlay
@@ -13,7 +13,9 @@ Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.10.
 - `Screens.kt`: Startseite (Favoriten) und Apps. `Tiles.kt`: App-Kacheln. `AppMenu.kt`: Langdruck-Menü
 - `Discover.kt`: Entdecken, Hero-Banner, Medienreihen, **DetailDialog** (Technik-Etiketten, Markierungen), StartHero, ContinueWatchingRow, PillButton
 - `ConfigScreen.kt`: Launcher Konfiguration (Konten, Design, Dienste, Genres, AirPlay, HA, Menütaste)
-- `TopBar.kt`: obere Leiste/Systemkapsel. `Palette.kt`: Farben hell/dunkel. `Theme.kt`: Textstile (`DisplayFont`/`TextFont`), `appleSpring()`. `AppFonts.kt`: Inter oder eigene Schrift aus `filesDir/schrift/` (vom Installer, `config.font`)
+- `TopBar.kt`: obere Leiste/Systemkapsel, Lupe und Ausfahr-Animation der Suche.
+- `Search.kt`: Suche (`SearchState`, Seerr-Suche mit Verzögerung, Dropdown mit 3 Treffern, Popup mit allen Treffern und Filter).
+- `Palette.kt`: Farben hell/dunkel. `Theme.kt`: Textstile (`DisplayFont`/`TextFont`), `appleSpring()`. `AppFonts.kt`: Inter oder eigene Schrift aus `filesDir/schrift/` (vom Installer, `config.font`)
 - `Icons.kt`: gezeichnete Symbole. `Avatar.kt`, `LongPress.kt` (`okKey`)
 
 ## Sidebar (sidebar/)
@@ -28,7 +30,7 @@ Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.10.
 ## Medien (jellyfin/)
 - `JellyfinClient.kt`: REST (Quick Connect, Weiterschauen, Genres, `techInfo`, `markPlayed`). `MediaItem`
 - `JellyfinState.kt`: Reihen, `play` (Plezy), `complete`, `seriesWatched`, `hideSeries`
-- `SeerrClient.kt` / `SeerrState.kt`: Trends, Genres, Anfragen, Streamingdienste
+- `SeerrClient.kt` / `SeerrState.kt`: Trends, Genres, Anfragen, Streamingdienste, Suche (`search`)
 - `LocalMarks.kt`: lokale Markierungen (Prefs "marks"). `MediaActions.kt`: Plezy- und Trailer-Links. `RemoteImage.kt`: Bildcache
 
 ## Daten (data/)

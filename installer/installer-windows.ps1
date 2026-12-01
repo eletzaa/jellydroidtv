@@ -312,7 +312,7 @@ $p = New-Page 'Fernseher vorbereiten' ''
 $vorb = @(
     'Fernseher und dieser PC sind im selben Heimnetz (WLAN oder Kabel).',
     'Entwickleroptionen sind aktiv: Einstellungen > Geräteeinstellungen > Info > 7-mal auf "Build" drücken, bis "Du bist jetzt Entwickler" erscheint. Bei Philips: Einstellungen > Alle Einstellungen > Android-Einstellungen > Geräteeinstellungen > Info.',
-    'USB-Debugging ist eingeschaltet: Geräteeinstellungen > Entwickleroptionen > USB-Debugging. Gibt es dort "Netzwerk-Debugging" oder "ADB über Netzwerk", das ebenfalls einschalten.',
+    'USB-Debugging ist eingeschaltet: Geräteeinstellungen > Entwickleroptionen > USB-Debugging. Gibt es dort "Netzwerk-Debugging" oder "ADB über Netzwerk", das ebenfalls einschalten. Google TV: "Kabelloses Debugging".',
     'Die IP-Adresse des Fernsehers ist bekannt: Einstellungen > Netzwerk und Internet > dein Netzwerk > IP-Adresse (z. B. 192.168.1.50). Du kannst sie auf der nächsten Seite auch suchen lassen.',
     'Die Fernbedienung liegt bereit: Beim ersten Verbinden fragt der Fernseher "USB-Debugging zulassen?". Dann "Immer von diesem Computer zulassen" anhaken und OK drücken.'
 )
@@ -339,9 +339,31 @@ $p.Controls.Add($TxtIp)
 $p.Controls.Add((Lbl 'Port:' 360 100 50))
 $TxtPort = Txt $Merk.port 410 97 70; $p.Controls.Add($TxtPort)
 $BtnSuchen = Btn 'Im Netzwerk suchen' 500 95 170; $p.Controls.Add($BtnSuchen)
-$BtnVerbinden = Btn 'Verbinden' 120 140 220; $BtnVerbinden.Font = $FontB; $p.Controls.Add($BtnVerbinden)
-$LblVerb = Lbl '' 0 190 740 60; $p.Controls.Add($LblVerb)
-$LblGeraet = Lbl '' 0 255 740 60 $FontB; $p.Controls.Add($LblGeraet)
+$ChkKoppeln = Chk 'Gerät verlangt einen Kopplungscode (Kabelloses Debugging, z. B. Chromecast mit Google TV)' 0 134 740
+$p.Controls.Add($ChkKoppeln)
+$LblPair = Lbl 'Kopplung:' 0 171 120; $LblPair.Visible = $false; $p.Controls.Add($LblPair)
+$TxtPair = Txt '' 120 168 220; $TxtPair.Visible = $false; $p.Controls.Add($TxtPair)
+$LblCode = Lbl 'Code:' 360 171 50; $LblCode.Visible = $false; $p.Controls.Add($LblCode)
+$TxtCode = Txt '' 410 168 70; $TxtCode.Visible = $false; $p.Controls.Add($TxtCode)
+$BtnKoppeln = Btn 'Koppeln' 500 166 170; $BtnKoppeln.Visible = $false; $p.Controls.Add($BtnKoppeln)
+$LblPairHinweis = Lbl ('Am Gerät: Entwickleroptionen > Kabelloses Debugging > "Gerät mit Kopplungscode koppeln". ' +
+    'Dort stehen "IP-Adresse und Port" (z. B. 192.168.1.50:37123) und ein 6-stelliger Code. Fenster offen lassen.') 0 202 740 40 $null $Grau
+$LblPairHinweis.Visible = $false; $p.Controls.Add($LblPairHinweis)
+$BtnVerbinden = Btn 'Verbinden' 120 250 220; $BtnVerbinden.Font = $FontB; $p.Controls.Add($BtnVerbinden)
+$LblVerb = Lbl '' 0 300 740 60; $p.Controls.Add($LblVerb)
+$LblGeraet = Lbl '' 0 365 740 60 $FontB; $p.Controls.Add($LblGeraet)
+$ChkKoppeln.Add_CheckedChanged({
+    foreach ($ctl in @($LblPair, $TxtPair, $LblCode, $TxtCode, $BtnKoppeln, $LblPairHinweis)) { $ctl.Visible = $ChkKoppeln.Checked }
+})
+
+# Geräte mit eingeschaltetem Kabellosem Debugging (Android 11+), Ergebnis "IP:Port"
+function Find-AdbMdns {
+    $treffer = @()
+    foreach ($z in ((Adb @('mdns', 'services')) -split "`n")) {
+        if ($z -match '_adb-tls-connect\._tcp\.?\s+(\d{1,3}(?:\.\d{1,3}){3}:\d+)') { $treffer += $Matches[1] }
+    }
+    return @($treffer | Select-Object -Unique)
+}
 
 # Sucht im eigenen Netz (/24 jeder aktiven Netzwerkkarte) alle Geräte mit offenem TCP-Port
 function Find-OffenerPort([int]$port) {
@@ -375,14 +397,46 @@ $BtnSuchen.Add_Click({
     $port = [int]($TxtPort.Text.Trim())
     $LblVerb.Text = 'Suche Geräte mit offenem ADB-Port ...'; [System.Windows.Forms.Application]::DoEvents()
     $treffer = @(Find-OffenerPort $port)
+    if (Ensure-Adb $null) { $treffer += @(Find-AdbMdns) }
     $TxtIp.Items.Clear()
     foreach ($t in $treffer) { [void]$TxtIp.Items.Add($t) }
     if ($treffer.Count -gt 0) { $TxtIp.Text = $treffer[0]; $LblVerb.Text = "Gefunden: $($treffer -join ', '). Wähle den Fernseher aus und klicke Verbinden." }
     else { $LblVerb.Text = 'Nichts gefunden. Ist USB-/Netzwerk-Debugging am Fernseher an? Sonst die IP von Hand eingeben.' }
 })
 
+$BtnKoppeln.Add_Click({
+    $ziel = $TxtPair.Text.Trim(); $code = $TxtCode.Text -replace '\s', ''
+    if ($ziel -match '^\d+$' -and $TxtIp.Text.Trim() -match '^\d{1,3}(\.\d{1,3}){3}$') { $ziel = "$($TxtIp.Text.Trim()):$ziel" }
+    if ($ziel -notmatch '^(\d{1,3}(?:\.\d{1,3}){3}):\d{2,5}$') { Msg 'Bitte IP-Adresse und Port so eingeben, wie sie im Kopplungsfenster stehen, z. B. 192.168.1.50:37123.' 'Warning'; return }
+    $pairIp = $Matches[1]
+    if ($code -notmatch '^\d{6}$') { Msg 'Der Kopplungscode hat 6 Ziffern.' 'Warning'; return }
+    $BtnKoppeln.Enabled = $false
+    try {
+        if (-not (Ensure-Adb $LblVerb)) { return }
+        $LblVerb.Text = "Kopple mit $ziel ..."; [System.Windows.Forms.Application]::DoEvents()
+        $r = Adb @('pair', $ziel, $code)
+        if ($r -notmatch 'Successfully paired') {
+            $LblVerb.Text = "Kopplung fehlgeschlagen: $r`nCode und Port gelten nur, solange das Kopplungsfenster offen ist."
+            return
+        }
+        $TxtIp.Text = $pairIp
+        $LblVerb.Text = 'Gekoppelt. Suche den Verbindungs-Port ...'; [System.Windows.Forms.Application]::DoEvents()
+        $port = $null
+        for ($i = 0; $i -lt 6 -and -not $port; $i++) {
+            $port = Find-AdbMdns | Where-Object { $_ -like "$pairIp`:*" } | ForEach-Object { ($_ -split ':')[1] } | Select-Object -First 1
+            if (-not $port) { Pause-Ui 1000 }
+        }
+        if ($port) { $TxtPort.Text = $port; $BtnVerbinden.PerformClick() }
+        else {
+            $TxtPort.Text = ''; $TxtPort.Focus()
+            $LblVerb.Text = 'Gekoppelt. Trage bei Port den Port ein, der unter "IP-Adresse und Port" im Bildschirm Kabelloses Debugging steht (nicht den Kopplungs-Port), dann Verbinden.'
+        }
+    } finally { $BtnKoppeln.Enabled = $true }
+})
+
 $BtnVerbinden.Add_Click({
     $ip = $TxtIp.Text.Trim(); $port = $TxtPort.Text.Trim()
+    if ($ip -match '^(\d{1,3}(?:\.\d{1,3}){3}):(\d+)$') { $ip = $Matches[1]; $port = $Matches[2]; $TxtIp.Text = $ip; $TxtPort.Text = $port }
     if ($ip -notmatch '^\d{1,3}(\.\d{1,3}){3}$') { Msg 'Bitte eine gültige IP-Adresse eingeben, z. B. 192.168.1.50.' 'Warning'; return }
     $BtnVerbinden.Enabled = $false
     try {
@@ -935,34 +989,48 @@ $BtnJfTest.Add_Click({
     } catch { $LblJf.Text = "Nicht erreichbar: $($_.Exception.Message)" }
 })
 $BtnQc.Add_Click({
+    # Läuft die Anmeldung schon, holt der Knopf nur einen neuen Code
+    if ($S.QcLaeuft) { $S.QcNeu = $true; return }
     $u = Norm-Url $TxtJf.Text; $TxtJf.Text = $u
     if (-not $u) { Msg 'Bitte zuerst die Server-Adresse eingeben.' 'Warning'; return }
-    $BtnQc.Enabled = $false
+    $S.QcLaeuft = $true; $BtnQc.Text = 'Neuen Code holen'
     try {
         $S.JfToken = ''; $S.JfUser = ''
         try { $S.JfServerId = (Invoke-RestMethod "$u/System/Info/Public" -TimeoutSec 10).Id } catch {}
-        $start = Invoke-RestMethod "$u/QuickConnect/Initiate" -Method Post -Headers (Get-JfHeader) -Body '' -TimeoutSec 10
-        $LblCode.Text = "Code: $($start.Code)"
-        $LblJf.Text = 'In Jellyfin unter Profil > Quick Connect eingeben'
-        $ende = (Get-Date).AddMinutes(5)
-        while ((Get-Date) -lt $ende) {
-            Pause-Ui 3000
-            $st = Invoke-RestMethod "$u/QuickConnect/Connect?secret=$([uri]::EscapeDataString($start.Secret))" -Headers (Get-JfHeader) -TimeoutSec 10
-            if ($st.Authenticated) {
-                $body = @{ Secret = $start.Secret } | ConvertTo-Json
-                $auth = Invoke-RestMethod "$u/Users/AuthenticateWithQuickConnect" -Method Post -Headers (Get-JfHeader) -ContentType 'application/json' -Body $body -TimeoutSec 10
-                $S.JfToken = $auth.AccessToken; $S.JfUser = $auth.User.Id; $S.JfUserName = $auth.User.Name
-                $LblCode.Text = ''
-                $LblJf.Text = "Angemeldet als $($S.JfUserName)"
-                return
+        # Jellyfin verwirft einen Code nach 10 Minuten: nach 9 Minuten (oder wenn der Server ihn
+        # nicht mehr kennt) kommt automatisch ein neuer. Schluss nach einer Stunde oder wenn die Seite gewechselt wird.
+        $schluss = (Get-Date).AddMinutes(60)
+        while ((Get-Date) -lt $schluss -and $LblCode.Visible) {
+            $S.QcNeu = $false
+            $start = Invoke-RestMethod "$u/QuickConnect/Initiate" -Method Post -Headers (Get-JfHeader) -Body '' -TimeoutSec 10
+            $LblCode.Text = "Code: $($start.Code)"
+            $LblJf.Text = 'In Jellyfin unter Profil > Quick Connect eingeben'
+            $erneuern = (Get-Date).AddMinutes(9)
+            while ((Get-Date) -lt $erneuern -and -not $S.QcNeu -and $LblCode.Visible) {
+                Pause-Ui 3000
+                if ($S.QcNeu) { break }
+                try {
+                    $st = Invoke-RestMethod "$u/QuickConnect/Connect?secret=$([uri]::EscapeDataString($start.Secret))" -Headers (Get-JfHeader) -TimeoutSec 10
+                } catch {
+                    $c = $null; try { $c = [int]$_.Exception.Response.StatusCode } catch {}
+                    if ($c -eq 404) { break } else { throw }
+                }
+                if ($st.Authenticated) {
+                    $body = @{ Secret = $start.Secret } | ConvertTo-Json
+                    $auth = Invoke-RestMethod "$u/Users/AuthenticateWithQuickConnect" -Method Post -Headers (Get-JfHeader) -ContentType 'application/json' -Body $body -TimeoutSec 10
+                    $S.JfToken = $auth.AccessToken; $S.JfUser = $auth.User.Id; $S.JfUserName = $auth.User.Name
+                    $LblCode.Text = ''
+                    $LblJf.Text = "Angemeldet als $($S.JfUserName)"
+                    return
+                }
             }
         }
-        $LblCode.Text = ''; $LblJf.Text = 'Zeit abgelaufen. Bitte erneut versuchen.'
+        $LblCode.Text = ''; $LblJf.Text = 'Keine Bestätigung. Bitte erneut anmelden.'
     } catch {
         $code = $null; try { $code = [int]$_.Exception.Response.StatusCode } catch {}
         $LblCode.Text = ''
         $LblJf.Text = if ($code -eq 401 -or $code -eq 403) { 'Quick Connect ist auf dem Server ausgeschaltet.' } else { "Fehler: $($_.Exception.Message)" }
-    } finally { $BtnQc.Enabled = $true }
+    } finally { $S.QcLaeuft = $false; $S.QcNeu = $false; $BtnQc.Text = 'Mit Quick Connect anmelden' }
 })
 $BtnSeerr.Add_Click({
     $u = Norm-Url $TxtSeerr.Text; $TxtSeerr.Text = $u

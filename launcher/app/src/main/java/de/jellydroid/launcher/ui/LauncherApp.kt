@@ -32,12 +32,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import de.jellydroid.launcher.glass.paintGlow
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.focusGroup
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private val TABS = listOf("Startseite", "Entdecken", "Apps")
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun LauncherApp(homePresses: Int, configRequests: Int = 0) {
     val context = LocalContext.current
@@ -52,6 +56,11 @@ fun LauncherApp(homePresses: Int, configRequests: Int = 0) {
         de.jellydroid.launcher.jellyfin.SeerrState(de.jellydroid.launcher.jellyfin.SeerrClient(context.applicationContext, cfg.seerrUrl), jf.client, cfg, scope)
     }
     var configOpen by remember { mutableStateOf(false) }
+    val search = remember { SearchState() }
+    SearchEffects(search, seerr)
+    // Zurück schließt die Suche (die Tastatur schließt Android vorher selbst)
+    androidx.activity.compose.BackHandler(enabled = search.open && !search.popup && search.details == null) { search.close() }
+    val searchP by androidx.compose.animation.core.animateFloatAsState(if (search.open) 1f else 0f, androidx.compose.animation.core.tween(450), label = "dim")
     // Sidebar › Einstellungen › Launcher Konfiguration
     LaunchedEffect(configRequests) { if (configRequests > 0) { de.jellydroid.launcher.sidebar.SidebarController.inApp = null; configOpen = true } }
     // Design: Dynamisch = tagsüber hell (7 bis 19 Uhr), sonst dunkel; jede Minute prüfen
@@ -89,7 +98,7 @@ fun LauncherApp(homePresses: Int, configRequests: Int = 0) {
     var backdrop by remember { mutableStateOf<Bitmap?>(null) }
 
     // Home-Taste: zurück zum Entdecken-Tab, Leiste wieder einblenden
-    LaunchedEffect(homePresses) { if (homePresses > 0) { tab = 1; barHidden = false } }
+    LaunchedEffect(homePresses) { if (homePresses > 0) { tab = 1; barHidden = false; search.close() } }
 
     // Apps bei jedem Zurückkehren neu einlesen (neu installierte Apps erscheinen sofort)
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { reloadTick++; jf.refresh(); cfg.reloadExternal() }
@@ -135,6 +144,7 @@ fun LauncherApp(homePresses: Int, configRequests: Int = 0) {
         ) {
             HeroBackdrop(pageImage ?: lastImage)
         }
+        if (searchP > 0f) Box(Modifier.fillMaxSize().background(Color(0xFF06080E).copy(alpha = .55f * searchP)))
         Column(Modifier.fillMaxSize().padding(top = 24.dp)) {
             TopBar(
                 tabs = TABS,
@@ -143,8 +153,17 @@ fun LauncherApp(homePresses: Int, configRequests: Int = 0) {
                 glass = glass,
                 hidden = barHidden,
                 actions = actions,
+                search = search,
                 modifier = Modifier.padding(start = ScreenStart, end = ScreenEnd),
             )
+            // Während der Suche tritt der Inhalt zurück und nimmt keinen Fokus an
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = 1f - .82f * searchP; translationY = 10.dp.toPx() * searchP }
+                    .then(if (search.open) Modifier.focusProperties { enter = { FocusRequester.Cancel } } else Modifier)
+                    .focusGroup(),
+            ) {
             when (tab) {
                 0 -> {
                     val favs = repo.favorites(apps, favOrder)
@@ -182,6 +201,19 @@ fun LauncherApp(homePresses: Int, configRequests: Int = 0) {
                 1 -> DiscoverScreen(jf, seerr, cfg, onHeroImage = { heroImage = it }, onScrolledDown = { barHidden = it })
                 else -> AppsScreen(apps, onLaunch = repo::launch, onLongPress = { menuFor = it to false }, onScrolledDown = { barHidden = it }, refocus = refocus)
             }
+            }
+        }
+        // Treffer unter dem Suchfeld (Leiste: 24 dp Abstand oben + 44 dp hoch)
+        SearchDropdown(search, Modifier.padding(start = ScreenStart, top = 78.dp))
+        if (search.popup) SearchPopup(search)
+        search.details?.let { item ->
+            DetailDialog(
+                item = item,
+                onDismiss = { search.details = null },
+                onPlay = { search.details = null; primaryAction(context, item, jf, seerr) },
+                onTrailer = { url -> de.jellydroid.launcher.jellyfin.MediaActions.trailer(context, url) },
+                jf = jf,
+            )
         }
         menuFor?.let { (app, fromFavRow) ->
             val current = repo.favorites(apps, favOrder).map { it.packageName }

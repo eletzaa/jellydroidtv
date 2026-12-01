@@ -9,6 +9,13 @@ Wiederherstellung. Am Fernseher wird erst etwas geändert, wenn du in der Zusamm
 - **Linux:** `bash installer-linux.sh` (Menü mit whiptail/dialog, sonst Textmodus; `--text` erzwingt Textmodus).
   Braucht `curl`; ADB wird bei Bedarf von Google geladen (dafür `unzip` oder `python3`).
 
+## Geräte mit Kopplungscode
+Neuere Geräte (z. B. Chromecast mit Google TV, Android 11 und neuer) verbinden sich über „Kabelloses Debugging“ und
+verlangen einmalig einen Kopplungscode. Am Gerät: Entwickleroptionen > Kabelloses Debugging > „Gerät mit Kopplungscode
+koppeln“. Im Installer auf der Seite „Verbinden“ den Haken „Gerät verlangt einen Kopplungscode“ setzen (Linux: Menüpunkt
+„Mit Kopplungscode koppeln“), IP-Adresse und Port aus dem Kopplungsfenster sowie den Code eingeben. Danach sucht der
+Installer den Verbindungs-Port selbst; findet er ihn nicht, steht er am Gerät unter „IP-Adresse und Port“.
+
 ## Hauptmenü
 | Punkt | Was passiert |
 |---|---|

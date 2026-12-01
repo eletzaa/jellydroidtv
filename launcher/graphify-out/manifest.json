@@ -1,500 +1,506 @@
 {
   "airplay/build.gradle.kts": {
-    "mtime": 1795388363.909963,
-    "seen": 1795388491.5518146,
+    "mtime": 1796157882.5145323,
+    "seen": 1796159597.7214684,
     "ast_hash": "4ab8fd4fae612edcf03335f3abe4a404",
     "semantic_hash": ""
   },
   "airplay/src/main/cpp/android_dnssd_shim.c": {
-    "mtime": 1795383725.9380596,
-    "seen": 1795388491.551824,
+    "mtime": 1796157882.5146687,
+    "seen": 1796159597.7214758,
     "ast_hash": "f32cb43bc7f65282bab843f4505f9816",
     "semantic_hash": ""
   },
   "airplay/src/main/cpp/android_dnssd_shim.h": {
-    "mtime": 1795383725.9380596,
-    "seen": 1795388491.5518284,
+    "mtime": 1796157882.5146687,
+    "seen": 1796159597.7214794,
     "ast_hash": "2304efd776c052d1a536b6a94f213373",
     "semantic_hash": ""
   },
   "airplay/src/main/cpp/android_raop_callbacks.c": {
-    "mtime": 1795383725.9380596,
-    "seen": 1795388491.5518305,
+    "mtime": 1796157882.5146687,
+    "seen": 1796159597.7214813,
     "ast_hash": "55ddc771a61654db7936dc5174d916d1",
     "semantic_hash": ""
   },
   "airplay/src/main/cpp/android_raop_callbacks.h": {
-    "mtime": 1795383725.9380596,
-    "seen": 1795388491.551832,
+    "mtime": 1796157882.5146687,
+    "seen": 1796159597.7214832,
     "ast_hash": "019b97fc1653d5db4063e68051d0282e",
     "semantic_hash": ""
   },
   "airplay/src/main/cpp/audio_decoder.h": {
-    "mtime": 1795383725.9380596,
-    "seen": 1795388491.5518339,
+    "mtime": 1796157882.5146687,
+    "seen": 1796159597.7214847,
     "ast_hash": "170dd3526eaf3c9c10d551c70b8d3765",
     "semantic_hash": ""
   },
   "airplay/src/main/cpp/audio_engine.cpp": {
-    "mtime": 1795383725.9380596,
-    "seen": 1795388491.551835,
+    "mtime": 1796157882.5146687,
+    "seen": 1796159597.7214859,
     "ast_hash": "81452fabccb8f1cd2e8ef4f93395462d",
     "semantic_hash": ""
   },
   "airplay/src/main/cpp/audio_engine.h": {
-    "mtime": 1795383725.9380596,
-    "seen": 1795388491.551837,
+    "mtime": 1796157882.5146687,
+    "seen": 1796159597.7214875,
     "ast_hash": "68409b92e7da0f98be33d8a8dc4746f1",
     "semantic_hash": ""
   },
   "airplay/src/main/cpp/audio_output.h": {
-    "mtime": 1795383725.9380596,
-    "seen": 1795388491.5518382,
+    "mtime": 1796157882.5146687,
+    "seen": 1796159597.721489,
     "ast_hash": "f84c0a6b8641379206b0b459ac701470",
     "semantic_hash": ""
   },
   "airplay/src/main/cpp/audio_time.h": {
-    "mtime": 1795383725.9380596,
-    "seen": 1795388491.5518396,
+    "mtime": 1796157882.5146687,
+    "seen": 1796159597.7214901,
     "ast_hash": "90b4e9cff9aafcb9f98af1c282cdce9d",
     "semantic_hash": ""
   },
   "airplay/src/main/cpp/log_sink.h": {
-    "mtime": 1795383725.9380596,
-    "seen": 1795388491.5518405,
+    "mtime": 1796157882.5146687,
+    "seen": 1796159597.7214913,
     "ast_hash": "d6453576e6ab2b73a12251f68ab95cca",
     "semantic_hash": ""
   },
   "airplay/src/main/cpp/native_bridge.cpp": {
-    "mtime": 1795388363.9131684,
-    "seen": 1795388491.5518415,
+    "mtime": 1796157882.5146687,
+    "seen": 1796159597.7214925,
     "ast_hash": "724d03a16c277cabe75ea84b7fdf6cf3",
     "semantic_hash": ""
   },
   "airplay/src/main/cpp/timeline_buffer.h": {
-    "mtime": 1795383725.9490929,
-    "seen": 1795388491.5518434,
+    "mtime": 1796157882.5228622,
+    "seen": 1796159597.7214935,
     "ast_hash": "2770ac9cc81d42e83b70c53e0b5b5d57",
     "semantic_hash": ""
   },
   "app/build.gradle.kts": {
-    "mtime": 1795388656.301972,
-    "seen": 1795388810.5172398,
-    "ast_hash": "476d72ff6865fe628d3a8f2bccc65a68",
+    "mtime": 1796159323.462543,
+    "seen": 1796159597.7215118,
+    "ast_hash": "32474ac818d1909cefb934609fea59ec",
     "semantic_hash": ""
   },
   "bauen.ps1": {
-    "mtime": 1795388914.7308257,
-    "seen": 1795423084.740976,
+    "mtime": 1796157882.7185726,
+    "seen": 1796159597.7215645,
     "ast_hash": "cf16038b1d5ccecb1c339b8c76f4f89f",
     "semantic_hash": ""
   },
   "build.gradle.kts": {
-    "mtime": 1795383726.1138134,
-    "seen": 1795388491.5519056,
+    "mtime": 1796157882.7185726,
+    "seen": 1796159597.7215655,
     "ast_hash": "3ea1aef6d73b8c2a437cfbee497edb2a",
     "semantic_hash": ""
   },
   "gradlew": {
-    "mtime": 1795383726.1203976,
-    "seen": 1795388491.5519066,
+    "mtime": 1796157882.7232144,
+    "seen": 1796159597.7215664,
     "ast_hash": "794669d78aef1dd5c7d889ef618b311a",
     "semantic_hash": ""
   },
   "launcher-installieren.ps1": {
-    "mtime": 1795388363.9092658,
-    "seen": 1795388491.5519075,
+    "mtime": 1796157882.7265725,
+    "seen": 1796159597.7215674,
     "ast_hash": "fa5dcac6736b5821a8152638fc67ddf4",
     "semantic_hash": ""
   },
   "launcher-rueckgaengig.ps1": {
-    "mtime": 1795388363.9137206,
-    "seen": 1795388491.5519085,
+    "mtime": 1796157882.7265725,
+    "seen": 1796159597.7215683,
     "ast_hash": "4fc8a6715376526f5a463bd482d6000f",
     "semantic_hash": ""
   },
   "settings.gradle.kts": {
-    "mtime": 1795383726.1258135,
-    "seen": 1795388491.5519094,
+    "mtime": 1796157882.7265725,
+    "seen": 1796159597.7215695,
     "ast_hash": "d6e8fb2c14c835bf6aa201a9ec50c2fe",
     "semantic_hash": ""
   },
   "airplay/LIESMICH.md": {
-    "mtime": 1795383725.937792,
-    "seen": 1795388491.5519114,
+    "mtime": 1796157882.5144694,
+    "seen": 1796159597.721572,
     "ast_hash": "6ed89eb50198d2b471da701c95be4236",
     "semantic_hash": ""
   },
   "airplay/src/main/cpp/CMakeLists.txt": {
-    "mtime": 1795383725.938019,
-    "seen": 1795388491.5519128,
+    "mtime": 1796157882.514636,
+    "seen": 1796159597.7215729,
     "ast_hash": "6684ac07eb0fae768811c6ee3a572ac9",
     "semantic_hash": ""
   },
   "CODE-KARTE.md": {
-    "mtime": 1795388458.5342557,
-    "seen": 1795388491.5519104,
-    "ast_hash": "c0c7e7817b85f2c597e1cb4051b33914",
+    "mtime": 1796159368.22346,
+    "seen": 1796159597.7215707,
+    "ast_hash": "8acca42873d6394e9cfbec916ddeef65",
     "semantic_hash": ""
   },
   "app/src/main/assets/mdi-LICENSE.txt": {
-    "mtime": 1795383725.9524496,
-    "seen": 1795388491.551915,
+    "mtime": 1796157882.525277,
+    "seen": 1796159597.721575,
     "ast_hash": "7f104afa30591ec383c5140124c88aef",
     "semantic_hash": ""
   },
   "app/src/main/assets/mdi.txt": {
-    "mtime": 1795383725.9524496,
-    "seen": 1795388491.5519161,
+    "mtime": 1796157882.525277,
+    "seen": 1796159597.7215762,
     "ast_hash": "a051ddb9ec3750fd3ca74a03f40913b9",
     "semantic_hash": ""
   },
   "app/src/main/assets/lizenzen/inter-OFL.txt": {
-    "mtime": 1795383725.9524496,
-    "seen": 1795388491.551914,
+    "mtime": 1796157882.525277,
+    "seen": 1796159597.721574,
     "ast_hash": "082d8cc7db39783f598b7eda8c911f9d",
     "semantic_hash": ""
   },
   "airplay/src/main/java/de/jellydroid/launcher/airplay/AirPlay.kt": {
-    "mtime": 1795388363.9121253,
-    "seen": 1795388491.551845,
+    "mtime": 1796157882.5247366,
+    "seen": 1796159597.7214952,
     "ast_hash": "f632d0a62fe69d9eb11d52ce85eb502b",
     "semantic_hash": ""
   },
   "airplay/src/main/java/de/jellydroid/launcher/airplay/AirPlayActivity.kt": {
-    "mtime": 1795388363.9126344,
-    "seen": 1795388491.5518465,
+    "mtime": 1796157882.524779,
+    "seen": 1796159597.7214963,
     "ast_hash": "a532b677b22297ad386c7c14d6efc786",
     "semantic_hash": ""
   },
   "airplay/src/main/java/de/jellydroid/launcher/airplay/AirPlayService.kt": {
-    "mtime": 1795388363.9118736,
-    "seen": 1795388491.5518475,
+    "mtime": 1796157882.524779,
+    "seen": 1796159597.7214975,
     "ast_hash": "53d8e3bcaa1f753f9c284e936f3ae5ed",
     "semantic_hash": ""
   },
   "airplay/src/main/java/de/jellydroid/launcher/airplay/AirPlayState.kt": {
-    "mtime": 1795388363.9122477,
-    "seen": 1795388491.551849,
+    "mtime": 1796157882.524779,
+    "seen": 1796159597.7214997,
     "ast_hash": "916375be990dbd7fa19645505cccac1e",
     "semantic_hash": ""
   },
   "airplay/src/main/java/de/jellydroid/launcher/airplay/AudioConfig.kt": {
-    "mtime": 1795388363.911428,
-    "seen": 1795388491.55185,
+    "mtime": 1796157882.524779,
+    "seen": 1796159597.7215009,
     "ast_hash": "7604e78336becad0a5b407fb08bb2fa3",
     "semantic_hash": ""
   },
   "airplay/src/main/java/de/jellydroid/launcher/airplay/AudioRenderer.kt": {
-    "mtime": 1795388363.9117117,
-    "seen": 1795388491.551851,
+    "mtime": 1796157882.524779,
+    "seen": 1796159597.721502,
     "ast_hash": "689f1f8df0686a0b162ee5ce74cc71f6",
     "semantic_hash": ""
   },
   "airplay/src/main/java/de/jellydroid/launcher/airplay/DecoderSelector.kt": {
-    "mtime": 1795388363.9124107,
-    "seen": 1795388491.551852,
+    "mtime": 1796157882.524779,
+    "seen": 1796159597.721503,
     "ast_hash": "fbd5d8bad34a3fa18c252e9af8717bc0",
     "semantic_hash": ""
   },
   "airplay/src/main/java/de/jellydroid/launcher/airplay/EglCore.kt": {
-    "mtime": 1795388363.9106846,
-    "seen": 1795388491.5518527,
+    "mtime": 1796157882.524779,
+    "seen": 1796159597.721504,
     "ast_hash": "44a53cc29d48f504e5159275cba7de85",
     "semantic_hash": ""
   },
   "airplay/src/main/java/de/jellydroid/launcher/airplay/NativeBridge.kt": {
-    "mtime": 1795388363.9110343,
-    "seen": 1795388491.551854,
+    "mtime": 1796157882.524779,
+    "seen": 1796159597.721505,
     "ast_hash": "989288d0133616fbc9832e927c3445af",
     "semantic_hash": ""
   },
   "airplay/src/main/java/de/jellydroid/launcher/airplay/NsdServiceManager.kt": {
-    "mtime": 1795388363.9115672,
-    "seen": 1795388491.5518548,
+    "mtime": 1796157882.524779,
+    "seen": 1796159597.7215068,
     "ast_hash": "9262aa4402f4a271e6cfb35c0775a9f1",
     "semantic_hash": ""
   },
   "airplay/src/main/java/de/jellydroid/launcher/airplay/RaopCallbackHandler.kt": {
-    "mtime": 1795388363.9108796,
-    "seen": 1795388491.5518556,
+    "mtime": 1796157882.524779,
+    "seen": 1796159597.721508,
     "ast_hash": "39cf001805253e836e3a5efd812f9143",
     "semantic_hash": ""
   },
   "airplay/src/main/java/de/jellydroid/launcher/airplay/VideoPipeline.kt": {
-    "mtime": 1795388363.911224,
-    "seen": 1795388491.5518568,
+    "mtime": 1796157882.524779,
+    "seen": 1796159597.7215097,
     "ast_hash": "4ff326650482c67dc6d20760c0ab6406",
     "semantic_hash": ""
   },
   "airplay/src/main/java/de/jellydroid/launcher/airplay/VideoRenderer.kt": {
-    "mtime": 1795388363.9102702,
-    "seen": 1795388491.5518575,
+    "mtime": 1796157882.524779,
+    "seen": 1796159597.7215106,
     "ast_hash": "cde699ce1112366d7d0248434065d0f9",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/BootReceiver.kt": {
-    "mtime": 1795388363.8909824,
-    "seen": 1795388491.5518603,
+    "mtime": 1796157882.5261195,
+    "seen": 1796159597.7215133,
     "ast_hash": "fbf30fecbb33043333765d912fd673d1",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/HomeButtonService.kt": {
-    "mtime": 1795388363.898908,
-    "seen": 1795388491.5518613,
+    "mtime": 1796157882.5261538,
+    "seen": 1796159597.7215142,
     "ast_hash": "1d1ef40d33ea9e3726060b23a071281a",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/JellydroidApp.kt": {
-    "mtime": 1795388363.9073822,
-    "seen": 1795388491.5518622,
+    "mtime": 1796157882.5261538,
+    "seen": 1796159597.7215154,
     "ast_hash": "5b6ef596c4a67ebb3a8aa88ac1cd78be",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/MainActivity.kt": {
-    "mtime": 1795388363.8985147,
-    "seen": 1795388491.5518632,
+    "mtime": 1796157882.5261538,
+    "seen": 1796159597.7215166,
     "ast_hash": "0867c33d1278e00685456f93fc238e3b",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/ServiceKeeper.kt": {
-    "mtime": 1795388363.9053137,
-    "seen": 1795388491.5518672,
+    "mtime": 1796157882.5261538,
+    "seen": 1796159597.7215176,
     "ast_hash": "baeab692cd1ad7e88558dcc2d3b8c50c",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/data/AppRepository.kt": {
-    "mtime": 1795388363.903203,
-    "seen": 1795388491.551868,
+    "mtime": 1796157882.5261538,
+    "seen": 1796159597.7215188,
     "ast_hash": "2c64f8128250d757603c1b3b5d0cebf6",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/data/LauncherConfig.kt": {
-    "mtime": 1795388363.901807,
-    "seen": 1795388491.551869,
+    "mtime": 1796157882.526387,
+    "seen": 1796159597.7215202,
     "ast_hash": "8e54cda858fce818c8ed79b5cc33cfa3",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/data/Services.kt": {
-    "mtime": 1795388363.9021385,
-    "seen": 1795388491.5518699,
+    "mtime": 1796157882.526387,
+    "seen": 1796159597.721521,
     "ast_hash": "62219a05a8481334b4f78a57a957df97",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/data/SetupImport.kt": {
-    "mtime": 1795388363.9023812,
-    "seen": 1795388491.5518708,
+    "mtime": 1796157882.526387,
+    "seen": 1796159597.721522,
     "ast_hash": "4c6c7193c256a3aa79f420bdaf7a740b",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/data/Sun.kt": {
-    "mtime": 1795388363.9028978,
-    "seen": 1795388491.5518715,
+    "mtime": 1796157882.526387,
+    "seen": 1796159597.7215233,
     "ast_hash": "1bd36a0e2cd59c7801fbfcd926aeeafc",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/data/SystemActions.kt": {
-    "mtime": 1795388363.903445,
-    "seen": 1795388491.551873,
+    "mtime": 1796157882.526387,
+    "seen": 1796159597.7215247,
     "ast_hash": "5cc8da88e41eda60b786c78d4fd73bd0",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/data/WifiInfo.kt": {
-    "mtime": 1795388363.903616,
-    "seen": 1795388491.5518742,
+    "mtime": 1796157882.526387,
+    "seen": 1796159597.721526,
     "ast_hash": "9a8de4c4313f90bed2c6bd7b745cba3e",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/glass/Backdrop.kt": {
-    "mtime": 1795388363.9071264,
-    "seen": 1795388491.551875,
+    "mtime": 1796157882.526387,
+    "seen": 1796159597.721527,
     "ast_hash": "18bd51b0cd8941b33d50340f0763a700",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/glass/GlassModifier.kt": {
-    "mtime": 1795388363.9066892,
-    "seen": 1795388491.5518758,
+    "mtime": 1796157882.5266125,
+    "seen": 1796159597.7215283,
     "ast_hash": "ddb79fb03ebf4e2a84ab0f13101319f2",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/glass/GlassRenderer.kt": {
-    "mtime": 1795388363.9058497,
-    "seen": 1795388491.5518765,
+    "mtime": 1796157882.5266125,
+    "seen": 1796159597.7215292,
     "ast_hash": "35787d012b6262c75326a38857b1060f",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/glass/GlassState.kt": {
-    "mtime": 1795388363.9063408,
-    "seen": 1795388491.5518773,
+    "mtime": 1796157882.5266125,
+    "seen": 1796159597.7215302,
     "ast_hash": "5b269caeaba0718d8863f02591d065ed",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/home/HaPrefs.kt": {
-    "mtime": 1795388363.9046333,
-    "seen": 1795388491.5518782,
+    "mtime": 1796157882.5266125,
+    "seen": 1796159597.7215312,
     "ast_hash": "cde2f5213078c1c02aca0f884c0e9a28",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/home/HaSetupServer.kt": {
-    "mtime": 1795388363.9048476,
-    "seen": 1795388491.5518792,
+    "mtime": 1796157882.5267744,
+    "seen": 1796159597.721532,
     "ast_hash": "1cb9011248aa7304c738534c74f6aa1c",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/home/HomeAssistant.kt": {
-    "mtime": 1795388363.903852,
-    "seen": 1795388491.55188,
+    "mtime": 1796157882.5267744,
+    "seen": 1796159597.7215335,
     "ast_hash": "7ed174a0b1dd663e4ed06b783b743c37",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/home/MdiIcons.kt": {
-    "mtime": 1795388363.9042723,
-    "seen": 1795388491.551881,
+    "mtime": 1796157882.5267744,
+    "seen": 1796159597.7215345,
     "ast_hash": "94c7076d5871de16c29f54f8a695e10e",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/home/Qr.kt": {
-    "mtime": 1795388363.9044378,
-    "seen": 1795388491.5518818,
+    "mtime": 1796157882.5267744,
+    "seen": 1796159597.7215357,
     "ast_hash": "64a0cf6793ebc18497c1c3c70ede150a",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/jellyfin/JellyfinClient.kt": {
-    "mtime": 1795388363.8995802,
-    "seen": 1795388491.5518825,
+    "mtime": 1796157882.5267744,
+    "seen": 1796159597.721537,
     "ast_hash": "15221b1d2b7ea868854b3f9404c4937b",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/jellyfin/JellyfinState.kt": {
-    "mtime": 1795388363.9002743,
-    "seen": 1795388491.5518835,
-    "ast_hash": "7f6c3b459074a7360cd6e7b3e175b491",
+    "mtime": 1796159318.7367344,
+    "seen": 1796159597.721538,
+    "ast_hash": "6eb717c6a6384e19a36495705035734d",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/jellyfin/LocalMarks.kt": {
-    "mtime": 1795388363.9010847,
-    "seen": 1795388491.5518847,
+    "mtime": 1796157882.5270646,
+    "seen": 1796159597.7215393,
     "ast_hash": "bfb67b9018c31935ee9fd42de1f81276",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/jellyfin/MediaActions.kt": {
-    "mtime": 1795388363.9000297,
-    "seen": 1795388491.5518856,
+    "mtime": 1796157882.5270646,
+    "seen": 1796159597.7215407,
     "ast_hash": "e8bb14055d91dc79556ce473e4714752",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/jellyfin/RemoteImage.kt": {
-    "mtime": 1795388363.9007564,
-    "seen": 1795388491.5518863,
+    "mtime": 1796157882.5270646,
+    "seen": 1796159597.7215416,
     "ast_hash": "e8ad0105aad06fe7db8720ed27d8ca36",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/jellyfin/SeerrClient.kt": {
-    "mtime": 1795388363.9013376,
-    "seen": 1795388491.5518873,
-    "ast_hash": "6644b5b81dd0327531d5efef4c042b9e",
+    "mtime": 1796159138.154556,
+    "seen": 1796159597.7215426,
+    "ast_hash": "2c25fcadd2a69200f0a728923854641d",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/jellyfin/SeerrState.kt": {
-    "mtime": 1795388363.899297,
-    "seen": 1795388491.5518882,
-    "ast_hash": "7d855b81e0861564b6a8980a8107793e",
+    "mtime": 1796159194.8290908,
+    "seen": 1796159597.7215433,
+    "ast_hash": "fd90e22981ac505e0574e8c0385ec750",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/sidebar/Doorbell.kt": {
-    "mtime": 1795388363.9076407,
-    "seen": 1795388491.5518892,
+    "mtime": 1796157882.5270646,
+    "seen": 1796159597.7215447,
     "ast_hash": "78dfc042eee2c454c4df0731fa6ae045",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/sidebar/Overlay.kt": {
-    "mtime": 1795388363.908744,
-    "seen": 1795388491.5518901,
+    "mtime": 1796157882.5275147,
+    "seen": 1796159597.7215457,
     "ast_hash": "4c916fa8b8a802dae92f31f8b2c80f8c",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/sidebar/Sidebar.kt": {
-    "mtime": 1795388363.907926,
-    "seen": 1795388491.551891,
+    "mtime": 1796157882.5275147,
+    "seen": 1796159597.7215466,
     "ast_hash": "985d1775a583c7b48e82e80d5c137907",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/ui/AppFonts.kt": {
-    "mtime": 1795388363.8978038,
-    "seen": 1795388491.5518923,
+    "mtime": 1796157882.5275147,
+    "seen": 1796159597.721548,
     "ast_hash": "c2314dd1516eece193070fcfe5eb7c58",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/ui/AppMenu.kt": {
-    "mtime": 1795388363.8972042,
-    "seen": 1795388491.551893,
+    "mtime": 1796157882.527608,
+    "seen": 1796159597.721549,
     "ast_hash": "009656d5ccc725f1f30446e63bbcef3e",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/ui/Avatar.kt": {
-    "mtime": 1795388363.892181,
-    "seen": 1795388491.551894,
+    "mtime": 1796157882.527608,
+    "seen": 1796159597.72155,
     "ast_hash": "8f1dba410ff1f7dafb1da4d4b04050e6",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/ui/ConfigScreen.kt": {
-    "mtime": 1795388363.8964033,
-    "seen": 1795388491.551895,
+    "mtime": 1796157882.527608,
+    "seen": 1796159597.7215512,
     "ast_hash": "f340332180bf86433a4c1ec657be0d8d",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/ui/Discover.kt": {
-    "mtime": 1795388363.894281,
-    "seen": 1795388491.5518956,
-    "ast_hash": "4b1fb9733cc182f1b353322f34420311",
+    "mtime": 1796159318.7374394,
+    "seen": 1796159597.7215524,
+    "ast_hash": "45248ba823ab3fadccafdd48b55d3985",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/ui/Icons.kt": {
-    "mtime": 1795388363.8936834,
-    "seen": 1795388491.5518966,
+    "mtime": 1796157882.527608,
+    "seen": 1796159597.7215536,
     "ast_hash": "37c8a4f19911f7f6afe6d953c73fa225",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/ui/LauncherApp.kt": {
-    "mtime": 1795388363.8914075,
-    "seen": 1795388491.5518973,
-    "ast_hash": "13f6495a686a51381eb94f417a49950d",
+    "mtime": 1796159318.7362976,
+    "seen": 1796159597.7215548,
+    "ast_hash": "0cb16bae544ba902bb88e53b74caf94e",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/ui/LongPress.kt": {
-    "mtime": 1795388363.895937,
-    "seen": 1795388491.5518985,
+    "mtime": 1796157882.527608,
+    "seen": 1796159597.721556,
     "ast_hash": "fa205c5fdd7008316667d4334a3792ee",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/ui/Palette.kt": {
-    "mtime": 1795388363.8981442,
-    "seen": 1795388491.5518992,
+    "mtime": 1796157882.527608,
+    "seen": 1796159597.7215571,
     "ast_hash": "91d9b20735ab6914af324e235df638fd",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/ui/Screens.kt": {
-    "mtime": 1795388363.8926134,
-    "seen": 1795388491.5519001,
+    "mtime": 1796157882.527608,
+    "seen": 1796159597.7215583,
     "ast_hash": "febfb8f0ee886c7411bd55b8ad7e7d0d",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/ui/Theme.kt": {
-    "mtime": 1795388363.8975384,
-    "seen": 1795388491.551901,
+    "mtime": 1796157882.527608,
+    "seen": 1796159597.7215612,
     "ast_hash": "dcdf87c4a791280760779cc78d48a501",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/ui/Tiles.kt": {
-    "mtime": 1795388363.893239,
-    "seen": 1795388491.551902,
+    "mtime": 1796157882.527608,
+    "seen": 1796159597.7215621,
     "ast_hash": "0fef9597e1dd9d8d2c1516747ef48241",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/ui/TopBar.kt": {
-    "mtime": 1795388363.8954268,
-    "seen": 1795388491.551903,
-    "ast_hash": "3a187ac07a458f2fcd6423f87e477f1d",
+    "mtime": 1796159306.8813045,
+    "seen": 1796159597.721563,
+    "ast_hash": "bef556d280e4b8ff555de15cc106704d",
+    "semantic_hash": ""
+  },
+  "app/src/main/java/de/jellydroid/launcher/ui/Search.kt": {
+    "mtime": 1796159477.1503315,
+    "seen": 1796159597.7215595,
+    "ast_hash": "fa577a4faa9ec3fc23ea2f83d6b8abd4",
     "semantic_hash": ""
   }
 }

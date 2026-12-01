@@ -337,7 +337,7 @@ private fun ConnectPanel(code: String?, error: String?, onStart: () -> Unit) {
             Spacer(Modifier.height(14.dp))
             Text(code, style = LauncherType.Headline.copy(fontSize = 56.sp, letterSpacing = 6.sp), color = Ink)
             Spacer(Modifier.height(8.dp))
-            Text("Der Code bleibt 10 Minuten gültig. Der Fernseher wartet auf deine Bestätigung …", style = LauncherType.Body, color = InkDim)
+            Text("Der Fernseher wartet auf deine Bestätigung …", style = LauncherType.Body, color = InkDim)
         }
         Spacer(Modifier.height(18.dp))
         // Immer derselbe Knopf, damit der Fokus beim Wechsel nicht verloren geht
@@ -598,7 +598,7 @@ private fun Badge(label: String, value: String, bg: Color, fg: Color) {
 
 /** Runder Schließen-Knopf mit Kreuz (Detail-Popup oben rechts). */
 @Composable
-private fun CloseButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun CloseButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val scale by animateFloatAsState(if (focused) 1.1f else 1f, appleSpring(), label = "close")
