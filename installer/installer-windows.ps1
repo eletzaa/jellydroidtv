@@ -343,7 +343,7 @@ $ChkKoppeln = Chk 'Gerät verlangt einen Kopplungscode (Kabelloses Debugging, z.
 $p.Controls.Add($ChkKoppeln)
 $LblPair = Lbl 'Kopplung:' 0 171 120; $LblPair.Visible = $false; $p.Controls.Add($LblPair)
 $TxtPair = Txt '' 120 168 220; $TxtPair.Visible = $false; $p.Controls.Add($TxtPair)
-$LblCode = Lbl 'Code:' 360 171 50; $LblCode.Visible = $false; $p.Controls.Add($LblCode)
+$LblPairCode = Lbl 'Code:' 360 171 50; $LblPairCode.Visible = $false; $p.Controls.Add($LblPairCode)
 $TxtCode = Txt '' 410 168 70; $TxtCode.Visible = $false; $p.Controls.Add($TxtCode)
 $BtnKoppeln = Btn 'Koppeln' 500 166 170; $BtnKoppeln.Visible = $false; $p.Controls.Add($BtnKoppeln)
 $LblPairHinweis = Lbl ('Am Gerät: Entwickleroptionen > Kabelloses Debugging > "Gerät mit Kopplungscode koppeln". ' +
@@ -353,14 +353,20 @@ $BtnVerbinden = Btn 'Verbinden' 120 250 220; $BtnVerbinden.Font = $FontB; $p.Con
 $LblVerb = Lbl '' 0 300 740 60; $p.Controls.Add($LblVerb)
 $LblGeraet = Lbl '' 0 365 740 60 $FontB; $p.Controls.Add($LblGeraet)
 $ChkKoppeln.Add_CheckedChanged({
-    foreach ($ctl in @($LblPair, $TxtPair, $LblCode, $TxtCode, $BtnKoppeln, $LblPairHinweis)) { $ctl.Visible = $ChkKoppeln.Checked }
+    foreach ($ctl in @($LblPair, $TxtPair, $LblPairCode, $TxtCode, $BtnKoppeln, $LblPairHinweis)) { $ctl.Visible = $ChkKoppeln.Checked }
+    # Offenes Kopplungsfenster im Netz suchen und Adresse vorschlagen
+    if ($ChkKoppeln.Checked -and -not $TxtPair.Text.Trim() -and (Ensure-Adb $LblVerb)) {
+        $offen = @(Find-AdbMdns 'pairing')
+        if ($offen.Count -gt 0) { $TxtPair.Text = $offen[0]; $LblVerb.Text = "Kopplungsfenster gefunden: $($offen[0])" }
+    }
 })
 
-# Geräte mit eingeschaltetem Kabellosem Debugging (Android 11+), Ergebnis "IP:Port"
-function Find-AdbMdns {
+# Geräte mit Kabellosem Debugging (Android 11+), Ergebnis "IP:Port".
+# 'connect' = Verbindungs-Port, 'pairing' = gerade offenes Kopplungsfenster
+function Find-AdbMdns([string]$art = 'connect') {
     $treffer = @()
     foreach ($z in ((Adb @('mdns', 'services')) -split "`n")) {
-        if ($z -match '_adb-tls-connect\._tcp\.?\s+(\d{1,3}(?:\.\d{1,3}){3}:\d+)') { $treffer += $Matches[1] }
+        if ($z -match "_adb-tls-$art\._tcp\.?\s+(\d{1,3}(?:\.\d{1,3}){3}:\d+)") { $treffer += $Matches[1] }
     }
     return @($treffer | Select-Object -Unique)
 }
@@ -407,16 +413,26 @@ $BtnSuchen.Add_Click({
 $BtnKoppeln.Add_Click({
     $ziel = $TxtPair.Text.Trim(); $code = $TxtCode.Text -replace '\s', ''
     if ($ziel -match '^\d+$' -and $TxtIp.Text.Trim() -match '^\d{1,3}(\.\d{1,3}){3}$') { $ziel = "$($TxtIp.Text.Trim()):$ziel" }
-    if ($ziel -notmatch '^(\d{1,3}(?:\.\d{1,3}){3}):\d{2,5}$') { Msg 'Bitte IP-Adresse und Port so eingeben, wie sie im Kopplungsfenster stehen, z. B. 192.168.1.50:37123.' 'Warning'; return }
-    $pairIp = $Matches[1]
     if ($code -notmatch '^\d{6}$') { Msg 'Der Kopplungscode hat 6 Ziffern.' 'Warning'; return }
     $BtnKoppeln.Enabled = $false
     try {
         if (-not (Ensure-Adb $LblVerb)) { return }
+        # Das offene Kopplungsfenster meldet sich im Netz. Passt die eingetippte Adresse nicht dazu, die gefundene nehmen.
+        $offen = @(Find-AdbMdns 'pairing')
+        if ($offen.Count -gt 0 -and $offen -notcontains $ziel) {
+            $pIp = ($ziel -split ':')[0]
+            $wahl = @($offen | Where-Object { $_ -like "$pIp`:*" }) + $offen | Select-Object -First 1
+            $ziel = $wahl; $TxtPair.Text = $wahl
+        }
+        if ($ziel -notmatch '^(\d{1,3}(?:\.\d{1,3}){3}):\d{2,5}$') { Msg 'Bitte IP-Adresse und Port so eingeben, wie sie im Kopplungsfenster stehen, z. B. 192.168.1.50:37123.' 'Warning'; return }
+        $pairIp = $Matches[1]
         $LblVerb.Text = "Kopple mit $ziel ..."; [System.Windows.Forms.Application]::DoEvents()
         $r = Adb @('pair', $ziel, $code)
         if ($r -notmatch 'Successfully paired') {
-            $LblVerb.Text = "Kopplung fehlgeschlagen: $r`nCode und Port gelten nur, solange das Kopplungsfenster offen ist."
+            $grund = if ($r -match 'password|Wrong') { 'Der Code ist falsch oder abgelaufen. Im Kopplungsfenster steht jetzt evtl. ein neuer.' }
+                     elseif ($r -match 'protocol fault|connect|refused|timed out|Unable') { "Unter $ziel antwortet kein Kopplungsfenster. Bitte IP-Adresse und Port am Gerät prüfen und das Fenster offen lassen." }
+                     else { "Kopplung fehlgeschlagen: $r" }
+            $LblVerb.Text = $grund
             return
         }
         $TxtIp.Text = $pairIp
@@ -441,6 +457,9 @@ $BtnVerbinden.Add_Click({
     $BtnVerbinden.Enabled = $false
     try {
         if (-not (Ensure-Adb $LblVerb)) { return }
+        # Bei Kabellosem Debugging wechselt der Port nach jedem Neustart: aktuellen Port aus dem Netz nehmen
+        $neu = Find-AdbMdns | Where-Object { $_ -like "$ip`:*" } | Select-Object -First 1
+        if ($neu) { $port = ($neu -split ':')[1]; $TxtPort.Text = $port }
         $S.Geraet = "$ip`:$port"; $S.Verbunden = $false
         $LblVerb.Text = "Verbinde mit $($S.Geraet) ..."; [System.Windows.Forms.Application]::DoEvents()
         [void](Adb @('connect', $S.Geraet))
