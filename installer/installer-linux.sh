@@ -195,11 +195,11 @@ step_vorbereitung() {
     sel=$(ui_checklist "Fernseher vorbereiten" "Diese Schritte machst du einmal am Fernseher. Hake ab, was erledigt ist." \
         netz "TV und dieser PC sind im selben Heimnetz" off \
         dev "Entwickleroptionen aktiv: Geräteeinstellungen > Info > 7x auf Build" off \
-        usb "USB-Debugging an (Entwickleroptionen), ggf. auch Netzwerk-Debugging" off \
+        usb "USB-Debugging an, ggf. Netzwerk- oder Kabelloses Debugging" off \
         ip "IP des TV bekannt: Einstellungen > Netzwerk > IP-Adresse" off \
         ok "Fernbedienung bereit: am TV 'Immer zulassen' + OK drücken" off) || return 1
     if [ "$(echo "$sel" | grep -c .)" -lt 5 ]; then
-        ui_msg "Fernseher vorbereiten" "So geht's (Philips: Einstellungen > Alle Einstellungen > Android-Einstellungen):\n\n1. Geräteeinstellungen > Info > 7-mal auf 'Build' drücken, bis 'Du bist jetzt Entwickler' erscheint.\n2. Geräteeinstellungen > Entwickleroptionen > USB-Debugging einschalten. Gibt es 'Netzwerk-Debugging' oder 'ADB über Netzwerk', auch einschalten.\n3. IP-Adresse: Einstellungen > Netzwerk und Internet > dein Netzwerk.\n4. Beim ersten Verbinden fragt der TV 'USB-Debugging zulassen?': 'Immer von diesem Computer zulassen' anhaken und OK.\n\nBitte alle Punkte erledigen und abhaken."
+        ui_msg "Fernseher vorbereiten" "So geht's (Philips: Einstellungen > Alle Einstellungen > Android-Einstellungen):\n\n1. Geräteeinstellungen > Info > 7-mal auf 'Build' drücken, bis 'Du bist jetzt Entwickler' erscheint.\n2. Geräteeinstellungen > Entwickleroptionen > USB-Debugging einschalten. Gibt es 'Netzwerk-Debugging' oder 'ADB über Netzwerk', auch einschalten.\n3. IP-Adresse: Einstellungen > Netzwerk und Internet > dein Netzwerk.\n4. Beim ersten Verbinden fragt der TV 'USB-Debugging zulassen?': 'Immer von diesem Computer zulassen' anhaken und OK.\n\nGoogle TV (z. B. Chromecast): Einstellungen > System > Info > 7-mal auf 'Android TV-Betriebssystem-Build'. Dann Einstellungen > System > Entwickleroptionen > 'Kabelloses Debugging' einschalten. Verlangt das Gerät einen Kopplungscode, im nächsten Schritt 'Mit Kopplungscode koppeln' wählen.\n\nBitte alle Punkte erledigen und abhaken."
         step_vorbereitung; return
     fi
 }
@@ -217,23 +217,66 @@ scan_netz() {
     done
 }
 
+# Geräte mit eingeschaltetem Kabellosem Debugging (Android 11+), eine Zeile "IP:Port" pro Gerät
+mdns_geraete() {
+    adbc mdns services | sed -nE 's/.*_adb-tls-connect\._tcp\.?[[:space:]]+([0-9]+(\.[0-9]+){3}:[0-9]+).*/\1/p' | sort -u
+}
+
+# Kopplung per Code (Kabelloses Debugging), danach Verbindung auf den Verbindungs-Port
+koppeln() {
+    ensure_adb || { ui_msg "ADB" "ADB konnte nicht geladen werden. Bitte 'adb' über die Paketverwaltung installieren (z. B. android-tools-adb)."; return 1; }
+    local ziel code ip r i port=""
+    ui_msg "Mit Kopplungscode koppeln" "Am Gerät: Entwickleroptionen > Kabelloses Debugging > 'Gerät mit Kopplungscode koppeln'.\n\nDort stehen ein 6-stelliger Code und 'IP-Adresse und Port'. Das Fenster offen lassen, bis die Kopplung fertig ist."
+    ziel=$(ui_input "Kopplung" "IP-Adresse und Port aus dem Kopplungsfenster, z. B. 192.168.1.50:37123:" "") || return 1
+    ziel=$(trim "$ziel")
+    [[ "$ziel" =~ ^[0-9]+$ ]] && [ -n "$M_IP" ] && ziel="$M_IP:$ziel"
+    if [[ ! "$ziel" =~ ^([0-9]{1,3}(\.[0-9]{1,3}){3}):[0-9]{2,5}$ ]]; then ui_msg "Kopplung" "Bitte IP-Adresse und Port so eingeben, wie sie im Kopplungsfenster stehen, z. B. 192.168.1.50:37123."; return 1; fi
+    ip="${BASH_REMATCH[1]}"
+    code=$(ui_input "Kopplung" "Kopplungscode (6 Ziffern):" "") || return 1
+    code=${code//[[:space:]]/}
+    if [[ ! "$code" =~ ^[0-9]{6}$ ]]; then ui_msg "Kopplung" "Der Kopplungscode hat 6 Ziffern."; return 1; fi
+    echo "Kopple mit $ziel ..."
+    r=$(adbc pair "$ziel" "$code")
+    if [[ "$r" != *"Successfully paired"* ]]; then
+        ui_msg "Kopplung" "Kopplung fehlgeschlagen:\n$r\n\nCode und Port gelten nur, solange das Kopplungsfenster offen ist. Bei 'unknown command' ist ADB zu alt: dann den Ordner platform-tools neben dem Installer löschen, er wird neu geladen."
+        return 1
+    fi
+    echo "Gekoppelt. Suche den Verbindungs-Port ..."
+    for i in 1 2 3 4 5 6; do
+        port=$(mdns_geraete | grep -F "$ip:" | head -n1 | cut -d: -f2)
+        [ -n "$port" ] && break
+        sleep 1
+    done
+    if [ -z "$port" ]; then
+        port=$(ui_input "Verbindungs-Port" "Gekoppelt. Jetzt den Port eingeben, der im Bildschirm 'Kabelloses Debugging' unter 'IP-Adresse und Port' steht (nicht der Kopplungs-Port):" "") || return 1
+        port=$(trim "$port")
+        [[ "$port" =~ ^[0-9]{2,5}$ ]] || { ui_msg "Verbindungs-Port" "Bitte nur die Zahl nach dem Doppelpunkt eingeben."; return 1; }
+    fi
+    M_IP="$ip"; M_PORT="$port"; verbinde
+}
+
 step_verbindung() {
     local ip port treffer wahl a
     while true; do
         a=$(ui_menu "Mit dem Fernseher verbinden" "Aktuell: ${GERAET:-nicht verbunden} ${MODELL:+($MODELL)}" \
             verbinden "IP-Adresse eingeben und verbinden" suchen "Im Netzwerk nach Fernsehern suchen" \
+            koppeln "Mit Kopplungscode koppeln (z. B. Chromecast mit Google TV)" \
             weiter "Weiter") || return 1
         case "$a" in
+            koppeln) koppeln ;;
             suchen)
                 echo "Suche Geräte mit offenem ADB-Port $M_PORT ..."
                 treffer=$(scan_netz "$M_PORT")
-                if [ -z "$treffer" ]; then ui_msg "Suche" "Nichts gefunden. Ist USB-/Netzwerk-Debugging am Fernseher an? Sonst die IP von Hand eingeben."; continue; fi
+                local mdns=""; ensure_adb >/dev/null 2>&1 && mdns=$(mdns_geraete)
+                if [ -z "$treffer" ] && [ -z "$mdns" ]; then ui_msg "Suche" "Nichts gefunden. Ist USB-/Netzwerk-Debugging am Fernseher an? Sonst die IP von Hand eingeben."; continue; fi
                 local -a args=(); for ip in $treffer; do args+=("$ip" "ADB-Port offen"); done
+                for ip in $mdns; do args+=("$ip" "Kabelloses Debugging"); done
                 wahl=$(ui_menu "Gefundene Geräte" "Wähle den Fernseher:" "${args[@]}") || continue
-                M_IP="$wahl"; verbinde ;;
+                if [[ "$wahl" == *:* ]]; then M_IP="${wahl%%:*}"; M_PORT="${wahl##*:}"; else M_IP="$wahl"; fi
+                verbinde ;;
             verbinden)
                 ip=$(ui_input "IP-Adresse" "IP-Adresse des Fernsehers, z. B. 192.168.1.50:" "$M_IP") || continue
-                port=$(ui_input "Port" "ADB-Port (meist 5555):" "$M_PORT") || continue
+                port=$(ui_input "Port" "ADB-Port (meist 5555, bei Kabellosem Debugging der angezeigte Port):" "$M_PORT") || continue
                 if [[ ! "$ip" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; then ui_msg "IP-Adresse" "Bitte eine gültige IP-Adresse eingeben."; continue; fi
                 M_IP="$ip"; M_PORT="$port"; verbinde ;;
             weiter)
