@@ -218,18 +218,25 @@ scan_netz() {
 }
 
 # Geräte mit eingeschaltetem Kabellosem Debugging (Android 11+), eine Zeile "IP:Port" pro Gerät
-mdns_geraete() {
-    adbc mdns services | sed -nE 's/.*_adb-tls-connect\._tcp\.?[[:space:]]+([0-9]+(\.[0-9]+){3}:[0-9]+).*/\1/p' | sort -u
+mdns_geraete() { # [connect|pairing] (pairing = gerade offenes Kopplungsfenster)
+    adbc mdns services | sed -nE "s/.*_adb-tls-${1:-connect}\\._tcp\\.?[[:space:]]+([0-9]+(\\.[0-9]+){3}:[0-9]+).*/\\1/p" | sort -u
 }
 
 # Kopplung per Code (Kabelloses Debugging), danach Verbindung auf den Verbindungs-Port
 koppeln() {
     ensure_adb || { ui_msg "ADB" "ADB konnte nicht geladen werden. Bitte 'adb' über die Paketverwaltung installieren (z. B. android-tools-adb)."; return 1; }
-    local ziel code ip r i port=""
+    local ziel code ip r i port="" offen
     ui_msg "Mit Kopplungscode koppeln" "Am Gerät: Entwickleroptionen > Kabelloses Debugging > 'Gerät mit Kopplungscode koppeln'.\n\nDort stehen ein 6-stelliger Code und 'IP-Adresse und Port'. Das Fenster offen lassen, bis die Kopplung fertig ist."
-    ziel=$(ui_input "Kopplung" "IP-Adresse und Port aus dem Kopplungsfenster, z. B. 192.168.1.50:37123:" "") || return 1
+    offen=$(mdns_geraete pairing)
+    ziel=$(ui_input "Kopplung" "IP-Adresse und Port aus dem Kopplungsfenster, z. B. 192.168.1.50:37123:" "$(echo "$offen" | head -n1)") || return 1
     ziel=$(trim "$ziel")
     [[ "$ziel" =~ ^[0-9]+$ ]] && [ -n "$M_IP" ] && ziel="$M_IP:$ziel"
+    # Das offene Kopplungsfenster meldet sich im Netz. Passt die eingetippte Adresse nicht dazu, die gefundene nehmen.
+    offen=$(mdns_geraete pairing)
+    if [ -n "$offen" ] && ! grep -qxF "$ziel" <<< "$offen"; then
+        ziel=$( (grep -F "${ziel%%:*}:" <<< "$offen"; echo "$offen") | head -n1)
+        echo "Am Gerät ist das Kopplungsfenster unter $ziel offen, nehme diese Adresse."
+    fi
     if [[ ! "$ziel" =~ ^([0-9]{1,3}(\.[0-9]{1,3}){3}):[0-9]{2,5}$ ]]; then ui_msg "Kopplung" "Bitte IP-Adresse und Port so eingeben, wie sie im Kopplungsfenster stehen, z. B. 192.168.1.50:37123."; return 1; fi
     ip="${BASH_REMATCH[1]}"
     code=$(ui_input "Kopplung" "Kopplungscode (6 Ziffern):" "") || return 1
@@ -238,7 +245,10 @@ koppeln() {
     echo "Kopple mit $ziel ..."
     r=$(adbc pair "$ziel" "$code")
     if [[ "$r" != *"Successfully paired"* ]]; then
-        ui_msg "Kopplung" "Kopplung fehlgeschlagen:\n$r\n\nCode und Port gelten nur, solange das Kopplungsfenster offen ist. Bei 'unknown command' ist ADB zu alt: dann den Ordner platform-tools neben dem Installer löschen, er wird neu geladen."
+        local grund="Kopplung fehlgeschlagen:\n$r"
+        if [[ "$r" == *assword* || "$r" == *Wrong* ]]; then grund="Der Code ist falsch oder abgelaufen. Im Kopplungsfenster steht jetzt evtl. ein neuer."
+        elif [[ "$r" =~ protocol\ fault|onnect|refused|timed\ out|Unable ]]; then grund="Unter $ziel antwortet kein Kopplungsfenster. Bitte IP-Adresse und Port am Gerät prüfen und das Fenster offen lassen."; fi
+        ui_msg "Kopplung" "$grund\n\nBei 'unknown command' ist ADB zu alt: dann den Ordner platform-tools neben dem Installer löschen, er wird neu geladen."
         return 1
     fi
     echo "Gekoppelt. Suche den Verbindungs-Port ..."
@@ -288,6 +298,9 @@ step_verbindung() {
 
 verbinde() {
     ensure_adb || { ui_msg "ADB" "ADB konnte nicht geladen werden. Bitte 'adb' über die Paketverwaltung installieren (z. B. android-tools-adb)."; return 1; }
+    # Bei Kabellosem Debugging wechselt der Port nach jedem Neustart: aktuellen Port aus dem Netz nehmen
+    local neu; neu=$(mdns_geraete | grep -F "$M_IP:" | head -n1)
+    [ -n "$neu" ] && M_PORT="${neu##*:}"
     GERAET="$M_IP:$M_PORT"; VERBUNDEN=0
     echo "Verbinde mit $GERAET ..."
     adbc connect "$GERAET" >/dev/null
