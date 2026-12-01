@@ -629,26 +629,33 @@ step_konten() {
 }
 
 jf_quickconnect() {
-    local r code secret ende
+    # Jellyfin verwirft einen Code nach 10 Minuten: nach 9 Minuten, bei Enter oder wenn der Server
+    # ihn nicht mehr kennt, kommt automatisch ein neuer. Schluss nach einer Stunde.
+    local r code secret erneuern schluss http
     JF_TOKEN=""
-    r=$(curl -fsS --max-time 10 -X POST -H "Authorization: $(jf_header)" -H "X-Emby-Authorization: $(jf_header)" -H 'Content-Length: 0' "$M_JF_URL/QuickConnect/Initiate" 2>&1)
-    code=$(json_get "$r" Code); secret=$(json_get "$r" Secret)
-    if [ -z "$code" ]; then ui_msg "Quick Connect" "Start fehlgeschlagen:\n$r"; return; fi
-    clear 2>/dev/null
-    printf '\n  Quick Connect\n\n  Öffne Jellyfin am Handy oder PC: Profil > Quick Connect\n  und gib diesen Code ein:\n\n          %s\n\n  Warte auf Bestätigung (Strg+C bricht den Installer ab) ...\n' "$code"
-    ende=$(( $(date +%s) + 300 ))
-    while [ "$(date +%s)" -lt "$ende" ]; do
-        sleep 3
-        r=$(curl -fsS --max-time 10 -H "Authorization: $(jf_header)" -H "X-Emby-Authorization: $(jf_header)" "$M_JF_URL/QuickConnect/Connect?secret=$secret" 2>/dev/null)
-        if [ "$(json_get "$r" Authenticated)" = true ]; then
-            r=$(curl -fsS --max-time 10 -X POST -H "Authorization: $(jf_header)" -H "X-Emby-Authorization: $(jf_header)" -H 'Content-Type: application/json' \
-                -d "{\"Secret\":$(json_esc "$secret")}" "$M_JF_URL/Users/AuthenticateWithQuickConnect" 2>&1)
-            JF_TOKEN=$(json_get "$r" AccessToken); JF_USER=$(json_get "$r" User.Id); JF_USERNAME=$(json_get "$r" User.Name)
-            if [ -n "$JF_TOKEN" ]; then ui_msg "Quick Connect" "Angemeldet als $JF_USERNAME"; return; fi
-            ui_msg "Quick Connect" "Anmeldung fehlgeschlagen:\n$r"; return
-        fi
+    schluss=$(( $(date +%s) + 3600 ))
+    while [ "$(date +%s)" -lt "$schluss" ]; do
+        r=$(curl -fsS --max-time 10 -X POST -H "Authorization: $(jf_header)" -H "X-Emby-Authorization: $(jf_header)" -H 'Content-Length: 0' "$M_JF_URL/QuickConnect/Initiate" 2>&1)
+        code=$(json_get "$r" Code); secret=$(json_get "$r" Secret)
+        if [ -z "$code" ]; then ui_msg "Quick Connect" "Start fehlgeschlagen:\n$r"; return; fi
+        clear 2>/dev/null
+        printf '\n  Quick Connect\n\n  Öffne Jellyfin am Handy oder PC: Profil > Quick Connect\n  und gib diesen Code ein:\n\n          %s\n\n  Warte auf Bestätigung. Enter holt einen neuen Code, Strg+C bricht den Installer ab ...\n' "$code"
+        erneuern=$(( $(date +%s) + 540 ))
+        while [ "$(date +%s)" -lt "$erneuern" ]; do
+            if [ -t 0 ]; then read -r -t 3 _ 2>/dev/null && break; else sleep 3; fi
+            http=$(curl -sS --max-time 10 -o /tmp/jellydroid-qc.$$ -w '%{http_code}' -H "Authorization: $(jf_header)" -H "X-Emby-Authorization: $(jf_header)" "$M_JF_URL/QuickConnect/Connect?secret=$secret" 2>/dev/null)
+            r=$(cat /tmp/jellydroid-qc.$$ 2>/dev/null); rm -f /tmp/jellydroid-qc.$$
+            [ "$http" = 404 ] && break
+            if [ "$(json_get "$r" Authenticated)" = true ]; then
+                r=$(curl -fsS --max-time 10 -X POST -H "Authorization: $(jf_header)" -H "X-Emby-Authorization: $(jf_header)" -H 'Content-Type: application/json' \
+                    -d "{\"Secret\":$(json_esc "$secret")}" "$M_JF_URL/Users/AuthenticateWithQuickConnect" 2>&1)
+                JF_TOKEN=$(json_get "$r" AccessToken); JF_USER=$(json_get "$r" User.Id); JF_USERNAME=$(json_get "$r" User.Name)
+                if [ -n "$JF_TOKEN" ]; then ui_msg "Quick Connect" "Angemeldet als $JF_USERNAME"; return; fi
+                ui_msg "Quick Connect" "Anmeldung fehlgeschlagen:\n$r"; return
+            fi
+        done
     done
-    ui_msg "Quick Connect" "Zeit abgelaufen. Du kannst dich später am Fernseher anmelden."
+    ui_msg "Quick Connect" "Keine Bestätigung. Du kannst dich später am Fernseher anmelden."
 }
 
 seerr_login() {

@@ -170,6 +170,14 @@ class SeerrClient(context: Context, url: String = "") {
         }
     }
 
+    /** Suche nach Filmen und Serien (Personen fallen weg), Reihenfolge wie von TMDB geliefert. */
+    fun search(query: String): List<MediaItem> {
+        // Seerr lehnt "+" als Leerzeichen ab, deshalb %20
+        val q = java.net.URLEncoder.encode(query.trim(), "UTF-8").replace("+", "%20")
+        val a = JSONObject(request("/search?query=$q&page=1&language=de")).optJSONArray("results") ?: return emptyList()
+        return (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let { runCatching { parseDiscover(it) }.getOrNull() } }
+    }
+
     /** Neue Anfrage: Filme direkt, Serien mit allen Staffeln. */
     fun requestMedia(item: MediaItem) {
         val tmdb = item.tmdb?.toIntOrNull() ?: throw IOException("Keine TMDB-Kennung")

@@ -72,16 +72,26 @@ class JellyfinState(val client: JellyfinClient, private val scope: CoroutineScop
         }
         qcJob = scope.launch {
             try {
-                val start = withContext(Dispatchers.IO) { client.quickConnectStart() }
-                status = JellyfinStatus.WaitingForCode(start.code)
-                val until = System.currentTimeMillis() + 10 * 60_000
-                while (isActive && System.currentTimeMillis() < until) {
-                    delay(3000)
-                    if (withContext(Dispatchers.IO) { client.quickConnectApproved(start.secret) }) {
-                        withContext(Dispatchers.IO) { client.quickConnectFinish(start.secret) }
-                        status = JellyfinStatus.Loading
-                        refresh()
-                        return@launch
+                // Jellyfin verwirft einen Code nach 10 Minuten. Deshalb kurz vorher (oder sobald der
+                // Server ihn nicht mehr kennt) automatisch einen neuen holen, eine Stunde lang.
+                val giveUp = System.currentTimeMillis() + 60 * 60_000
+                while (isActive && System.currentTimeMillis() < giveUp) {
+                    val start = withContext(Dispatchers.IO) { client.quickConnectStart() }
+                    status = JellyfinStatus.WaitingForCode(start.code)
+                    val renewAt = System.currentTimeMillis() + 9 * 60_000
+                    while (isActive && System.currentTimeMillis() < renewAt) {
+                        delay(3000)
+                        val approved = try {
+                            withContext(Dispatchers.IO) { client.quickConnectApproved(start.secret) }
+                        } catch (e: JellyfinClient.HttpException) {
+                            if (e.code == 404) break else throw e // abgelaufen: neuer Code
+                        }
+                        if (approved) {
+                            withContext(Dispatchers.IO) { client.quickConnectFinish(start.secret) }
+                            status = JellyfinStatus.Loading
+                            refresh()
+                            return@launch
+                        }
                     }
                 }
                 status = JellyfinStatus.LoggedOut

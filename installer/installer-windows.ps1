@@ -989,34 +989,48 @@ $BtnJfTest.Add_Click({
     } catch { $LblJf.Text = "Nicht erreichbar: $($_.Exception.Message)" }
 })
 $BtnQc.Add_Click({
+    # Läuft die Anmeldung schon, holt der Knopf nur einen neuen Code
+    if ($S.QcLaeuft) { $S.QcNeu = $true; return }
     $u = Norm-Url $TxtJf.Text; $TxtJf.Text = $u
     if (-not $u) { Msg 'Bitte zuerst die Server-Adresse eingeben.' 'Warning'; return }
-    $BtnQc.Enabled = $false
+    $S.QcLaeuft = $true; $BtnQc.Text = 'Neuen Code holen'
     try {
         $S.JfToken = ''; $S.JfUser = ''
         try { $S.JfServerId = (Invoke-RestMethod "$u/System/Info/Public" -TimeoutSec 10).Id } catch {}
-        $start = Invoke-RestMethod "$u/QuickConnect/Initiate" -Method Post -Headers (Get-JfHeader) -Body '' -TimeoutSec 10
-        $LblCode.Text = "Code: $($start.Code)"
-        $LblJf.Text = 'In Jellyfin unter Profil > Quick Connect eingeben'
-        $ende = (Get-Date).AddMinutes(5)
-        while ((Get-Date) -lt $ende) {
-            Pause-Ui 3000
-            $st = Invoke-RestMethod "$u/QuickConnect/Connect?secret=$([uri]::EscapeDataString($start.Secret))" -Headers (Get-JfHeader) -TimeoutSec 10
-            if ($st.Authenticated) {
-                $body = @{ Secret = $start.Secret } | ConvertTo-Json
-                $auth = Invoke-RestMethod "$u/Users/AuthenticateWithQuickConnect" -Method Post -Headers (Get-JfHeader) -ContentType 'application/json' -Body $body -TimeoutSec 10
-                $S.JfToken = $auth.AccessToken; $S.JfUser = $auth.User.Id; $S.JfUserName = $auth.User.Name
-                $LblCode.Text = ''
-                $LblJf.Text = "Angemeldet als $($S.JfUserName)"
-                return
+        # Jellyfin verwirft einen Code nach 10 Minuten: nach 9 Minuten (oder wenn der Server ihn
+        # nicht mehr kennt) kommt automatisch ein neuer. Schluss nach einer Stunde oder wenn die Seite gewechselt wird.
+        $schluss = (Get-Date).AddMinutes(60)
+        while ((Get-Date) -lt $schluss -and $LblCode.Visible) {
+            $S.QcNeu = $false
+            $start = Invoke-RestMethod "$u/QuickConnect/Initiate" -Method Post -Headers (Get-JfHeader) -Body '' -TimeoutSec 10
+            $LblCode.Text = "Code: $($start.Code)"
+            $LblJf.Text = 'In Jellyfin unter Profil > Quick Connect eingeben'
+            $erneuern = (Get-Date).AddMinutes(9)
+            while ((Get-Date) -lt $erneuern -and -not $S.QcNeu -and $LblCode.Visible) {
+                Pause-Ui 3000
+                if ($S.QcNeu) { break }
+                try {
+                    $st = Invoke-RestMethod "$u/QuickConnect/Connect?secret=$([uri]::EscapeDataString($start.Secret))" -Headers (Get-JfHeader) -TimeoutSec 10
+                } catch {
+                    $c = $null; try { $c = [int]$_.Exception.Response.StatusCode } catch {}
+                    if ($c -eq 404) { break } else { throw }
+                }
+                if ($st.Authenticated) {
+                    $body = @{ Secret = $start.Secret } | ConvertTo-Json
+                    $auth = Invoke-RestMethod "$u/Users/AuthenticateWithQuickConnect" -Method Post -Headers (Get-JfHeader) -ContentType 'application/json' -Body $body -TimeoutSec 10
+                    $S.JfToken = $auth.AccessToken; $S.JfUser = $auth.User.Id; $S.JfUserName = $auth.User.Name
+                    $LblCode.Text = ''
+                    $LblJf.Text = "Angemeldet als $($S.JfUserName)"
+                    return
+                }
             }
         }
-        $LblCode.Text = ''; $LblJf.Text = 'Zeit abgelaufen. Bitte erneut versuchen.'
+        $LblCode.Text = ''; $LblJf.Text = 'Keine Bestätigung. Bitte erneut anmelden.'
     } catch {
         $code = $null; try { $code = [int]$_.Exception.Response.StatusCode } catch {}
         $LblCode.Text = ''
         $LblJf.Text = if ($code -eq 401 -or $code -eq 403) { 'Quick Connect ist auf dem Server ausgeschaltet.' } else { "Fehler: $($_.Exception.Message)" }
-    } finally { $BtnQc.Enabled = $true }
+    } finally { $S.QcLaeuft = $false; $S.QcNeu = $false; $BtnQc.Text = 'Mit Quick Connect anmelden' }
 })
 $BtnSeerr.Add_Click({
     $u = Norm-Url $TxtSeerr.Text; $TxtSeerr.Text = $u

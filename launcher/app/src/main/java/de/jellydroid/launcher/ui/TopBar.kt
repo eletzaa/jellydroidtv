@@ -23,6 +23,11 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.border
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -61,20 +66,26 @@ fun TopBar(
     glass: GlassState,
     hidden: Boolean,
     actions: SystemActions,
+    search: SearchState,
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
+    var rowW by remember { mutableIntStateOf(0) }
+    var sysW by remember { mutableIntStateOf(0) }
     // Beim Runterscrollen gleitet die Leiste nach oben weg, damit nie Kacheln unter dem Glas liegen.
     val hideOffset by animateFloatAsState(if (hidden) -140f else 0f, appleSpring(), label = "bar")
     Row(
         modifier
             .fillMaxWidth()
-            .offset { IntOffset(0, with(density) { hideOffset.dp.roundToPx() }) },
+            .offset { IntOffset(0, with(density) { hideOffset.dp.roundToPx() }) }
+            .onSizeChanged { rowW = it.width },
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TabCapsule(tabs, selected, onSelect, glass, actions)
-        SystemCapsule(glass, actions)
+        // Offen reicht das Suchfeld bis an die rechte Kapsel (12 dp Abstand)
+        val openW = if (rowW > 0 && sysW > 0) rowW - sysW - with(density) { 12.dp.roundToPx() } else 0
+        TabCapsule(tabs, selected, onSelect, glass, actions, search, openW)
+        SystemCapsule(glass, actions, Modifier.onSizeChanged { sysW = it.width })
     }
 }
 
@@ -86,8 +97,22 @@ private fun TabCapsule(
     onSelect: (Int) -> Unit,
     glass: GlassState,
     actions: SystemActions,
+    search: SearchState,
+    openW: Int,
 ) {
     var rowFocused by remember { mutableStateOf(false) }
+    var fieldFocused by remember { mutableStateOf(false) }
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    // 0 = Tabs, 1 = Suchfeld. Etwas weicher als die Standardfeder, damit man das Ausfahren sieht.
+    val p by animateFloatAsState(if (search.open) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 140f), label = "search")
+    var closedW by remember { mutableIntStateOf(0) }
+    LaunchedEffect(search.open) {
+        if (search.open) {
+            delay(60); runCatching { search.field.requestFocus() }; keyboard?.show()
+        } else if (closedW > 0) {
+            runCatching { search.lupe.requestFocus() }
+        }
+    }
     val tabX = remember { mutableStateMapOf<Int, Float>() }
     val tabW = remember { mutableStateMapOf<Int, Float>() }
     val density = LocalDensity.current
@@ -99,43 +124,97 @@ private fun TabCapsule(
     val lensX by animateFloatAsState(tabX[selected] ?: 0f, appleSpring(), label = "lensX")
     val lensW by animateFloatAsState(tabW[selected] ?: 0f, appleSpring(), label = "lensW")
 
+    val capsuleShape = androidx.compose.foundation.shape.RoundedCornerShape(50)
     Row(
         Modifier
+            .onSizeChanged { if (p == 0f) closedW = it.width }
+            .then(
+                if (p > 0f && closedW > 0 && openW > closedW) Modifier.width(with(density) { (closedW + (openW - closedW) * p).toDp() })
+                else Modifier,
+            )
             .glass(glass, "a_tabs")
+            .clip(capsuleShape)
+            .then(if (fieldFocused) Modifier.border(2.dp, Ink.copy(alpha = .85f), capsuleShape) else Modifier)
             .padding(horizontal = 6.dp, vertical = 5.dp)
             .onFocusChanged { rowFocused = it.hasFocus },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(contentAlignment = Alignment.CenterStart) {
-            if (lensW > 0f) {
+        Lupe(search, onOpen = { search.open = true })
+        Box(
+            contentAlignment = Alignment.CenterStart,
+            modifier = if (p > 0f) Modifier.weight(1f) else Modifier,
+        ) {
+            if (p > 0f) {
+                SearchField(
+                    search,
+                    onFocused = { fieldFocused = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(34.dp)
+                        .graphicsLayer { alpha = ((p - .3f) / .5f).coerceIn(0f, 1f) },
+                )
+            }
+            if (lensW > 0f && p < 1f) {
                 Box(
                     Modifier
                         .offset { IntOffset(lensX.roundToInt(), 0) }
                         .width(with(density) { lensW.toDp() })
                         .height(34.dp)
-                        .glass(glass, "b_lens", strength = 1.3f, tint = if (rowFocused) 0.78f else 0.06f),
+                        .graphicsLayer { alpha = (1f - p * 2.5f).coerceIn(0f, 1f) }
+                        .glass(glass, "b_lens", strength = 1.3f, tint = if (rowFocused && !search.open) 0.78f else 0.06f, alpha = (1f - p * 2.5f).coerceIn(0f, 1f)),
                 )
             }
-            Row(
+            if (p < 1f) Row(
                 Modifier
-                    .focusProperties { enter = { tabFocus.getOrNull(selected) ?: FocusRequester.Default } }
+                    .wrapContentWidth(Alignment.Start, unbounded = true)
+                    .focusProperties { enter = { if (search.open) FocusRequester.Cancel else tabFocus.getOrNull(selected) ?: FocusRequester.Default } }
                     .focusGroup(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 tabs.forEachIndexed { i, title ->
+                    // Startseite verschwindet zuerst, dann Entdecken, dann Apps
+                    val a = (1f - (p - i * 0.12f) / 0.45f).coerceIn(0f, 1f)
                     TabItem(
                         title = title,
                         active = i == selected,
-                        lensBright = rowFocused && i == selected,
+                        lensBright = rowFocused && i == selected && !search.open,
                         onFocus = { onSelect(i) },
-                        modifier = Modifier.focusRequester(tabFocus[i]).onGloballyPositioned {
-                            tabX[i] = it.positionInParent().x
-                            tabW[i] = it.size.width.toFloat()
-                        },
+                        modifier = Modifier
+                            .focusRequester(tabFocus[i])
+                            .focusProperties { canFocus = !search.open }
+                            .graphicsLayer {
+                                alpha = a
+                                translationX = -14.dp.toPx() * (1f - a)
+                                scaleX = .9f + .1f * a; scaleY = scaleX
+                            }
+                            .onGloballyPositioned {
+                                tabX[i] = it.positionInParent().x
+                                tabW[i] = it.size.width.toFloat()
+                            },
                     )
                 }
             }
         }
+    }
+}
+
+/** Lupe links vor den Tabs. Fokus allein öffnet nichts, erst OK. */
+@Composable
+private fun Lupe(search: SearchState, onOpen: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val bg by animateColorAsState(if (focused && !search.open) Ink else Color.Transparent, label = "lupe")
+    Box(
+        Modifier
+            .size(34.dp)
+            .clip(CircleShape)
+            .background(bg)
+            .focusRequester(search.lupe)
+            .focusProperties { canFocus = !search.open }
+            .clickable(interactionSource = interaction, indication = null, onClick = onOpen),
+        contentAlignment = Alignment.Center,
+    ) {
+        SearchIcon(if (focused && !search.open) InkInverse else Ink, Modifier.size(17.dp))
     }
 }
 
@@ -164,9 +243,9 @@ private fun TabItem(title: String, active: Boolean, lensBright: Boolean, onFocus
 }
 
 @Composable
-private fun SystemCapsule(glass: GlassState, actions: SystemActions) {
+private fun SystemCapsule(glass: GlassState, actions: SystemActions, modifier: Modifier = Modifier) {
     Row(
-        Modifier
+        modifier
             .glass(glass, "a_system")
             .padding(start = 14.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
