@@ -40,6 +40,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -74,9 +77,21 @@ fun TopBar(
     var sysW by remember { mutableIntStateOf(0) }
     // Beim Runterscrollen gleitet die Leiste nach oben weg, damit nie Kacheln unter dem Glas liegen.
     val hideOffset by animateFloatAsState(if (hidden) -140f else 0f, appleSpring(), label = "bar")
+    // Manche Fernbedienungen (Chromecast mit Google TV) liefern einen Druck als mehrere
+    // Rechts/Links-Ereignisse. In der Leiste zählt daher nur ein Schritt pro Druck.
+    var lastStep by remember { mutableStateOf(0L) }
     Row(
         modifier
             .fillMaxWidth()
+            .onPreviewKeyEvent { e ->
+                val k = e.nativeKeyEvent
+                if (search.open || e.type != KeyEventType.KeyDown ||
+                    (k.keyCode != android.view.KeyEvent.KEYCODE_DPAD_LEFT && k.keyCode != android.view.KeyEvent.KEYCODE_DPAD_RIGHT)
+                ) return@onPreviewKeyEvent false
+                if (k.repeatCount > 0 || k.eventTime - lastStep < 150) return@onPreviewKeyEvent true
+                lastStep = k.eventTime
+                false
+            }
             .offset { IntOffset(0, with(density) { hideOffset.dp.roundToPx() }) }
             .onSizeChanged { rowW = it.width },
         horizontalArrangement = Arrangement.SpaceBetween,
