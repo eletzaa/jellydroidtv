@@ -239,7 +239,7 @@ fun SeerrLoginDialog(seerr: SeerrState, onDismiss: () -> Unit) {
                     .clip(shape)
                     .background(Surface)
                     .border(1.dp, Ink.copy(alpha = .18f), shape)
-                    .padding(horizontal = 28.dp, vertical = 22.dp),
+                    .padding(24.dp),
             ) {
                 Text("Bei Seerr anmelden", style = LauncherType.Headline.copy(fontSize = 26.sp), color = Ink)
                 Spacer(Modifier.height(4.dp))
@@ -278,7 +278,7 @@ fun SeerrLoginDialog(seerr: SeerrState, onDismiss: () -> Unit) {
 private fun LoginField(label: String, value: String, onChange: (String) -> Unit, password: Boolean, modifier: Modifier = Modifier, onDone: () -> Unit = {}) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(16.dp)
     Column {
         Text(label, style = LauncherType.Body.copy(fontSize = 12.sp), color = Ink.copy(alpha = .7f))
         Spacer(Modifier.height(4.dp))
@@ -598,13 +598,13 @@ private fun Badge(label: String, value: String, bg: Color, fg: Color) {
 
 /** Runder Schließen-Knopf mit Kreuz (Detail-Popup oben rechts). */
 @Composable
-fun CloseButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun CloseButton(onClick: () -> Unit, modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 38.dp) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val scale by animateFloatAsState(if (focused) 1.1f else 1f, appleSpring(), label = "close")
     Box(
         modifier
-            .size(38.dp)
+            .size(size)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(CircleShape)
             .background(if (focused) Ink else Color(0x66000000))

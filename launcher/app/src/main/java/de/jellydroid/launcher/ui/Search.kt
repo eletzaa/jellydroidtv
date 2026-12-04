@@ -155,7 +155,8 @@ fun SearchDropdown(state: SearchState, modifier: Modifier = Modifier) {
         enter = fadeIn(tween(200)) + scaleIn(tween(260), initialScale = .97f, transformOrigin = TransformOrigin(0f, 0f)),
         exit = fadeOut(tween(150)) + scaleOut(tween(150), targetScale = .98f, transformOrigin = TransformOrigin(0f, 0f)),
     ) {
-        val shape = RoundedCornerShape(22.dp)
+        // Konzentrisch: außen 24 = innen 16 + Abstand 8
+        val shape = RoundedCornerShape(24.dp)
         val q = state.query.trim()
         val top = state.results.take(3)
         Column(
@@ -187,18 +188,33 @@ fun SearchDropdown(state: SearchState, modifier: Modifier = Modifier) {
                         )
                     }
                     if (state.results.size > 3) {
-                        Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp), contentAlignment = Alignment.Center) {
-                            PillButton(
-                                "Mehr anzeigen   ${state.results.size}",
-                                primary = false,
-                                onClick = { state.filter = 0; state.popup = true },
-                                modifier = Modifier.focusRequester(state.more).focusProperties { down = FocusRequester.Cancel },
-                            )
-                        }
+                        Spacer(Modifier.height(8.dp))
+                        MoreButton(
+                            "Mehr anzeigen   ${state.results.size}",
+                            onClick = { state.filter = 0; state.popup = true },
+                            modifier = Modifier.focusRequester(state.more).focusProperties { down = FocusRequester.Cancel },
+                        )
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun MoreButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    Box(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (focused) Ink else Ink.copy(alpha = .12f))
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, style = LauncherType.Tab.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), color = if (focused) InkInverse else Ink)
     }
 }
 
@@ -211,20 +227,18 @@ private fun Info(text: String) {
 private fun HitRow(item: MediaItem, query: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val scale by animateFloatAsState(if (focused) 1.015f else 1f, appleSpring(), label = "hit")
-    val shape = RoundedCornerShape(15.dp)
+    val shape = RoundedCornerShape(16.dp)
     Row(
         modifier
             .fillMaxWidth()
-            .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(shape)
             .background(if (focused) Ink else Color.Transparent)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(7.dp),
+            .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        val tShape = RoundedCornerShape(9.dp)
+        val tShape = RoundedCornerShape(8.dp)
         Box(Modifier.width(96.dp).height(54.dp).clip(tShape).background(TilePlaceholder).border(1.dp, Ink.copy(alpha = .12f), tShape)) {
             de.jellydroid.launcher.jellyfin.RemoteImage(item.landscapeImage, Modifier.fillMaxSize())
         }
@@ -299,6 +313,7 @@ fun SearchPopup(state: SearchState) {
         val firstTile = remember { FocusRequester() }
         LaunchedEffect(Unit) { delay(120); runCatching { firstTile.requestFocus() } }
         Box(Modifier.fillMaxSize().background(Color(0x99000000)), contentAlignment = Alignment.Center) {
+            // Bei 24 dp Abstand wirken die Inhalte nicht mehr verschachtelt: kein konzentrischer Radius
             val shape = RoundedCornerShape(26.dp)
             Box(
                 Modifier
@@ -308,11 +323,11 @@ fun SearchPopup(state: SearchState) {
                     .background(Surface)
                     .border(1.dp, Ink.copy(alpha = .18f), shape),
             ) {
-                Column(Modifier.fillMaxSize().padding(start = 26.dp, end = 26.dp, top = 22.dp)) {
-                    PopupField(state, Modifier.padding(end = 52.dp))
+                Column(Modifier.fillMaxSize().padding(top = 24.dp)) {
+                    PopupField(state, Modifier.padding(start = 24.dp, end = 24.dp + 52.dp))
                     Spacer(Modifier.height(14.dp))
                     val n = listOf(state.results.size, state.results.count { it.type != "Series" }, state.results.count { it.type == "Series" })
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("Alle", "Filme", "Serien").forEachIndexed { i, label ->
                             FilterChip("$label  ${n[i]}", selected = state.filter == i, onClick = { state.filter = i })
                         }
@@ -320,14 +335,16 @@ fun SearchPopup(state: SearchState) {
                     Spacer(Modifier.height(10.dp))
                     val items = state.filtered
                     if (items.isEmpty()) {
-                        Info(if (state.resultsFor != state.query.trim()) "Suche …" else "Nichts gefunden")
+                        Box(Modifier.padding(horizontal = 24.dp)) { Info(if (state.resultsFor != state.query.trim()) "Suche …" else "Nichts gefunden") }
                     } else {
                         LazyVerticalGrid(
                             columns = GridCells.Fixed(4),
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp),
-                            contentPadding = PaddingValues(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 30.dp),
-                            modifier = Modifier.fillMaxSize().fadeBottomEdge(),
+                            // Der Ausschnitt reicht bis 6 dp an den Rand, die Kacheln stehen bei 24 dp.
+                            // So passt die vergrößerte Kachel ganz hinein.
+                            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 30.dp),
+                            modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp).fadeBottomEdge(),
                         ) {
                             itemsIndexed(items, key = { _, it -> it.id }) { i, item ->
                                 GridTile(item, onClick = { state.details = item }, modifier = if (i == 0) Modifier.focusRequester(firstTile) else Modifier)
@@ -335,7 +352,7 @@ fun SearchPopup(state: SearchState) {
                         }
                     }
                 }
-                CloseButton({ state.popup = false }, Modifier.align(Alignment.TopEnd).padding(top = 22.dp, end = 22.dp))
+                CloseButton({ state.popup = false }, Modifier.align(Alignment.TopEnd).padding(top = 24.dp, end = 24.dp))
             }
         }
     }
@@ -350,7 +367,7 @@ private fun PopupField(state: SearchState, modifier: Modifier) {
     Row(
         modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .height(40.dp)
             .clip(shape)
             .background(Ink.copy(alpha = if (focused) .13f else .08f))
             .border(if (focused) 2.dp else 1.dp, Ink.copy(alpha = if (focused) .9f else .2f), shape)
@@ -394,7 +411,7 @@ private fun GridTile(item: MediaItem, onClick: () -> Unit, modifier: Modifier = 
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val scale by animateFloatAsState(if (focused) 1.07f else 1f, appleSpring(), label = "grid")
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(16.dp)
     Column(modifier) {
         Box(
             Modifier

@@ -226,9 +226,9 @@ fun Sidebar(start: SideView, actions: SidebarActions, onClose: () -> Unit, visib
                 .width(298.dp)
                 .fillMaxHeight()
                 .graphicsLayer { translationX = size.width * 1.1f * slide }
-                .clip(RoundedCornerShape(21.dp))
+                .clip(RoundedCornerShape(32.dp))
                 .background(S.Panel)
-                .border(1.dp, S.Edge, RoundedCornerShape(21.dp)),
+                .border(1.dp, S.Edge, RoundedCornerShape(32.dp)),
         ) {
             AnimatedContent(
                 targetState = view,
@@ -316,7 +316,7 @@ private fun ViewColumn(scroll: Boolean = false, content: @Composable () -> Unit)
         Modifier
             .fillMaxSize()
             .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-            .padding(horizontal = 18.dp, vertical = 21.dp),
+            .padding(16.dp), // außen 32 = Kacheln 16 + Abstand 16
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) { content() }
 }
@@ -404,7 +404,7 @@ private fun QuickTile(
     val bg by animateColorAsState(if (on) S.QTileOn else offColor, tween(420), label = "qt")
     val bounce = remember { Animatable(1f) }
     val scope = rememberCoroutineScope()
-    Pressable(RoundedCornerShape(17.dp), bg, {
+    Pressable(RoundedCornerShape(16.dp), bg, {
         scope.launch {
             bounce.animateTo(.93f, tween(90))
             bounce.animateTo(1f, spring(dampingRatio = .42f, stiffness = 380f))
@@ -438,7 +438,7 @@ private fun SettingsView(actions: SidebarActions, onBack: () -> Unit) {
 
 @Composable
 private fun ListRow(label: String, icon: (@Composable (Color) -> Unit)?, modifier: Modifier = Modifier, meta: String? = null, onClick: () -> Unit) {
-    Pressable(RoundedCornerShape(13.dp), S.Tile, onClick, modifier.fillMaxWidth()) {
+    Pressable(RoundedCornerShape(16.dp), S.Tile, onClick, modifier.fillMaxWidth()) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
             icon?.invoke(S.Dim)
             Text(label, style = disp(13.5f), color = S.Text, modifier = Modifier.weight(1f))
@@ -601,12 +601,12 @@ private fun RoomList(rooms: List<Pair<String, String>>, current: String?, home: 
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { delay(60); runCatching { first.requestFocus() } }
     Column(
-        Modifier.fillMaxWidth().background(S.Tile, RoundedCornerShape(13.dp)).border(1.dp, S.Edge, RoundedCornerShape(13.dp)).padding(horizontal = 11.dp, vertical = 6.dp),
+        Modifier.fillMaxWidth().background(S.Tile, RoundedCornerShape(16.dp)).border(1.dp, S.Edge, RoundedCornerShape(16.dp)).padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         rooms.forEachIndexed { i, (id, label) ->
             val sel = id == current
-            Pressable(RoundedCornerShape(9.dp), if (sel) S.QTileOn else Color.Transparent, { onPick(id) },
+            Pressable(RoundedCornerShape(8.dp), if (sel) S.QTileOn else Color.Transparent, { onPick(id) },
                 Modifier.fillMaxWidth().then(if (sel || (current !in rooms.map { it.first } && i == 0)) Modifier.focusRequester(first) else Modifier)) {
                 Row(Modifier.padding(horizontal = 11.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(label, style = disp(13f, if (sel) FontWeight.SemiBold else FontWeight.Medium), color = S.Text,
@@ -622,7 +622,7 @@ private fun RoomList(rooms: List<Pair<String, String>>, current: String?, home: 
 private fun SceneButton(s: HaEntity, modifier: Modifier) {
     var flash by remember { mutableLongStateOf(0L) }
     LaunchedEffect(flash) { if (flash > 0) { delay(450); flash = 0 } }
-    Pressable(RoundedCornerShape(11.dp), if (flash > 0) Color(0x527AA7FF) else S.Tile, {
+    Pressable(RoundedCornerShape(16.dp), if (flash > 0) Color(0x527AA7FF) else S.Tile, {
         HomeAssistant.activateScene(s.id); flash = System.currentTimeMillis()
     }, modifier) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -644,7 +644,7 @@ private fun DeviceTile(e: HaEntity, modifier: Modifier, onDetail: (String) -> Un
         else -> "An"
     }
     Pressable(
-        RoundedCornerShape(13.dp), if (on) S.TileOn else S.Tile,
+        RoundedCornerShape(16.dp), if (on) S.TileOn else S.Tile,
         onClick = { if (e.available) HomeAssistant.toggle(e) },
         modifier = modifier.heightIn(min = 71.dp),
         onLongClick = if (isLight && e.dimmable) ({ onDetail(e.id) }) else null,
@@ -684,7 +684,7 @@ private fun HeatTile(e: HaEntity) {
         HomeAssistant.setTemperature(e.id, target)
     }
     val interaction = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(13.dp)
+    val shape = RoundedCornerShape(16.dp)
     val heating = !ist.isNaN() && target > ist
     Column(
         Modifier
@@ -820,7 +820,7 @@ private fun SetupCard(onDone: () -> Unit) {
     val close = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { close.requestFocus() } }
     Column(
-        Modifier.fillMaxSize().background(S.Panel).padding(19.dp),
+        Modifier.fillMaxSize().background(S.Panel).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(13.dp, Alignment.CenterVertically),
     ) {

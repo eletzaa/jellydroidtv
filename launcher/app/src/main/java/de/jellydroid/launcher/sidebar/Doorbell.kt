@@ -69,7 +69,8 @@ fun DoorbellCard(name: String, onClose: () -> Unit) {
             for (a in listOf(14f, -12f, 8f, -4f, 0f)) wiggle.animateTo(a, tween(200))
         }
     }
-    val shape = RoundedCornerShape(19.dp)
+    // außen 32 = Knöpfe 16 + Abstand 16
+    val shape = RoundedCornerShape(32.dp)
     Column(
         Modifier
             .padding(19.dp)
@@ -81,7 +82,7 @@ fun DoorbellCard(name: String, onClose: () -> Unit) {
                 val c = e.nativeKeyEvent.keyCode
                 if (c == AKey.KEYCODE_BACK || c == AKey.KEYCODE_ESCAPE) { if (e.type == KeyEventType.KeyUp) onClose(); true } else false
             }
-            .padding(15.dp),
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -113,7 +114,7 @@ private fun BellButton(label: String, primary: Boolean, modifier: Modifier, onCl
     val focused by interaction.collectIsFocusedAsState()
     val bg = when { focused -> Color.White; primary -> Color(0x40FFFFFF); else -> Color(0x12FFFFFF) }
     Box(
-        modifier.clip(RoundedCornerShape(50)).background(bg)
+        modifier.clip(RoundedCornerShape(16.dp)).background(bg)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(vertical = 9.dp),
         contentAlignment = Alignment.Center,
