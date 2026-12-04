@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 
 package de.jellydroid.launcher.ui
 
@@ -46,6 +46,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
@@ -343,7 +345,7 @@ fun SearchPopup(state: SearchState) {
                             verticalArrangement = Arrangement.spacedBy(16.dp),
                             // Der Ausschnitt reicht bis 6 dp an den Rand, die Kacheln stehen bei 24 dp.
                             // So passt die vergrößerte Kachel ganz hinein.
-                            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 30.dp),
+                            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 48.dp),
                             modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp).fadeBottomEdge(),
                         ) {
                             itemsIndexed(items, key = { _, it -> it.id }) { i, item ->
@@ -412,7 +414,24 @@ private fun GridTile(item: MediaItem, onClick: () -> Unit, modifier: Modifier = 
     val focused by interaction.collectIsFocusedAsState()
     val scale by animateFloatAsState(if (focused) 1.07f else 1f, appleSpring(), label = "grid")
     val shape = RoundedCornerShape(16.dp)
-    Column(modifier) {
+    // Beim Fokus die ganze Kachel samt Titel (und der Ausblendung darunter) ins Bild holen,
+    // sonst bleibt in der untersten Reihe der Titel abgeschnitten.
+    val bring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    var h by remember { mutableIntStateOf(0) }
+    var w by remember { mutableIntStateOf(0) }
+    LaunchedEffect(focused) {
+        if (focused) {
+            delay(30)
+            val extra = with(density) { 44.dp.toPx() }
+            bring.bringIntoView(androidx.compose.ui.geometry.Rect(0f, 0f, w.toFloat(), h + extra))
+        }
+    }
+    Column(
+        modifier
+            .onSizeChanged { w = it.width; h = it.height }
+            .then(Modifier.bringIntoViewRequester(bring)),
+    ) {
         Box(
             Modifier
                 .fillMaxWidth()

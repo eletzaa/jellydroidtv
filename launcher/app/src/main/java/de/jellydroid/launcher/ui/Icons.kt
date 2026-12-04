@@ -106,6 +106,11 @@ fun BackIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size
 }
 
 @Composable
+fun ChevronRightIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
+    line24(color, 2.4f, 9.5f, 6f, 15.5f, 12f, 9.5f, 18f)
+}
+
+@Composable
 fun ChevronDownIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
     line24(color, 2.4f, 6.5f, 9.5f, 12f, 15f, 17.5f, 9.5f)
 }
