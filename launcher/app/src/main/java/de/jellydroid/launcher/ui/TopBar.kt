@@ -116,6 +116,11 @@ private fun TabCapsule(
     openW: Int,
 ) {
     var rowFocused by remember { mutableStateOf(false) }
+    var lupeFocused by remember { mutableStateOf(false) }
+    // Weiß nur, wenn ein Tab selbst den Fokus hat. Sonst (Lupe, Seite) bleibt die sichtbare Seite grau.
+    val tabFocused = rowFocused && !lupeFocused && !search.open
+    // Abstand zwischen Lupe und Tabs erscheint nur, wenn die Lupe fokussiert ist
+    val lupeGap by androidx.compose.animation.core.animateDpAsState(if (lupeFocused && !search.open) 8.dp else 0.dp, appleSpring(), label = "lupeGap")
     var fieldFocused by remember { mutableStateOf(false) }
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     // 0 = Tabs, 1 = Suchfeld. Etwas weicher als die Standardfeder, damit man das Ausfahren sieht.
@@ -150,11 +155,12 @@ private fun TabCapsule(
             .glass(glass, "a_tabs")
             .clip(capsuleShape)
             .then(if (fieldFocused) Modifier.border(2.dp, Ink.copy(alpha = .85f), capsuleShape) else Modifier)
-            .padding(horizontal = 6.dp, vertical = 5.dp)
+            .padding(5.dp)
             .onFocusChanged { rowFocused = it.hasFocus },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Lupe(search, onOpen = { search.open = true })
+        Lupe(search, onFocused = { lupeFocused = it }, onOpen = { search.open = true })
+        androidx.compose.foundation.layout.Spacer(Modifier.width(lupeGap))
         Box(
             contentAlignment = Alignment.CenterStart,
             modifier = if (p > 0f) Modifier.weight(1f) else Modifier,
@@ -176,7 +182,7 @@ private fun TabCapsule(
                         .width(with(density) { lensW.toDp() })
                         .height(34.dp)
                         .graphicsLayer { alpha = (1f - p * 2.5f).coerceIn(0f, 1f) }
-                        .glass(glass, "b_lens", strength = 1.3f, tint = if (rowFocused && !search.open) 0.78f else 0.06f, alpha = (1f - p * 2.5f).coerceIn(0f, 1f)),
+                        .glass(glass, "b_lens", strength = 1.3f, tint = if (tabFocused) 0.78f else 0.06f, alpha = (1f - p * 2.5f).coerceIn(0f, 1f)),
                 )
             }
             if (p < 1f) Row(
@@ -192,7 +198,7 @@ private fun TabCapsule(
                     TabItem(
                         title = title,
                         active = i == selected,
-                        lensBright = rowFocused && i == selected && !search.open,
+                        lensBright = tabFocused && i == selected,
                         onFocus = { onSelect(i) },
                         modifier = Modifier
                             .focusRequester(tabFocus[i])
@@ -213,23 +219,41 @@ private fun TabCapsule(
     }
 }
 
-/** Lupe links vor den Tabs. Fokus allein öffnet nichts, erst OK. */
+/** Lupe links vor den Tabs. Fokussiert fährt daneben „Suchen“ aus. Fokus allein öffnet nichts, erst OK. */
 @Composable
-private fun Lupe(search: SearchState, onOpen: () -> Unit) {
+private fun Lupe(search: SearchState, onFocused: (Boolean) -> Unit, onOpen: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val bg by animateColorAsState(if (focused && !search.open) Ink else Color.Transparent, label = "lupe")
-    Box(
+    LaunchedEffect(focused) { onFocused(focused) }
+    val active = focused && !search.open
+    val bg by animateColorAsState(if (active) Ink else Color.Transparent, label = "lupe")
+    val fg = if (active) InkInverse else Ink
+    val endPad by androidx.compose.animation.core.animateDpAsState(if (active) 16.dp else 8.5.dp, appleSpring(), label = "lupePad")
+    Row(
         Modifier
-            .size(34.dp)
+            .height(34.dp)
             .clip(CircleShape)
             .background(bg)
             .focusRequester(search.lupe)
             .focusProperties { canFocus = !search.open }
-            .clickable(interactionSource = interaction, indication = null, onClick = onOpen),
-        contentAlignment = Alignment.Center,
+            .clickable(interactionSource = interaction, indication = null, onClick = onOpen)
+            .padding(start = 8.5.dp, end = endPad),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        SearchIcon(if (focused && !search.open) InkInverse else Ink, Modifier.size(17.dp))
+        SearchIcon(fg, Modifier.size(17.dp))
+        androidx.compose.animation.AnimatedVisibility(
+            visible = active,
+            enter = androidx.compose.animation.expandHorizontally(appleSpring()) + androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.shrinkHorizontally(appleSpring()) + androidx.compose.animation.fadeOut(),
+        ) {
+            Text(
+                "Suchen",
+                style = LauncherType.Tab.copy(fontWeight = FontWeight.SemiBold),
+                color = fg,
+                maxLines = 1,
+                modifier = Modifier.padding(start = 8.dp),
+            )
+        }
     }
 }
 
@@ -262,7 +286,7 @@ private fun SystemCapsule(glass: GlassState, actions: SystemActions, modifier: M
     Row(
         modifier
             .glass(glass, "a_system")
-            .padding(start = 14.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
+            .padding(start = 14.dp, end = 5.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Clock()

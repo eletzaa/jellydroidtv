@@ -73,7 +73,7 @@ fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, onDi
                     .background(Surface)
                     .border(1.dp, Ink.copy(alpha = .18f), shape)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 30.dp, vertical = 24.dp),
+                    .padding(24.dp),
             ) {
               when (page) {
                 "jellyfin" -> JellyfinPage(cfg, jf, fr, onBack = { page = "main" })
@@ -367,7 +367,7 @@ private fun HomeAssistantPage(fr: FocusRequester, onBack: () -> Unit) {
 private fun NavRow(label: String, value: String, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(16.dp)
     Row(
         Modifier
             .fillMaxWidth()
@@ -388,7 +388,7 @@ private fun NavRow(label: String, value: String, onClick: () -> Unit) {
 private fun TextInput(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(16.dp)
     Text(label, style = LauncherType.Body.copy(fontSize = 12.sp), color = InkDim)
     Spacer(Modifier.height(4.dp))
     androidx.compose.foundation.text.BasicTextField(
@@ -427,7 +427,7 @@ private fun rowBackground(focused: Boolean) = if (focused) Ink.copy(alpha = .14f
 private fun StepperRow(label: String, value: String, onStep: (Int) -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(16.dp)
     Row(
         Modifier
             .fillMaxWidth()
@@ -457,7 +457,7 @@ private fun StepperRow(label: String, value: String, onStep: (Int) -> Unit) {
 private fun ToggleRow(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(16.dp)
     Row(
         Modifier
             .fillMaxWidth()

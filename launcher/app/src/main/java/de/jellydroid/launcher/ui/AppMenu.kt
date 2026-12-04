@@ -63,7 +63,7 @@ fun AppMenu(app: AppEntry, options: List<MenuOption>, onDismiss: () -> Unit) {
                     .clip(shape)
                     .background(Surface)
                     .border(1.dp, Ink.copy(alpha = .18f), shape)
-                    .padding(22.dp),
+                    .padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
