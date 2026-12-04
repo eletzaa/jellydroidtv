@@ -266,10 +266,9 @@ fun Sidebar(start: SideView, actions: SidebarActions, onClose: () -> Unit, visib
 @Composable
 private fun Modifier.sideFocus(interaction: MutableInteractionSource, shape: Shape): Modifier {
     val focused by interaction.collectIsFocusedAsState()
-    val scale by animateFloatAsState(if (focused) 1.05f else 1f, appleSpring(), label = "f")
+    // Kein Vergrößern: der Rahmen liegt innen, so bleiben alle Abstände gleich
     return this
         .zIndex(if (focused) 1f else 0f)
-        .graphicsLayer { scaleX = scale; scaleY = scale }
         .border(if (focused) 2.dp else 0.dp, if (focused) S.Focus else Color.Transparent, shape)
 }
 
@@ -317,7 +316,7 @@ private fun ViewColumn(scroll: Boolean = false, content: @Composable () -> Unit)
             .fillMaxSize()
             .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
             .padding(16.dp), // außen 32 = Kacheln 16 + Abstand 16
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) { content() }
 }
 
@@ -370,14 +369,14 @@ private fun MainView(actions: SidebarActions, lastFocus: Int, onFocusIndex: (Int
             NetInfo.Kind.None -> "Nicht verbunden"
             NetInfo.Kind.Wifi -> net.ssid ?: "Verbunden"
         }
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 QuickTile("Home Assistant", haSub, { HouseIcon(it, Modifier.size(21.dp)) }, on = false, Modifier.weight(1f).focusRequester(focus[1]),
                     onFocus = { onFocusIndex(1) }) { go(SideView.Ha) }
                 QuickTile(netName, netSub, { WifiIcon(it, Modifier.size(21.dp), level = if (net.kind == NetInfo.Kind.Wifi) net.level else 4) }, on = false,
                     Modifier.weight(1f).focusRequester(focus[2]), onFocus = { onFocusIndex(2) }) { go(SideView.Wifi) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 QuickTile("Quelle", "Eingang wählen", { SourceIcon(it, Modifier.size(21.dp)) }, on = false, Modifier.weight(1f).focusRequester(focus[3]),
                     onFocus = { onFocusIndex(3) }) { actions.openSources() }
                 QuickTile("AirPlay", if (airOn) "An" else "Aus", { AirPlayIcon(it, Modifier.size(21.dp)) }, on = airOn, Modifier.weight(1f).focusRequester(focus[4]),
@@ -545,10 +544,12 @@ private fun HaView(
                     }
                 }
                 if (filter == HaFilter.All) {
-                    scenes.chunked(3).forEach { line ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            line.forEach { s -> SceneButton(s, Modifier.weight(1f)) }
-                            repeat(3 - line.size) { Spacer(Modifier.weight(1f)) }
+                    if (scenes.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        scenes.chunked(3).forEach { line ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                // Höchstens drei pro Reihe; sind es weniger, teilen sie sich die ganze Breite
+                                line.forEach { s -> SceneButton(s, Modifier.weight(1f)) }
+                            }
                         }
                     }
                     climates.forEach { HeatTile(it) }
@@ -601,14 +602,15 @@ private fun RoomList(rooms: List<Pair<String, String>>, current: String?, home: 
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { delay(60); runCatching { first.requestFocus() } }
     Column(
-        Modifier.fillMaxWidth().background(S.Tile, RoundedCornerShape(16.dp)).border(1.dp, S.Edge, RoundedCornerShape(16.dp)).padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
+        // außen 24 = Zeilen 16 + Abstand 8
+        Modifier.fillMaxWidth().background(S.Tile, RoundedCornerShape(24.dp)).border(1.dp, S.Edge, RoundedCornerShape(24.dp)).padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         rooms.forEachIndexed { i, (id, label) ->
             val sel = id == current
-            Pressable(RoundedCornerShape(8.dp), if (sel) S.QTileOn else Color.Transparent, { onPick(id) },
+            Pressable(RoundedCornerShape(16.dp), if (sel) S.QTileOn else Color.Transparent, { onPick(id) },
                 Modifier.fillMaxWidth().then(if (sel || (current !in rooms.map { it.first } && i == 0)) Modifier.focusRequester(first) else Modifier)) {
-                Row(Modifier.padding(horizontal = 11.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(label, style = disp(13f, if (sel) FontWeight.SemiBold else FontWeight.Medium), color = S.Text,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     if (id == home) TvIcon(S.Dim, Modifier.size(14.dp))
@@ -700,7 +702,7 @@ private fun HeatTile(e: HaEntity) {
                 true
             }
             .focusable(interactionSource = interaction)
-            .padding(start = 13.dp, end = 13.dp, top = 11.dp, bottom = 12.dp),
+            .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

@@ -90,15 +90,15 @@ fun LauncherApp(homePresses: Int, configRequests: Int = 0) {
     // bei jedem Tabwechsel wieder den Fokus geholt (Fokus sprang z. B. auf Tidal).
     LaunchedEffect(refocus) { if (refocus != null) { kotlinx.coroutines.delay(800); refocus = null } }
 
-    var tab by remember { mutableIntStateOf(1) }
+    var tab by remember { mutableIntStateOf(0) }
     var apps by remember { mutableStateOf(emptyList<AppEntry>()) }
     var reloadTick by remember { mutableIntStateOf(0) }
     var barHidden by remember { mutableStateOf(false) }
     var size by remember { mutableStateOf(IntSize.Zero) }
     var backdrop by remember { mutableStateOf<Bitmap?>(null) }
 
-    // Home-Taste: zurück zum Entdecken-Tab, Leiste wieder einblenden
-    LaunchedEffect(homePresses) { if (homePresses > 0) { tab = 1; barHidden = false; search.close() } }
+    // Home-Taste: zurück zur Startseite, Leiste wieder einblenden
+    LaunchedEffect(homePresses) { if (homePresses > 0) { tab = 0; barHidden = false; search.close() } }
 
     // Apps bei jedem Zurückkehren neu einlesen (neu installierte Apps erscheinen sofort)
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { reloadTick++; jf.refresh(); cfg.reloadExternal() }

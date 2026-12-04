@@ -1,6 +1,11 @@
 package de.jellydroid.launcher.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -64,7 +69,8 @@ fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, onDi
         LaunchedEffect(page) { runCatching { fr.requestFocus() } }
         val context = LocalContext.current
         Box(Modifier.fillMaxSize().background(Color(0x99000000)), contentAlignment = Alignment.Center) {
-            val shape = RoundedCornerShape(26.dp)
+            // außen 48 = Zeilen 24 + Abstand 24
+            val shape = RoundedCornerShape(48.dp)
             Column(
                 Modifier
                     .padding(vertical = 28.dp)
@@ -93,17 +99,13 @@ fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, onDi
                 MenuKeyRow()
 
                 Section("Design")
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ThemeMode.entries.forEachIndexed { i, t ->
-                        PillButton(
-                            (if (cfg.theme == t) "✓  " else "") + t.label,
-                            primary = cfg.theme == t,
-                            onClick = { cfg.updateTheme(t) },
-                            modifier = if (i == 0) Modifier.focusRequester(fr) else Modifier,
-                        )
+                ChoiceBox {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ThemeMode.entries.forEachIndexed { i, t ->
+                            Choice(t.label, cfg.theme == t, if (i == 0) Modifier.focusRequester(fr) else Modifier) { cfg.updateTheme(t) }
+                        }
                     }
                 }
-                Spacer(Modifier.height(10.dp))
                 val place = Places.all[cfg.place.coerceIn(0, Places.all.lastIndex)]
                 StepperRow("Standort für „Dynamisch“", place.first) { d -> cfg.updatePlace(cfg.place + d) }
 
@@ -127,12 +129,11 @@ fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, onDi
                 Section("Streamingdienste")
                 val services = remember { Services.installed(context) }
                 services.forEach { s ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
-                        Text(s.name, style = LauncherType.Body.copy(fontSize = 15.sp), color = Ink, modifier = Modifier.width(220.dp))
-                        val used = s.key in cfg.servicesUsed
-                        val row = s.key in cfg.servicesRows
-                        PillButton((if (used) "✓  " else "") + "Nutze ich", primary = used, onClick = { cfg.toggleServiceUsed(s.key) })
-                        PillButton((if (row) "✓  " else "") + "Reihe in Entdecken", primary = row, onClick = { cfg.toggleServiceRow(s.key) })
+                    RowFrame(focused = false) {
+                        Text(s.name, style = LauncherType.Body.copy(fontSize = 15.sp), color = Ink, modifier = Modifier.weight(1f))
+                        Choice("Nutze ich", s.key in cfg.servicesUsed) { cfg.toggleServiceUsed(s.key) }
+                        Spacer(Modifier.width(8.dp))
+                        Choice("Reihe in Entdecken", s.key in cfg.servicesRows) { cfg.toggleServiceRow(s.key) }
                     }
                 }
 
@@ -152,26 +153,22 @@ fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, onDi
                 ToggleRow("Bereits Gesehenes ausblenden", cfg.hideWatched) { cfg.updateHideWatched(it) }
                 jf.marks?.let { m ->
                     val n = m.hiddenSeries.size + m.notInterested.size
-                    if (n > 0) Row(Modifier.padding(bottom = 6.dp)) {
-                        PillButton("Ausgeblendete Titel zurückholen", primary = false, onClick = { m.reset(); jf.refresh() })
-                    }
+                    if (n > 0) ConfigButton("Ausgeblendete Titel zurückholen") { m.reset(); jf.refresh() }
                 }
 
                 Section("Reihen")
                 ToggleRow("Deine Anfragen", cfg.showRequests) { cfg.updateShowRequests(it) }
 
                 Section("Genres (je eine Reihe auf Entdecken)")
-                Genres.all.chunked(5).forEach { line ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
-                        line.forEach { (id, name) ->
-                            val on = id in cfg.genres
-                            PillButton((if (on) "✓  " else "") + name, primary = on, onClick = { cfg.toggleGenre(id) })
+                ChoiceBox {
+                    Genres.all.chunked(6).forEach { line ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            line.forEach { (id, name) -> Choice(name, id in cfg.genres) { cfg.toggleGenre(id) } }
                         }
                     }
                 }
-
                 Spacer(Modifier.height(16.dp))
-                PillButton("Fertig", primary = true, onClick = onDismiss)
+                ConfigButton("Fertig", primary = true, onClick = onDismiss)
                 }
               }
             }
@@ -184,67 +181,46 @@ fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, onDi
 @Composable
 private fun JellyfinPage(cfg: LauncherConfig, jf: JellyfinState, fr: FocusRequester, onBack: () -> Unit) {
     var url by remember { mutableStateOf(cfg.jellyfinUrl) }
-    Text("Jellyfin-Mediathek", style = LauncherType.Headline.copy(fontSize = 28.sp), color = Ink)
-    Spacer(Modifier.height(4.dp))
-    val status = when (val s = jf.status) {
-        JellyfinStatus.Ready -> "verbunden"
-        JellyfinStatus.Loading -> "lädt …"
-        is JellyfinStatus.WaitingForCode -> "wartet auf Quick Connect"
-        is JellyfinStatus.Error -> s.message
-        JellyfinStatus.LoggedOut -> "nicht angemeldet"
-    }
-    Text("Status: $status", style = LauncherType.Body, color = InkDim)
+    PageHeader("Jellyfin-Mediathek", onBack, ok = jf.status == JellyfinStatus.Ready)
+    (jf.status as? JellyfinStatus.Error)?.let { Text(it.message, style = LauncherType.Body, color = InkDim, modifier = Modifier.padding(start = 64.dp, top = 4.dp)) }
     Section("Adresse")
     TextInput("Server-Adresse", url, { url = it }, modifier = Modifier.focusRequester(fr))
-    Spacer(Modifier.height(10.dp))
-    PillButton("Adresse übernehmen", primary = false, onClick = { cfg.updateJellyfinUrl(url); jf.setUrl(cfg.jellyfinUrl) })
+    ConfigButton("Adresse übernehmen") { cfg.updateJellyfinUrl(url); jf.setUrl(cfg.jellyfinUrl) }
     Section("Anmeldung")
     (jf.status as? JellyfinStatus.WaitingForCode)?.let {
         Text("Code in Jellyfin unter Profil › Quick Connect eingeben:", style = LauncherType.Body, color = InkDim)
         Text(it.code, style = LauncherType.Headline.copy(fontSize = 44.sp, letterSpacing = 6.sp), color = Ink)
         Spacer(Modifier.height(10.dp))
     }
-    PillButton("Neu verbinden (Quick Connect)", primary = true, onClick = { jf.reconnect() })
-    Spacer(Modifier.height(18.dp))
-    PillButton("‹  Zurück", primary = false, onClick = onBack)
+    ConfigButton("Neu verbinden (Quick Connect)", primary = true) { jf.reconnect() }
 }
 
 /** Untermenü Seerr: Adresse ändern, an- und abmelden. */
 @Composable
 private fun SeerrPage(cfg: LauncherConfig, seerr: SeerrState, fr: FocusRequester, onLogin: () -> Unit, onBack: () -> Unit) {
     var url by remember { mutableStateOf(cfg.seerrUrl) }
-    Text("Seerr", style = LauncherType.Headline.copy(fontSize = 28.sp), color = Ink)
-    Spacer(Modifier.height(4.dp))
-    Text("Status: " + if (seerr.loggedIn) "angemeldet" else "nicht angemeldet", style = LauncherType.Body, color = InkDim)
+    PageHeader("Seerr", onBack, ok = seerr.loggedIn)
     Section("Adresse")
     TextInput("Seerr-Adresse", url, { url = it }, modifier = Modifier.focusRequester(fr))
-    Spacer(Modifier.height(10.dp))
-    PillButton("Adresse übernehmen", primary = false, onClick = { cfg.updateSeerrUrl(url); seerr.setUrl(cfg.seerrUrl) })
+    ConfigButton("Adresse übernehmen") { cfg.updateSeerrUrl(url); seerr.setUrl(cfg.seerrUrl) }
     Section("Anmeldung")
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        PillButton(if (seerr.loggedIn) "Neu anmelden" else "Anmelden", primary = true, onClick = onLogin)
-        if (seerr.loggedIn) PillButton("Abmelden", primary = false, onClick = { seerr.logout() })
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ConfigButton(if (seerr.loggedIn) "Neu anmelden" else "Anmelden", primary = true, onClick = onLogin)
+        if (seerr.loggedIn) ConfigButton("Abmelden") { seerr.logout() }
     }
-    Spacer(Modifier.height(18.dp))
-    PillButton("‹  Zurück", primary = false, onClick = onBack)
 }
 
 /** Untermenü AirPlay: Empfänger an/aus, Name auf dem iPhone, Code beim Verbinden. */
 @Composable
 private fun AirPlayPage(cfg: LauncherConfig, fr: FocusRequester, onBack: () -> Unit) {
     var name by remember { mutableStateOf(cfg.airplayName) }
-    Text("AirPlay", style = LauncherType.Headline.copy(fontSize = 28.sp), color = Ink)
-    Spacer(Modifier.height(4.dp))
-    Text("Status: " + if (cfg.airplayEnabled) "bereit als „${cfg.airplayName}“" else "aus", style = LauncherType.Body, color = InkDim)
+    PageHeader("AirPlay", onBack, ok = null)
     Section("Empfänger")
     Box(Modifier.focusRequester(fr)) { ToggleRow("AirPlay-Empfänger", cfg.airplayEnabled) { cfg.updateAirplayEnabled(it) } }
     ToggleRow("Code beim Verbinden verlangen", cfg.airplayPin) { cfg.updateAirplayPin(it) }
     Section("Name")
     TextInput("Name auf dem iPhone", name, { name = it })
-    Spacer(Modifier.height(10.dp))
-    PillButton("Name übernehmen", primary = false, onClick = { cfg.updateAirplayName(name); name = cfg.airplayName })
-    Spacer(Modifier.height(18.dp))
-    PillButton("‹  Zurück", primary = false, onClick = onBack)
+    ConfigButton("Name übernehmen") { cfg.updateAirplayName(name); name = cfg.airplayName }
 }
 
 /** Menü-Taste der Fernbedienung anlernen: OK drücken, dann die gewünschte Taste. */
@@ -278,10 +254,9 @@ private fun MenuKeyRow() {
     if (waiting) Text("Drück jetzt die Taste, die die Sidebar öffnen soll.", style = LauncherType.Body.copy(fontSize = 15.sp), color = Ink, modifier = Modifier.padding(start = 18.dp, bottom = 8.dp))
     hint?.let { Text(it, style = LauncherType.Body, color = InkDim, modifier = Modifier.padding(start = 18.dp, bottom = 8.dp)) }
     if (!waiting && (prefs.getInt("sidebar_key", -1) > 0 || prefs.getString("sidebar_window", null) != null)) {
-        PillButton("Standard wiederherstellen", primary = false, onClick = {
+        ConfigButton("Standard wiederherstellen") {
             prefs.edit().remove("sidebar_key").remove("sidebar_window").apply(); label = current(); hint = null
-        })
-        Spacer(Modifier.height(8.dp))
+        }
     }
 }
 
@@ -296,16 +271,7 @@ private fun HomeAssistantPage(fr: FocusRequester, onBack: () -> Unit) {
     LaunchedEffect(Unit) { ha.start(context) }
     @Suppress("UNUSED_EXPRESSION") tick
     val configured = prefs.configured
-    Text("Home Assistant", style = LauncherType.Headline.copy(fontSize = 28.sp), color = Ink)
-    Spacer(Modifier.height(4.dp))
-    val status = when {
-        !configured -> "nicht verbunden"
-        ha.status == de.jellydroid.launcher.home.HaStatus.Ready -> if (ha.roomName.isNotBlank()) "verbunden · ${ha.roomName}" else "verbunden"
-        ha.status == de.jellydroid.launcher.home.HaStatus.AuthFailed -> "Anmeldung abgelaufen"
-        ha.status == de.jellydroid.launcher.home.HaStatus.Error -> "nicht erreichbar"
-        else -> "verbindet …"
-    }
-    Text("Status: $status", style = LauncherType.Body, color = InkDim)
+    PageHeader("Home Assistant", onBack, ok = configured && ha.status == de.jellydroid.launcher.home.HaStatus.Ready)
 
     Section("Anmeldung")
     if (qr) {
@@ -323,12 +289,12 @@ private fun HomeAssistantPage(fr: FocusRequester, onBack: () -> Unit) {
             }
         } ?: Text("Kein Netzwerk", style = LauncherType.Body, color = InkDim)
         Spacer(Modifier.height(10.dp))
-        PillButton("Abbrechen", primary = false, onClick = { qr = false }, modifier = Modifier.focusRequester(fr))
+        ConfigButton("Abbrechen", modifier = Modifier.focusRequester(fr)) { qr = false }
         LaunchedEffect(Unit) { runCatching { fr.requestFocus() } }
     } else {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PillButton(if (configured) "Neu verbinden" else "Mit dem Handy verbinden", primary = true, onClick = { qr = true }, modifier = Modifier.focusRequester(fr))
-            if (configured) PillButton("Abmelden", primary = false, onClick = { prefs.logout(); ha.stop(); tick++ })
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ConfigButton(if (configured) "Neu verbinden" else "Mit dem Handy verbinden", primary = true, modifier = Modifier.focusRequester(fr)) { qr = true }
+            if (configured) ConfigButton("Abmelden") { prefs.logout(); ha.stop(); tick++ }
         }
     }
 
@@ -358,29 +324,211 @@ private fun HomeAssistantPage(fr: FocusRequester, onBack: () -> Unit) {
             }
         }
     }
-    Spacer(Modifier.height(18.dp))
-    PillButton("‹  Zurück", primary = false, onClick = onBack)
 }
 
-/** Zeile, die ein Untermenü öffnet. */
+// ---------- Bausteine nach der Radius-Regel (außen = innen + Abstand) ----------
+// Fenster 48 · Zeilen 24 (48 hoch) · Knöpfe in Zeilen 16 (32 hoch, 8 vom Rand). Nichts vergrößert sich beim Fokus.
+
+private val RowShape = RoundedCornerShape(24.dp)
+private val CtlShape = RoundedCornerShape(16.dp)
+private val OnText = Color(0xFF0D1220)
+
+@Composable
+private fun rowBackground(focused: Boolean) = if (focused) Ink.copy(alpha = .14f) else Ink.copy(alpha = .04f)
+
+/** Zeilenrahmen: 48 hoch, Rundung 24, Text 20 vom Rand, Knöpfe rechts 8 vom Rand. */
+@Composable
+private fun RowFrame(focused: Boolean, modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp)
+            .height(48.dp)
+            .clip(RowShape)
+            .background(rowBackground(focused))
+            .border(if (focused) 2.dp else 1.dp, Ink.copy(alpha = if (focused) .85f else .1f), RowShape)
+            .padding(start = 20.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
+}
+
+/** Wertkasten in einer Zeile (32 hoch, Rundung 16). */
+@Composable
+private fun RowValue(text: String, on: Boolean = false, rowFocused: Boolean = false, minWidth: androidx.compose.ui.unit.Dp = 0.dp) {
+    Box(
+        Modifier
+            .height(32.dp)
+            .widthIn(min = minWidth)
+            .clip(CtlShape)
+            .background(if (on) LauncherColors.Ok else Ink.copy(alpha = if (rowFocused) .18f else .10f))
+            .padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, style = LauncherType.Body.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), color = if (on) OnText else Ink, maxLines = 1)
+    }
+}
+
+/** Zeile, die ein Untermenü öffnet: Wert und Pfeil im Kreis. */
 @Composable
 private fun NavRow(label: String, value: String, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(16.dp)
-    Row(
+    RowFrame(focused, Modifier.clickable(interactionSource = interaction, indication = null, onClick = onClick)) {
+        Text(label, style = LauncherType.Body.copy(fontSize = 15.sp), color = Ink, modifier = Modifier.weight(1f))
+        Text(value, style = LauncherType.Body.copy(fontSize = 15.sp), color = InkDim, maxLines = 1, modifier = Modifier.padding(end = 10.dp))
+        Box(
+            Modifier.size(32.dp).clip(CircleShape).background(if (focused) Ink else Ink.copy(alpha = .12f)),
+            contentAlignment = Alignment.Center,
+        ) { ChevronRightIcon(if (focused) InkInverse else Ink, Modifier.size(15.dp)) }
+    }
+}
+
+/** Zeile mit Wert, der mit ‹ › verändert wird. */
+@Composable
+private fun StepperRow(label: String, value: String, onStep: (Int) -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    RowFrame(
+        focused,
+        Modifier
+            .onPreviewKeyEvent { e ->
+                if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                when (e.nativeKeyEvent.keyCode) {
+                    AKey.KEYCODE_DPAD_LEFT -> { onStep(-1); true }
+                    AKey.KEYCODE_DPAD_RIGHT -> { onStep(1); true }
+                    else -> false
+                }
+            }
+            .focusable(interactionSource = interaction),
+    ) {
+        Text(label, style = LauncherType.Body.copy(fontSize = 15.sp), color = Ink, modifier = Modifier.weight(1f))
+        RowValue("‹   $value   ›", rowFocused = focused, minWidth = 120.dp)
+    }
+}
+
+/** Zeile mit An/Aus, umschalten mit OK. */
+@Composable
+private fun ToggleRow(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    RowFrame(focused, Modifier.clickable(interactionSource = interaction, indication = null) { onChange(!on) }) {
+        Text(label, style = LauncherType.Body.copy(fontSize = 15.sp), color = Ink, modifier = Modifier.weight(1f))
+        RowValue(if (on) "An" else "Aus", on = on, rowFocused = focused, minWidth = 56.dp)
+    }
+}
+
+/** Auswahlknopf (32 hoch, Rundung 16). Gewählt ist grün. */
+@Composable
+private fun Choice(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val bg = when { selected -> LauncherColors.Ok; focused -> Ink; else -> Ink.copy(alpha = .10f) }
+    Box(
+        modifier
+            .height(32.dp)
+            .clip(CtlShape)
+            .background(bg)
+            .then(if (focused && selected) Modifier.border(2.dp, Ink, CtlShape) else Modifier)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, style = LauncherType.Body.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), maxLines = 1,
+            color = when { selected -> OnText; focused -> InkInverse; else -> Ink })
+    }
+}
+
+/** Kasten für Auswahlknöpfe: Rundung 24, Abstand 8. */
+@Composable
+private fun ChoiceBox(content: @Composable () -> Unit) {
+    Column(
         Modifier
             .fillMaxWidth()
             .padding(bottom = 8.dp)
-            .clip(shape)
-            .background(rowBackground(focused))
-            .border(if (focused) 2.dp else 1.dp, Ink.copy(alpha = if (focused) .8f else .1f), shape)
+            .clip(RowShape)
+            .background(Ink.copy(alpha = .04f))
+            .border(1.dp, Ink.copy(alpha = .1f), RowShape)
+            .padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) { content() }
+}
+
+/** Knopf für Aktionen (48 hoch, Rundung 24). */
+@Composable
+private fun ConfigButton(text: String, primary: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    Box(
+        modifier
+            .padding(bottom = 8.dp)
+            .height(48.dp)
+            .clip(RowShape)
+            .background(when { focused -> Ink; primary -> Ink.copy(alpha = .22f); else -> Ink.copy(alpha = .10f) })
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+            .padding(horizontal = 24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, style = LauncherType.Body.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), color = if (focused) InkInverse else Ink)
+    }
+}
+
+/** Kopf der Untermenüs: runder Zurück-Knopf, Titel, rechts der Verbindungsstatus. */
+@Composable
+private fun PageHeader(title: String, onBack: () -> Unit, ok: Boolean?) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(if (focused) Ink else Ink.copy(alpha = .12f))
+                .clickable(interactionSource = interaction, indication = null, onClick = onBack),
+            contentAlignment = Alignment.Center,
+        ) { BackIcon(if (focused) InkInverse else Ink, Modifier.size(20.dp)) }
+        Spacer(Modifier.width(16.dp))
+        Text(title, style = LauncherType.Headline.copy(fontSize = 28.sp), color = Ink, modifier = Modifier.weight(1f))
+        if (ok != null) StatusPill(ok)
+    }
+}
+
+/** Leuchtende Statuspille, der Punkt pingt alle 3,5 s einmal. */
+@Composable
+private fun StatusPill(ok: Boolean) {
+    val c = if (ok) LauncherColors.Ok else Color(0xFFFF6E64)
+    val fg = if (Pal.light) (if (ok) Color(0xFF1E6B35) else Color(0xFFB3261E)) else (if (ok) Color(0xFF9BE8AC) else Color(0xFFFFB4A8))
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "ping")
+    val f by t.animateFloat(
+        0f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.keyframes {
+            durationMillis = 3500
+            0f at 0
+            1f at 1575 using androidx.compose.animation.core.CubicBezierEasing(0f, .4f, .4f, 1f)
+            1f at 3500
+        }),
+        label = "pingF",
+    )
+    Row(
+        Modifier
+            .height(48.dp)
+            .clip(RowShape)
+            .background(c.copy(alpha = .16f))
+            .border(1.dp, c.copy(alpha = .45f), RowShape)
+            .padding(start = 16.dp, end = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, style = LauncherType.Body.copy(fontSize = 15.sp), color = Ink, modifier = Modifier.weight(1f))
-        Text("$value   ›", style = LauncherType.Body.copy(fontSize = 15.sp), color = if (focused) Ink else InkDim)
+        Box(Modifier.size(10.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .size(10.dp)
+                    .graphicsLayer { val k = 1f + 2.4f * f; scaleX = k; scaleY = k; alpha = .7f * (1f - f) }
+                    .background(c, CircleShape),
+            )
+            Box(Modifier.size(10.dp).background(c, CircleShape))
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(if (ok) "Verbunden" else "Getrennt", style = LauncherType.Body.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), color = fg)
     }
 }
 
@@ -388,9 +536,8 @@ private fun NavRow(label: String, value: String, onClick: () -> Unit) {
 private fun TextInput(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(16.dp)
-    Text(label, style = LauncherType.Body.copy(fontSize = 12.sp), color = InkDim)
-    Spacer(Modifier.height(4.dp))
+    Text(label, style = LauncherType.Body.copy(fontSize = 12.sp), color = InkDim, modifier = Modifier.padding(start = 20.dp))
+    Spacer(Modifier.height(6.dp))
     androidx.compose.foundation.text.BasicTextField(
         value = value,
         onValueChange = onChange,
@@ -404,11 +551,13 @@ private fun TextInput(label: String, value: String, onChange: (String) -> Unit, 
             imeAction = androidx.compose.ui.text.input.ImeAction.Done,
         ),
         modifier = modifier
+            .padding(bottom = 8.dp)
             .fillMaxWidth()
-            .clip(shape)
+            .height(48.dp)
+            .clip(RowShape)
             .background(Ink.copy(alpha = if (focused) .14f else .06f))
-            .border(if (focused) 2.dp else 1.dp, Ink.copy(alpha = if (focused) .9f else .2f), shape)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .border(if (focused) 2.dp else 1.dp, Ink.copy(alpha = if (focused) .9f else .2f), RowShape)
+            .padding(horizontal = 20.dp, vertical = 13.dp),
     )
 }
 
@@ -417,66 +566,4 @@ private fun Section(title: String) {
     Spacer(Modifier.height(20.dp))
     Text(title.uppercase(), style = LauncherType.Eyebrow, color = InkDim)
     Spacer(Modifier.height(10.dp))
-}
-
-@Composable
-private fun rowBackground(focused: Boolean) = if (focused) Ink.copy(alpha = .14f) else Ink.copy(alpha = .04f)
-
-/** Zeile mit Wert, der mit ‹ › verändert wird. */
-@Composable
-private fun StepperRow(label: String, value: String, onStep: (Int) -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(16.dp)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(bottom = 8.dp)
-            .clip(shape)
-            .background(rowBackground(focused))
-            .border(if (focused) 2.dp else 1.dp, Ink.copy(alpha = if (focused) .8f else .1f), shape)
-            .onPreviewKeyEvent { e ->
-                if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                when (e.nativeKeyEvent.keyCode) {
-                    AKey.KEYCODE_DPAD_LEFT -> { onStep(-1); true }
-                    AKey.KEYCODE_DPAD_RIGHT -> { onStep(1); true }
-                    else -> false
-                }
-            }
-            .focusable(interactionSource = interaction)
-            .padding(horizontal = 18.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, style = LauncherType.Body.copy(fontSize = 15.sp), color = Ink, modifier = Modifier.weight(1f))
-        Text("‹   $value   ›", style = LauncherType.Body.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), color = if (focused) Ink else InkDim)
-    }
-}
-
-/** Zeile mit An/Aus, umschalten mit OK. */
-@Composable
-private fun ToggleRow(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(16.dp)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(bottom = 8.dp)
-            .clip(shape)
-            .background(rowBackground(focused))
-            .border(if (focused) 2.dp else 1.dp, Ink.copy(alpha = if (focused) .8f else .1f), shape)
-            .clickable(interactionSource = interaction, indication = null) { onChange(!on) }
-            .padding(horizontal = 18.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, style = LauncherType.Body.copy(fontSize = 15.sp), color = Ink, modifier = Modifier.weight(1f))
-        Box(
-            Modifier
-                .clip(RoundedCornerShape(50))
-                .background(if (on) LauncherColors.Ok else Ink.copy(alpha = .18f))
-                .padding(horizontal = 14.dp, vertical = 4.dp),
-        ) {
-            Text(if (on) "An" else "Aus", style = LauncherType.Body.copy(fontWeight = FontWeight.SemiBold), color = if (on) Color(0xFF0D1220) else Ink)
-        }
-    }
 }
