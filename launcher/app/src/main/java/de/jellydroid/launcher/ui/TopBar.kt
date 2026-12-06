@@ -52,7 +52,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import de.jellydroid.launcher.data.SystemActions
-import de.jellydroid.launcher.glass.GlassState
 import de.jellydroid.launcher.glass.glass
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -66,7 +65,6 @@ fun TopBar(
     tabs: List<String>,
     selected: Int,
     onSelect: (Int) -> Unit,
-    glass: GlassState,
     hidden: Boolean,
     actions: SystemActions,
     search: SearchState,
@@ -99,8 +97,8 @@ fun TopBar(
     ) {
         // Offen reicht das Suchfeld bis an die rechte Kapsel (12 dp Abstand)
         val openW = if (rowW > 0 && sysW > 0) rowW - sysW - with(density) { 12.dp.roundToPx() } else 0
-        TabCapsule(tabs, selected, onSelect, glass, actions, search, openW)
-        SystemCapsule(glass, actions, Modifier.onSizeChanged { sysW = it.width })
+        TabCapsule(tabs, selected, onSelect, actions, search, openW)
+        SystemCapsule(actions, Modifier.onSizeChanged { sysW = it.width })
     }
 }
 
@@ -110,7 +108,6 @@ private fun TabCapsule(
     tabs: List<String>,
     selected: Int,
     onSelect: (Int) -> Unit,
-    glass: GlassState,
     actions: SystemActions,
     search: SearchState,
     openW: Int,
@@ -152,7 +149,7 @@ private fun TabCapsule(
                 if (p > 0f && closedW > 0 && openW > closedW) Modifier.width(with(density) { (closedW + (openW - closedW) * p).toDp() })
                 else Modifier,
             )
-            .glass(glass, "a_tabs")
+            .glass()
             .clip(capsuleShape)
             .then(if (fieldFocused) Modifier.border(2.dp, Ink.copy(alpha = .85f), capsuleShape) else Modifier)
             .padding(5.dp)
@@ -182,7 +179,7 @@ private fun TabCapsule(
                         .width(with(density) { lensW.toDp() })
                         .height(34.dp)
                         .graphicsLayer { alpha = (1f - p * 2.5f).coerceIn(0f, 1f) }
-                        .glass(glass, "b_lens", strength = 1.3f, tint = if (tabFocused) 0.78f else 0.06f, alpha = (1f - p * 2.5f).coerceIn(0f, 1f)),
+                        .glass(tint = if (tabFocused) 0.78f else 0.06f, alpha = (1f - p * 2.5f).coerceIn(0f, 1f)),
                 )
             }
             if (p < 1f) Row(
@@ -282,10 +279,10 @@ private fun TabItem(title: String, active: Boolean, lensBright: Boolean, onFocus
 }
 
 @Composable
-private fun SystemCapsule(glass: GlassState, actions: SystemActions, modifier: Modifier = Modifier) {
+private fun SystemCapsule(actions: SystemActions, modifier: Modifier = Modifier) {
     Row(
         modifier
-            .glass(glass, "a_system")
+            .glass()
             .padding(start = 14.dp, end = 5.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -1,6 +1,10 @@
 package de.jellydroid.launcher.jellyfin
 
 import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
@@ -153,11 +157,11 @@ class SeerrClient(context: Context, url: String = "") {
         } catch (_: Exception) { null } finally { conn.disconnect() }
     }
 
-    /** Eigene Anfragen, neueste zuerst, mit Titel und Bild aus den Detaildaten. */
-    fun myRequests(limit: Int = 20): List<MediaItem> {
-        if (userId < 0) return emptyList()
+    /** Eigene Anfragen, neueste zuerst, mit Titel und Bild aus den Detaildaten (parallel geholt). */
+    suspend fun myRequests(limit: Int = 20): List<MediaItem> = coroutineScope {
+        if (userId < 0) return@coroutineScope emptyList()
         val a = JSONObject(request("/request?take=$limit&skip=0&filter=all&sort=added&requestedBy=$userId")).optJSONArray("results") ?: JSONArray()
-        return (0 until a.length()).mapNotNull { i ->
+        (0 until a.length()).map { i -> async(Dispatchers.IO) {
             runCatching {
                 val r = a.getJSONObject(i)
                 val media = r.getJSONObject("media")
@@ -168,7 +172,7 @@ class SeerrClient(context: Context, url: String = "") {
                 if (!detail.has("mediaInfo")) detail.put("mediaInfo", media)
                 parseDiscover(detail)?.copy(seerrRequestStatus = r.optInt("status", 0))
             }.getOrNull()
-        }
+        } }.awaitAll().filterNotNull()
     }
 
     /** Suche nach Filmen und Serien (Personen fallen weg), Reihenfolge wie von TMDB geliefert. */

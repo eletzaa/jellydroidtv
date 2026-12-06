@@ -25,7 +25,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import de.jellydroid.launcher.data.AppEntry
 import de.jellydroid.launcher.data.AppRepository
 import de.jellydroid.launcher.data.SystemActions
-import de.jellydroid.launcher.glass.GlassState
 import de.jellydroid.launcher.jellyfin.JellyfinClient
 import de.jellydroid.launcher.jellyfin.JellyfinState
 import androidx.compose.runtime.rememberCoroutineScope
@@ -47,7 +46,6 @@ fun LauncherApp(homePresses: Int, configRequests: Int = 0) {
     val context = LocalContext.current
     val repo = remember { AppRepository(context.applicationContext) }
     val actions = remember { SystemActions(context) }
-    val glass = remember { GlassState() }
     val scope = rememberCoroutineScope()
     val cfg = remember { de.jellydroid.launcher.data.LauncherConfig(context.applicationContext) }
     val jf = remember { JellyfinState(JellyfinClient(context.applicationContext, cfg.jellyfinUrl), scope, de.jellydroid.launcher.jellyfin.LocalMarks(context.applicationContext)) }
@@ -150,7 +148,6 @@ fun LauncherApp(homePresses: Int, configRequests: Int = 0) {
                 tabs = TABS,
                 selected = tab,
                 onSelect = { tab = it },
-                glass = glass,
                 hidden = barHidden,
                 actions = actions,
                 search = search,
