@@ -14,6 +14,8 @@
 #>
 
 $ErrorActionPreference = 'Continue'
+# Windows PowerShell 5.1: ohne das schreibt ConvertTo-Json Listen als {"value":[…],"Count":n}
+try { Remove-TypeData System.Array -ErrorAction Stop } catch {}
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch {}
 try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false) } catch {}
 

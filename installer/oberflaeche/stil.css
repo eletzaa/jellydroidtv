@@ -13,10 +13,10 @@ button { font: inherit; color: inherit; }
 .iwin.light { --ink: 20,23,28; --inv: #fff; --dim: rgba(20,23,28,.70); --base: 214,219,225; --surface: rgba(230,233,238,.96); --ph: #C6CCD4; --shadow: rgba(0,0,0,.25); --gb: 244,246,248; --ge: rgba(0,0,0,.12); --lens: 20,23,28; --lens0: .04; --bgc: #E4E8EC; --sT: #14171C; --sD: rgba(20,23,28,.6); --sPanel: rgba(242,244,247,.95); --sEdge: rgba(0,0,0,.12); --sTile: rgba(0,0,0,.06); --sTileOn: rgba(255,194,102,.28); --sQ: rgba(60,120,200,.12); --sQOn: rgba(91,143,245,.36); --sWarm: #E08A1E; --sHeat: rgba(255,122,61,.14); --sHeatI: #E5672F; --sSel: #14171C; --sOnSel: #fff; --sFocus: #14171C; --sBtn: rgba(0,0,0,.08); --sTrack: rgba(0,0,0,.10); --sShade: rgba(0,0,0,.2); --sOver: rgba(238,241,245,.96); --okfg: #1E6B35; --reqfg: #7A4700; --errfg: #B3261E; --offfg: #B3261E; }
 .iwin { background: var(--bgc); color: rgb(var(--ink)); }
 .i { display: inline-block; flex: 0 0 auto; }
-.pill { padding: 9px 20px; border-radius: 999px; background: rgba(var(--ink),.10); box-shadow: inset 0 0 0 1px rgba(var(--ink),.25); font-family: Disp; font-weight: 500; font-size: 15px; line-height: 18px; white-space: nowrap; transition: transform 0.35s, background-color 0.15s; color: rgb(var(--ink)); }
+.pill { padding: 9px 20px; border-radius: 999px; background: rgba(var(--ink),.10); box-shadow: inset 0 0 0 1px rgba(var(--ink),.25); font-family: Disp, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-weight: 500; font-size: 15px; line-height: 18px; white-space: nowrap; transition: transform 0.35s, background-color 0.15s; color: rgb(var(--ink)); }
 .pill.p { background: rgba(var(--ink),.22); }
 .pill.fo { background: rgb(var(--ink)); color: var(--inv); box-shadow: none; transform: scale(1.06); }
-.sec { font-family: Txt; font-weight: 600; font-size: 11px; letter-spacing: 0.12em; color: var(--dim); margin: 20px 0px 10px; text-transform: uppercase; }
+.sec { font-family: Txt, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; font-weight: 600; font-size: 11px; letter-spacing: 0.12em; color: var(--dim); margin: 20px 0px 10px; text-transform: uppercase; }
 .crow { height: 48px; margin-bottom: 8px; border-radius: 24px; background: rgba(var(--ink),.04); box-shadow: inset 0 0 0 1px rgba(var(--ink),.1); display: flex; align-items: center; padding: 0px 8px 0px 20px; font-size: 15px; }
 .crow.fo { background: rgba(var(--ink),.14); box-shadow: inset 0 0 0 2px rgba(var(--ink),.85); }
 .crow .l { flex: 1 1 0%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -35,24 +35,24 @@ button { font: inherit; color: inherit; }
 .tlab { font-size: 12px; color: var(--dim); padding-left: 20px; margin-bottom: 6px; }
 .tin { height: 48px; margin-bottom: 8px; border-radius: 24px; background: rgba(var(--ink),.06); box-shadow: inset 0 0 0 1px rgba(var(--ink),.2); display: flex; align-items: center; padding: 0px 20px; }
 .tin.fo { background: rgba(var(--ink),.14); box-shadow: inset 0 0 0 2px rgba(var(--ink),.9); }
-.tin input { flex: 1 1 0%; background: none; border: 0px; outline: 0px; font-family: Txt; font-size: 17px; color: rgb(var(--ink)); }
+.tin input { flex: 1 1 0%; background: none; border: 0px; outline: 0px; font-family: Txt, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; font-size: 17px; color: rgb(var(--ink)); }
 .iwin { --sVeil: rgba(255,255,255,.22); }
 .iwin.light { --sVeil: rgba(255,255,255,.55); }
-.pill { height: 40px; padding: 0px 20px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: Disp; font-weight: 500; font-size: 15px; line-height: 1; white-space: pre; background: rgba(var(--ink),.10); box-shadow: inset 0 0 0 1px rgba(var(--ink),.25); color: rgb(var(--ink)); transition: background-color 0.15s; transform: none !important; }
+.pill { height: 40px; padding: 0px 20px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: Disp, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-weight: 500; font-size: 15px; line-height: 1; white-space: pre; background: rgba(var(--ink),.10); box-shadow: inset 0 0 0 1px rgba(var(--ink),.25); color: rgb(var(--ink)); transition: background-color 0.15s; transform: none !important; }
 .pill.p { background: rgba(var(--ink),.22); }
 .pill.fo { background: rgb(var(--ink)); color: var(--inv); box-shadow: none; }
-.choice { height: 32px; padding: 0px 14px; border-radius: 16px; display: inline-flex; align-items: center; font-family: Disp; font-weight: 500; font-size: 14px; white-space: pre; flex: 0 0 auto; background: rgba(var(--ink),.10); color: rgb(var(--ink)); box-shadow: none; }
+.choice { height: 32px; padding: 0px 14px; border-radius: 16px; display: inline-flex; align-items: center; font-family: Disp, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-weight: 500; font-size: 14px; white-space: pre; flex: 0 0 auto; background: rgba(var(--ink),.10); color: rgb(var(--ink)); box-shadow: none; }
 .choice.sel { background: rgb(95, 211, 154) !important; color: rgb(13, 18, 32) !important; }
 .choice.fo { background: rgb(var(--ink)) !important; color: var(--inv) !important; box-shadow: none !important; }
 .choice.sel.fo { background: rgb(95, 211, 154) !important; color: rgb(13, 18, 32) !important; box-shadow: inset 0 0 0 2px rgb(var(--ink)) !important; }
-.rv { font-family: Disp; font-weight: 500; font-size: 14px; }
+.rv { font-family: Disp, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-weight: 500; font-size: 14px; }
 .crow.fo { background: rgb(var(--ink)); color: var(--inv); box-shadow: none; }
 .crow.fo .v { color: var(--inv); opacity: 0.62; }
 .crow.fo .nav, .crow.fo .rv { background: color-mix(in srgb,var(--inv) 16%,transparent); color: var(--inv); }
 .crow.fo .rv.on { background: rgb(30, 122, 58); color: rgb(255, 255, 255); }
 .tin { height: 48px; border-radius: 24px; background: rgba(var(--ink),.08); box-shadow: inset 0 0 0 1px rgba(var(--ink),.2); display: flex; align-items: center; padding: 0px 20px; }
 .tin.fo { background: rgba(var(--ink),.14); box-shadow: inset 0 0 0 2px rgba(var(--ink),.9); }
-.tin input { font-family: Txt; font-size: 17px; }
+.tin input { font-family: Txt, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; font-size: 17px; }
 .rv.stp { padding: 0px 4px; gap: 8px; justify-content: space-between; }
 .rv.stp .sv { flex: 1 1 0%; text-align: center; white-space: nowrap; }
 .rv.stp i { width: 24px; height: 24px; border-radius: 50%; background: rgba(var(--ink),.12); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; font-style: normal; }
@@ -62,12 +62,12 @@ button { font: inherit; color: inherit; }
 .pill:has(> .pic) { gap: 10px; }
 .pill:has(> .pic.r) { padding-right: 4px; padding-left: 22px; }
 .pill.fo .pic, .iwin .pill:focus-visible .pic { background: color-mix(in srgb,var(--inv) 16%,transparent); }
-.iwin { width: 1040px; height: 720px; flex: 0 0 auto; transform-origin: center top; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; font-family: Txt; font-size: 15px; position: relative; box-shadow: rgb(42, 47, 57) 0px 0px 0px 1px, rgb(0, 0, 0) 0px 30px 80px -30px; background-image: radial-gradient(70% 60% at 0px 0px, rgba(122, 167, 255, 0.1), transparent 70%); }
+.iwin { width: 1040px; height: 720px; flex: 0 0 auto; transform-origin: center top; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; font-family: Txt, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; font-size: 15px; position: relative; box-shadow: rgb(42, 47, 57) 0px 0px 0px 1px, rgb(0, 0, 0) 0px 30px 80px -30px; background-image: radial-gradient(70% 60% at 0px 0px, rgba(122, 167, 255, 0.1), transparent 70%); }
 .iwin.light { box-shadow: rgb(201, 206, 214) 0px 0px 0px 1px, rgba(0, 0, 0, 0.4) 0px 30px 80px -30px; }
 .ibody { flex: 1 1 0%; display: flex; min-height: 0px; }
 .iside { width: 240px; flex: 0 0 auto; padding: 24px 16px; display: flex; flex-direction: column; gap: 4px; background: rgba(var(--ink),.03); border-right: 1px solid rgba(var(--ink),.08); }
-.ilogo { font-family: Disp; font-weight: 700; font-size: 22px; letter-spacing: -0.02em; margin: 0px 0px 18px 12px; }
-.istep { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0px 12px; border-radius: 18px; font-family: Disp; font-weight: 500; font-size: 14px; color: rgba(var(--ink),.5); }
+.ilogo { font-family: Disp, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-weight: 700; font-size: 22px; letter-spacing: -0.02em; margin: 0px 0px 18px 12px; }
+.istep { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0px 12px; border-radius: 18px; font-family: Disp, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-weight: 500; font-size: 14px; color: rgba(var(--ink),.5); }
 .istep .pd { width: 8px; height: 8px; border-radius: 50%; background: rgba(var(--ink),.25); flex: 0 0 auto; }
 .istep.done { color: rgb(var(--ink)); }
 .istep.done .pd { background: rgb(95, 211, 154); }
@@ -78,7 +78,7 @@ button { font: inherit; color: inherit; }
 .istep.fo { background: rgb(var(--ink)); color: var(--inv); }
 .istep.fo .pd { background: var(--inv); }
 .imain { flex: 1 1 0%; overflow-y: auto; padding: 32px 40px 24px; scrollbar-width: thin; }
-.ih { font-family: Disp; font-weight: 700; font-size: 28px; letter-spacing: -0.02em; margin: 0px 0px 20px; }
+.ih { font-family: Disp, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-weight: 700; font-size: 28px; letter-spacing: -0.02em; margin: 0px 0px 20px; }
 .icol { display: flex; flex-direction: column; gap: 8px; }
 .icol .crow { margin: 0px; }
 .iwin .crow { cursor: pointer; }
@@ -116,10 +116,10 @@ button { font: inherit; color: inherit; }
 .ilist { display: flex; flex-direction: column; gap: 8px; }
 .ilist > div { padding: 12px 20px; border-radius: 24px; background: rgba(var(--ink),.04); box-shadow: inset 0 0 0 1px rgba(var(--ink),.1); }
 .idev { padding: 16px 20px; border-radius: 24px; background: rgba(var(--ink),.06); display: flex; flex-direction: column; gap: 2px; }
-.idev b { font-family: Disp; font-weight: 600; font-size: 17px; }
+.idev b { font-family: Disp, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-weight: 600; font-size: 17px; }
 .idev span { color: var(--dim); font-size: 13px; }
 .icode { display: flex; flex-direction: column; gap: 4px; padding-left: 20px; }
-.icode span { font-family: Disp; font-weight: 700; font-size: 44px; letter-spacing: 0.06em; }
+.icode span { font-family: Disp, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-weight: 700; font-size: 44px; letter-spacing: 0.06em; }
 .icode em { font-style: normal; color: var(--dim); font-size: 13px; }
 .ithead { display: grid; grid-template-columns: 1fr 72px 72px; gap: 10px; padding: 0px 8px 6px 20px; font-size: 12px; color: var(--dim); }
 .ithead span:nth-child(n+2) { text-align: center; }
@@ -139,6 +139,7 @@ button { font: inherit; color: inherit; }
 
 /* Ergänzungen für das echte Fenster */
 html, body { height: 100%; }
+body, input, button { font-family: Txt, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
 body { background: #0D151D; overflow: hidden; -webkit-font-smoothing: antialiased; }
 body.light { background: #E4E8EC; }
 .iwin { width: 100vw; height: 100vh; min-width: 900px; min-height: 600px; border-radius: 0; box-shadow: none; }
@@ -153,4 +154,4 @@ body.light { background: #E4E8EC; }
 .tin input[readonly] { cursor: default; }
 .iwin .pill.busy { opacity: .6; pointer-events: none; }
 .hidden { display: none !important; }
-.itoast { position: absolute; left: 50%; bottom: 88px; transform: translateX(-50%); max-width: 80%; padding: 12px 20px; border-radius: 22px; background: rgb(var(--ink)); color: var(--inv); font-family: Disp; font-weight: 500; font-size: 14px; box-shadow: 0 10px 30px -8px rgba(0,0,0,.5); z-index: 5; }
+.itoast { position: absolute; left: 50%; bottom: 88px; transform: translateX(-50%); max-width: 80%; padding: 12px 20px; border-radius: 22px; background: rgb(var(--ink)); color: var(--inv); font-family: Disp, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-weight: 500; font-size: 14px; box-shadow: 0 10px 30px -8px rgba(0,0,0,.5); z-index: 5; }

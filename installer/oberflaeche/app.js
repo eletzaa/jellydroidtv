@@ -68,7 +68,8 @@ const IN = {
 /* ---------- Server ---------- */
 async function api(pfad, body) {
   const r = await fetch('/api/' + pfad, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Jd-Token': TOKEN }, body: JSON.stringify(body || {}) });
-  let j = {}; try { j = await r.json(); } catch { }
+  // Windows PowerShell 5.1 schreibt Listen manchmal als {"value":[…],"Count":n}: wieder zur Liste machen
+  let j = {}; try { j = JSON.parse(await r.text(), (k, v) => v && typeof v === 'object' && !Array.isArray(v) && Array.isArray(v.value) && 'Count' in v && Object.keys(v).length === 2 ? v.value : v); } catch { }
   if (!r.ok) throw new Error(j.fehler || ('Server: ' + r.status));
   return j;
 }
