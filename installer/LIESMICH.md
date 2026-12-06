@@ -2,53 +2,76 @@
 
 Geführte Einrichtung für Android-TV-Geräte (getestet für Philips Android TV 11): Verbindung per ADB,
 Sicherung, vorinstallierte Apps entfernen, eigenen Launcher installieren und vorkonfigurieren,
-Wiederherstellung. Am Fernseher wird erst etwas geändert, wenn du in der Zusammenfassung zustimmst.
+Wiederherstellung. Am Fernseher wird erst etwas geändert, wenn du in der Zusammenfassung auf „Jetzt ausführen“ drückst.
 
 ## Starten
-- **Windows:** Doppelklick auf `Installer starten (Windows).cmd`
-- **Linux:** `bash installer-linux.sh` (Menü mit whiptail/dialog, sonst Textmodus; `--text` erzwingt Textmodus).
-  Braucht `curl`; ADB wird bei Bedarf von Google geladen (dafür `unzip` oder `python3`).
+- **Windows:** Doppelklick auf `Installer starten (Windows).cmd`. Es öffnet sich ein Fenster (Edge, sonst Chrome, sonst der Standardbrowser).
+  Ein kleines PowerShell-Fenster läuft minimiert mit und schließt sich mit dem Installer.
+- **Linux:** `bash installer-linux.sh`. Braucht nur `python3`. Das Fenster öffnet Chromium, Chrome, Edge oder Brave, sonst der Standardbrowser.
+
+ADB lädt der Installer beim ersten Verbinden von Google, falls es nicht neben dem Installer (`platform-tools/`) oder im Pfad liegt.
+
+## Aufbau
+Die Oberfläche ist eine Webseite (`oberflaeche/`), die ein kleiner Server auf dem eigenen Rechner ausliefert:
+`installer-windows.ps1` (PowerShell 5.1, ab Windows 10 vorhanden) bzw. `installer-linux.py` (Python 3).
+Der Server hört nur auf `127.0.0.1` mit zufälligem Port, jede Anfrage braucht ein zufälliges Token aus der Fensteradresse.
+Er kann nur einfache Dinge: adb ausführen, Dateien in seinen Ordnern lesen und schreiben, im Heimnetz nach offenen
+Ports suchen und HTTP-Anfragen an Jellyfin, Seerr und Home Assistant weiterreichen. Die ganze Logik (Sicherung,
+Apps entfernen, Launcher, `setup.json`, Update, Wiederherstellen) steht einmal in `oberflaeche/app.js` und gilt
+für Windows und Linux gleich. Schließt man das Fenster, beendet sich der Server nach wenigen Sekunden.
+
+Aussehen: wie der Installer-Entwurf der UI-Werkstatt, mit denselben Bausteinen wie im Launcher
+(`oberflaeche/stil.css`). Dunkel oder hell folgt der Einstellung des Systems. Schrift: Inter (SIL Open Font License, `oberflaeche/schrift/OFL.txt`).
 
 ## Geräte mit Kopplungscode
 Neuere Geräte (z. B. Chromecast mit Google TV, Android 11 und neuer) verbinden sich über „Kabelloses Debugging“ und
 verlangen einmalig einen Kopplungscode. Am Gerät: Entwickleroptionen > Kabelloses Debugging > „Gerät mit Kopplungscode
-koppeln“. Im Installer auf der Seite „Verbinden“ den Haken „Gerät verlangt einen Kopplungscode“ setzen (Linux: Menüpunkt
-„Mit Kopplungscode koppeln“), IP-Adresse und Port aus dem Kopplungsfenster sowie den Code eingeben. Danach sucht der
-Installer den Verbindungs-Port selbst; findet er ihn nicht, steht er am Gerät unter „IP-Adresse und Port“.
+koppeln“. Im Installer auf der Seite „Verbinden“ den Schalter „Gerät verlangt einen Kopplungscode“ einschalten,
+IP-Adresse und Port aus dem Kopplungsfenster sowie den Code eingeben. Danach sucht der Installer den Verbindungs-Port
+selbst; findet er ihn nicht, steht er am Gerät unter „IP-Adresse und Port“.
 
 ## Hauptmenü
 | Punkt | Was passiert |
 |---|---|
-| Geführte Einrichtung | Vorbereitung abhaken, verbinden, Sicherung, Apps entfernen, Launcher, Streamingdienste, Jellyfin/Seerr, Home Assistant, Tipps, ausführen |
-| Launcher aktualisieren | Installiert eine neue APK über die alte. Alle Einstellungen bleiben. Neue Funktionen der neuen Version werden erkannt und können gleich eingerichtet werden |
-| Auswahl nach Neustart erneut anwenden | Entfernt die zuletzt gewählten Apps wieder (Philips stellt sie beim echten Neustart her) |
-| Nur Sicherung erstellen | Speichert App-Listen und Einstellungen unter `sicherungen\` |
+| Geführte Einrichtung | Vorbereitung, verbinden, Sicherung, Apps entfernen, Launcher, AirPlay, Schrift, Streamingdienste, Jellyfin/Seerr, Home Assistant, ausführen |
+| Launcher aktualisieren | Installiert die mitgelieferte Version über die alte. Alle Einstellungen bleiben. Neue Funktionen werden erkannt und können gleich eingerichtet werden |
+| Sicherung erstellen | Speichert App-Listen und Einstellungen unter `sicherungen/` |
 | Wiederherstellen | Apps zurückholen, Einstellungen und Startbildschirm zurücksetzen, Launcher entfernen |
-| Launcher installieren oder neu einrichten | Launcher, Profilbild, Design, Schrift, Dienste, Jellyfin, Seerr und Home Assistant ohne Apps anzufassen |
-| Tipps lesen | Plezy, Streamingdienste, Neustarts usw. |
+
+Erledigte Schritte in der Liste links lassen sich anklicken, um zurückzuspringen.
 
 ## Dateien
-- `daten/apps.tsv` – Liste entfernbarer Apps mit Gruppe und Empfehlung; Gruppe `geschuetzt` wird nie angeboten.
+- `daten/apps.tsv` – entfernbare Apps mit Name, Gruppe, Empfehlung und Beschreibung. Angezeigt werden nur Apps, die am
+  Fernseher installiert sind. Gruppe `geschuetzt` wird gesperrt angezeigt und nie entfernt. Unbekannte Pakete stehen
+  unter „Weitere Pakete (Experten)“.
 - `daten/dienste.tsv`, `daten/jellyfin-apps.tsv` – Streamingdienste und Jellyfin-Apps (Schlüssel wie im Launcher).
+  Angeboten werden nur Dienste, die am Fernseher installiert sind.
 - `daten/funktionen.tsv` – Launcher-Funktionen mit der Version, ab der es sie gibt, und der Installer-Seite zum Einrichten. Grundlage für „Launcher aktualisieren“.
-- `daten/tipps.txt` – Tipps (Titelzeile, dann Text, Leerzeile trennt).
 - `launcher-schnittstelle/` – wie der Installer die Einstellungen an den Launcher übergibt (`setup.json`).
-- Entsteht beim Benutzen: `sicherungen/`, `platform-tools/`, `installer-einstellungen.*` (ohne Passwörter), `installer-protokoll.txt`.
+- Entsteht beim Benutzen: `sicherungen/`, `platform-tools/`, `eigene-dateien/` (gewähltes Profilbild und Schriften),
+  `installer-einstellungen.json` (ohne Passwörter, Tokens und Server-Adressen), `installer-protokoll.txt`.
 
 ## Launcher-APK
-Die Launcher-APK heißt `Jellydroid-V<Version>.apk` (z. B. `Jellydroid-V1.3.apk`). Der Installer sucht sie neben sich und in `..\launcher\ausgabe\` und nimmt die höchste Version. Gibt es keine, nimmt er `launcher.apk` neben sich.
+Die Launcher-APK heißt `Jellydroid-V<Version>.apk` (z. B. `Jellydroid-V1.18.apk`). Der Installer sucht sie neben sich
+und in `../launcher/ausgabe/` und nimmt die höchste Version. Eine Auswahl gibt es nicht; die Seiten „Launcher“ und
+„Update“ zeigen die mitgelieferte Version. Gibt es keine, nimmt er `launcher.apk` neben sich.
+
+## Jellyfin
+Anmeldung wahlweise mit Quick Connect (Code am PC, in Jellyfin unter Profil > Quick Connect eingeben; der Code
+erneuert sich nach 9 Minuten) oder mit Benutzer und Passwort. Übertragen werden nur Token, Benutzer- und Geräte-ID,
+nie das Passwort.
 
 ## Schrift
 Der Launcher bringt Inter mit (frei, SIL Open Font License). Auf der Seite „Schrift“ lässt sich stattdessen eine
 eigene Schrift wählen, zum Beispiel Aptos (kostenlos bei Microsoft) oder SF Pro (bei Apple). Solche Schriften
 dürfen nicht im Launcher oder im Repo weitergegeben werden, deshalb lädt sie jeder selbst herunter. Ausgewählt werden
-die TTF- oder OTF-Dateien einer Familie (Windows: mehrere Dateien im Dialog, Linux: Datei oder Ordner). Mehrere
-Stärken (Regular, Medium, Semibold, Bold) sehen am besten aus; kursive Schnitte werden ignoriert. Der Installer
-überträgt sie mit `config.font` (siehe `launcher-schnittstelle/SCHNITTSTELLE.md`). Ab V1.9.
+die TTF- oder OTF-Dateien einer Familie (mehrere Dateien im Dialog). Mehrere Stärken (Regular, Medium, Semibold, Bold)
+sehen am besten aus; kursive Schnitte werden ignoriert. Der Installer überträgt sie mit `config.font`
+(siehe `launcher-schnittstelle/SCHNITTSTELLE.md`). Ab V1.9.
 
 ## Update und neue Funktionen
 „Launcher aktualisieren“ vergleicht drei Dinge:
-1. die Version der neuen APK (aus dem Dateinamen `Jellydroid-V<Version>.apk`),
+1. die Version der mitgelieferten APK (aus dem Dateinamen `Jellydroid-V<Version>.apk`),
 2. die Funktionen in `daten/funktionen.tsv` bis zu dieser Version,
 3. was am Fernseher schon eingerichtet ist: `installer-stand.txt` im Launcher-Ordner am TV
    (`/sdcard/Android/data/de.jellydroid.launcher/files/`). Die Datei schreibt der Installer nach jeder Einrichtung.
@@ -56,17 +79,17 @@ Stärken (Regular, Medium, Semibold, Bold) sehen am besten aus; kursive Schnitte
    was die installierte Version schon konnte.
 
 Angeboten wird nur, was in der neuen APK steckt und am TV noch nicht eingerichtet ist. Bereits eingerichtete
-Funktionen stehen ohne Haken in der Liste und lassen sich bei Bedarf erneut einrichten. Übertragen werden nur
+Funktionen stehen ausgeschaltet in der Liste und lassen sich bei Bedarf erneut einrichten. Übertragen werden nur
 die Felder der gewählten Funktionen, alles andere bleibt im Launcher, wie es ist.
 
-**Neue Funktion im Launcher:** eine Zeile in `daten/funktionen.tsv` ergänzen. Braucht sie Einstellungen, dazu eine
-Installer-Seite (Windows: `$Pages['<seite>']`, Linux: `step_<seite>`) und ihre setup.json-Felder in
-`Add-FunktionSetup` bzw. `setup_cfg`/`setup_block`. Ohne Seite (`-`) wird sie nur als neu angezeigt.
+**Neue Funktion im Launcher:** eine Zeile in `daten/funktionen.tsv` ergänzen. Braucht sie Einstellungen, dazu in
+`oberflaeche/app.js` eine Seite (`page()`, Name in `STEPS` und `SEITEN`) und ihre setup.json-Felder in
+`addFunktionSetup`. Ohne Seite (`-`) wird sie nur als neu angezeigt.
 
-Alte APKs liegen in `launcher/ausgabe/archiv/` (öffentlich ab V1.9). Der Installer schaut dort nicht hinein und nimmt immer die höchste Version.
+Alte APKs liegen in `launcher/ausgabe/archiv/`. Der Installer schaut dort nicht hinein.
 
 ## Umstieg auf V1.10 (neue App-Kennung)
 Bis V1.9 hieß die App `de.elias.launcher`, ab V1.10 `de.jellydroid.launcher`. Für Android ist das eine neue App,
-„Launcher aktualisieren“ geht deshalb einmalig nicht. Stattdessen „Launcher installieren oder neu einrichten“ wählen:
-Der Installer installiert die neue Version, entfernt die alte samt Bedienungshilfe und Startbildschirm-Eintrag und
-richtet Home-Taste und Einstellungen neu ein. Die Home-Assistant-Anmeldung muss danach einmal neu erfolgen.
+„Launcher aktualisieren“ geht deshalb einmalig nicht. Stattdessen die Geführte Einrichtung nehmen: Der Installer
+installiert die neue Version, entfernt die alte samt Bedienungshilfe und Startbildschirm-Eintrag und richtet
+Home-Taste und Einstellungen neu ein. Die Home-Assistant-Anmeldung muss danach einmal neu erfolgen.

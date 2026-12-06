@@ -1,0 +1,1104 @@
+'use strict';
+/* ======================================================================
+   Jellydroid Installer – Oberfläche und Ablauf.
+   Läuft im App-Fenster (Edge/Chrome) und spricht mit dem kleinen Server
+   (Windows: installer-windows.ps1, Linux: installer-linux.py) über /api/*.
+   Der Server kann nur einfache Dinge: adb ausführen, Dateien in seinen Ordnern
+   lesen/schreiben, Port-Suche und HTTP-Anfragen weiterreichen. Die ganze Logik
+   (Sicherung, Apps entfernen, Launcher, setup.json, Update, Wiederherstellen)
+   steht hier, einmal für beide Systeme.
+   Pfade mit @sicher, @eigene, @temp und @apk löst der Server auf.
+   Am Fernseher passiert erst etwas, wenn auf der letzten Seite „Jetzt ausführen“ gedrückt wird.
+   ====================================================================== */
+
+const TOKEN = new URLSearchParams(location.search).get('t') || '';
+const LAUNCHER_PKG = 'de.jellydroid.launcher';
+const A11Y = 'de.jellydroid.launcher/de.jellydroid.launcher.HomeButtonService';
+const SETUP_PFAD = '/sdcard/Android/data/de.jellydroid.launcher/files';
+const ALT_PKG = 'de.elias.launcher';
+const ALT_A11Y = 'de.elias.launcher/de.elias.launcher.HomeButtonService';
+const NAV_KEYS = [3, 4, 19, 20, 21, 22, 23, 66, 160];
+const ORTE = ['Deutschland', 'Österreich', 'Schweiz', 'Niederlande', 'Belgien', 'Luxemburg', 'Frankreich', 'Italien', 'Spanien', 'Portugal',
+  'Vereinigtes Königreich', 'Irland', 'Dänemark', 'Schweden', 'Norwegen', 'Finnland', 'Polen', 'Tschechien', 'Ungarn', 'Kroatien',
+  'Griechenland', 'Türkei', 'USA', 'Kanada'];
+const GRUPPEN = { werbung: 'Werbung und Telemetrie', philips: 'Philips-Extras', google: 'Google-Extras', freeview: 'Freeview', geschuetzt: 'Gesperrt' };
+// Grundbestandteile, die auch unter „Weitere Pakete“ nie auftauchen
+const SYSTEM_PRAEFIXE = ['android', 'com.android.', 'com.google.android.gms', 'com.google.android.gsf', 'com.google.android.ext.',
+  'com.google.android.overlay.', 'com.google.android.modulemetadata', 'com.google.android.permissioncontroller',
+  'com.google.android.packageinstaller', 'com.mediatek.', 'org.droidtv.ui.', 'org.droidtv.tv.', 'org.droidtv.common.'];
+
+const STEPS = { vorbereitung: 'Fernseher vorbereiten', verbindung: 'Verbinden', sicherung: 'Sicherung', bloatware: 'Apps entfernen', launcher: 'Launcher', airplay: 'AirPlay', schrift: 'Schrift', dienste: 'Streamingdienste', konten: 'Jellyfin und Seerr', homeassistant: 'Home Assistant', update: 'Update', sidebar: 'Sidebar-Taste', wiederherstellen: 'Wiederherstellen', ausfuehren: 'Ausführen' };
+const MODES = [
+  ['voll', 'Geführte Einrichtung', 'Empfohlen', ['vorbereitung', 'verbindung', 'sicherung', 'bloatware', 'launcher', 'airplay', 'schrift', 'dienste', 'konten', 'homeassistant', 'ausfuehren']],
+  ['update', 'Launcher aktualisieren', '', ['verbindung', 'update', 'ausfuehren']],
+  ['sicherung', 'Sicherung erstellen', '', ['verbindung', 'sicherung', 'ausfuehren']],
+  ['restore', 'Wiederherstellen', '', ['verbindung', 'wiederherstellen', 'ausfuehren']],
+];
+// Seiten, die eine Funktion aus daten/funktionen.tsv beim Update einrichten können
+const SEITEN = ['airplay', 'homeassistant', 'sidebar', 'schrift'];
+
+/* ---------- Daten vom Server, Zustand ---------- */
+let D = { apk: null, katalog: [], dienste: [], jfApps: [], funktionen: [], sicherDir: '', merk: {} };
+const M = () => D.merk;   // gemerkte Eingaben (ohne Passwörter, Tokens und Server-Adressen)
+const S = {               // Fernseher und Anmeldungen
+  geraet: '', verbunden: false, hersteller: '', modell: '', android: '', pakete: [], deaktiviert: [], launcherDa: false, altLauncherDa: false, instVer: null,
+  jfToken: '', jfUser: '', jfUserName: '', jfDevice: '', jfServerId: '',
+  seerrCookie: '', seerrUserId: -1, seerrName: '',
+  haUrl: '', haClient: '', haRefresh: '', haToken: '', haAccess: '', haTv: [], haBell: [''], haDoor: [''],
+  sbKey: null, sbName: '', konfiguriert: [], updWahl: [], sicherOrdner: '', sicherungen: [],
+};
+const IN = {
+  light: false, mode: null, flow: [], pos: -1, done: false, running: false, log: [], busy: '',
+  prep: [false, false, false, false],
+  ip: '', found: [], pair: false, pairHost: '', pairCode: '', conn: 'idle', connMsg: '',
+  backupApk: false,
+  apps: null, expert: false, uninst: true, anim: true, risk: false,
+  launcher: true, homeKey: true, avatar: '', avatarName: '', theme: 0, place: 0, jfApp: 0,
+  airplay: true, airName: 'Jellydroid',
+  font: 0, fontFiles: [],
+  sbLearn: '', sbOk: false,
+  services: null, fav: true,
+  jfUrl: '', jfMsg: '', jfKind: '', jfCode: '', jfLogin: 0, jfName: '', jfPw: '', qcRun: false, qcNew: false,
+  seerrUrl: '', seerrMode: 0, seerrUser: '', seerrPw: '', seerrMsg: '', seerrKind: '',
+  ha: true, haUrl: '', haFound: [], haTok: '', haMsg: '', haKind: '', haOk: false, haTv: 0, haBell: true, haBellEnt: 0, haDoor: 0,
+  upd: null, updFeat: [], backup: 0, rApps: true, rSet: true, rHome: false, rDel: false, rApk: false,
+  note: '', noteKind: '',
+};
+
+/* ---------- Server ---------- */
+async function api(pfad, body) {
+  const r = await fetch('/api/' + pfad, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Jd-Token': TOKEN }, body: JSON.stringify(body || {}) });
+  let j = {}; try { j = await r.json(); } catch { }
+  if (!r.ok) throw new Error(j.fehler || ('Server: ' + r.status));
+  return j;
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const adb = async (...a) => (await api('adb', { args: a })).out || '';
+const sh = cmd => adb('-s', S.geraet, 'shell', cmd);
+async function liste(opt) {
+  return (await sh('pm list packages ' + opt)).split('\n').map(x => x.trim()).filter(x => x.startsWith('package:')).map(x => x.slice(8));
+}
+const schreiben = (pfad, text) => api('datei-schreiben', { pfad, text });
+const lesen = async pfad => (await api('datei-lesen', { pfad })).text;
+const zeilen = t => (t || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+function vcmp(a, b) {
+  const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d < 0 ? -1 : 1; }
+  return 0;
+}
+const saveMerk = () => api('merk', { merk: D.merk }).catch(() => { });
+async function http(url, opt = {}) {
+  const r = await api('http', { url, method: opt.method || 'GET', headers: opt.headers || {}, body: opt.body == null ? null : opt.body, timeout: opt.timeout || 15 });
+  if (r.status === 0) throw new Error(r.fehler || 'nicht erreichbar');
+  r.json = () => { try { return JSON.parse(r.body); } catch { return null; } };
+  return r;
+}
+const normUrl = (u, def = 'https') => { u = (u || '').trim().replace(/\/+$/, ''); if (u && !/^https?:\/\//i.test(u)) u = def + '://' + u; return u; };
+
+/* ---------- Symbole und Bausteine (wie Werkstatt) ---------- */
+const P = {
+  back: '<path d="M14.5 6.5L9 12L14.5 17.5" stroke-width="3.4"/>',
+  chevR: '<path d="M9.5 6.5L15 12L9.5 17.5" stroke-width="3.4"/>',
+};
+const ic = (n, s) => `<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${P[n]}</svg>`;
+const ie = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const iRow = (act, l, right, cls = '') => `<div class="crow ${cls}"${act ? ` data-a="${act}" tabindex="0"` : ''}><span class="l">${l}</span>${right}</div>`;
+const iVal = (on, a, b, w = 56) => `<span class="rv${on ? ' on' : ''}" style="min-width:${w}px">${on ? a : b}</span>`;
+const iSw = (act, l, on, cls = '') => iRow(act, ie(l), iVal(on, 'An', 'Aus'), cls);
+const iInfo = (l, v) => iRow('', ie(l), `<span class="v">${ie(v)}</span>`);
+const iStep = (act, l, v) => iRow(act, ie(l), `<span class="rv stp" style="min-width:150px;max-width:360px"><i class="ia" data-a="${act}:-1">${ic('back', 12)}</i><span class="sv" style="overflow:hidden;text-overflow:ellipsis">${ie(v)}</span><i class="ia" data-a="${act}:1">${ic('chevR', 12)}</i></span>`);
+const iBtn = (act, t, p, extra = '') => `<div class="pill${p ? ' p' : ''}${extra}" data-a="${act}" tabindex="0">${t}</div>`;
+const iChips = (act, items, sel) => `<div class="cbox"><div class="r" style="flex-wrap:wrap">${items.map((t, i) => `<div class="choice${i === sel ? ' sel' : ''}" data-a="${act}:${i}" tabindex="0">${ie(t)}</div>`).join('')}</div></div>`;
+const iField = (id, lab, val, ph = '', type = 'text', btn = '', ro = false) => `<div class="ifl"><div class="tlab">${ie(lab)}</div><div class="ifr"><div class="tin" style="margin:0;flex:1"><input id="${id}" type="${type}" value="${ie(val)}" placeholder="${ie(ph)}" autocomplete="off" spellcheck="false"${ro ? ' readonly tabindex="-1"' : ''}></div>${btn}</div></div>`;
+const iNote = (t, kind = '') => t ? `<div class="inote ${kind}">${ie(t)}</div>` : '';
+const iSec = t => `<div class="sec">${ie(t)}</div>`;
+const busyBtn = (act, t, tBusy, p) => iBtn(act, IN.busy === act ? tBusy : t, p, IN.busy && IN.busy !== act ? '' : IN.busy === act ? ' busy' : '');
+
+/* ---------- Seiten ---------- */
+function katalogApps() {
+  // Bekannte Pakete (Katalog, Streamingdienste, Jellyfin-Apps) stehen nie unter „Weitere Pakete“
+  const im = new Set(D.katalog.map(a => a.paket).concat(D.jfApps.map(a => a.paket), D.dienste.flatMap(d => d.pakete.split(',').map(x => x.trim()))));
+  const gruppen = Object.keys(GRUPPEN).map(g => [g, D.katalog.filter(a => a.gruppe === g && S.pakete.includes(a.paket))]).filter(([, l]) => l.length);
+  const weitere = S.pakete.filter(pk => !im.has(pk) && !SYSTEM_PRAEFIXE.some(pre => pk === pre || pk.startsWith(pre))).sort();
+  return { gruppen, weitere };
+}
+const auswahl = () => Object.keys(IN.apps || {}).filter(pk => IN.apps[pk] && !D.katalog.some(a => a.paket === pk && a.gruppe === 'geschuetzt'));
+const gewaehlteDienste = () => (IN.services || []).filter(s => s.use);
+
+function page(n) {
+  switch (n) {
+    case 'menue': return `<h1 class="ih">Was möchtest du tun?</h1><div class="icol">${MODES.map(m => iRow('mode:' + m[0], ie(m[1]), `${m[2] ? `<span class="v">${ie(m[2])}</span>` : ''}<span class="nav">${ic('chevR', 15)}</span>`)).join('')}</div>`;
+    case 'vorbereitung': {
+      const t = ['Fernseher und PC im selben Heimnetz', 'Entwickleroptionen aktiv (7-mal auf „Build“ drücken)', 'USB- oder Netzwerk-Debugging eingeschaltet', 'IP-Adresse des Fernsehers bekannt'];
+      return `<h1 class="ih">Fernseher vorbereiten</h1><div class="icol">${t.map((x, i) => iRow('prep:' + i, ie(x), iVal(IN.prep[i], 'Erledigt', 'Offen', 76))).join('')}</div>`;
+    }
+    case 'verbindung': return `<h1 class="ih">Mit dem Fernseher verbinden</h1>
+      ${iField('iIp', 'IP-Adresse und Port', IN.ip, '192.168.1.50:5555', 'text', busyBtn('scan', 'Im Netzwerk suchen', 'Suche …'))}
+      ${IN.found.length > 1 ? iChips('pick', IN.found, IN.found.indexOf(IN.ip)) : ''}
+      <div class="icol">${iSw('pair', 'Gerät verlangt einen Kopplungscode', IN.pair)}</div>
+      ${IN.pair ? `<div class="igrid2">${iField('iPairHost', 'Kopplung: IP-Adresse und Port', IN.pairHost, '192.168.1.50:37123')}${iField('iPairCode', 'Code', IN.pairCode, '6 Ziffern', 'text', busyBtn('pairgo', 'Koppeln', 'Kopple …'))}</div>` : ''}
+      <div class="irow">${busyBtn('connect', 'Verbinden', 'Verbinde …', true)}</div>
+      ${iNote(IN.connMsg, IN.conn === 'ok' ? 'ok' : IN.conn === 'err' ? 'err' : '')}
+      ${S.verbunden ? `<div class="idev"><b>${ie((S.hersteller + ' ' + S.modell).trim())}</b><span>Android ${ie(S.android)} · ${S.pakete.length} Apps installiert${S.launcherDa ? ` · Jellydroid ${S.instVer ? 'V' + S.instVer : ''} installiert` : S.altLauncherDa ? ' · ältere Jellydroid-Version (wird beim Einrichten ersetzt)' : ''}</span></div>` : ''}`;
+    case 'sicherung': return `<h1 class="ih">Sicherung</h1>${iSec('Gesichert wird')}
+      <div class="ilist"><div>Liste aller installierten, deaktivierten und System-Apps</div><div>Einstellungen: Privates DNS, Animationen, Bedienungshilfen</div><div>Aktiver Startbildschirm</div><div>Modell und Firmware-Stand</div></div>
+      <div class="icol">${iSw('bapk', 'Play-Store-Apps zusätzlich als APK sichern', IN.backupApk)}</div><div class="imuted">Speicherort: ${ie(D.sicherDir)}</div>`;
+    case 'bloatware': {
+      const { gruppen, weitere } = katalogApps();
+      const zeile = a => a.gruppe === 'geschuetzt'
+        ? iRow('', `${ie(a.name)}<small>${ie(a.info)}</small>`, `<span class="rv" style="min-width:96px;opacity:.55">Gesperrt</span>`, 'locked')
+        : iRow('app:' + a.paket, `${ie(a.name)}<small>${ie(a.info)}</small>`, iVal(IN.apps[a.paket], 'Entfernen', 'Bleibt', 96));
+      return `<h1 class="ih">Vorinstallierte Apps entfernen</h1>${iNote('Auf eigene Gefahr: Das Entfernen kann Funktionen des Fernsehers beeinträchtigen. Über „Wiederherstellen“ kommt alles zurück.', 'warn')}
+      <div class="irow">${iBtn('appsRec', 'Empfohlene auswählen')}${iBtn('appsNone', 'Keine')}</div>
+      ${gruppen.map(([g, l]) => iSec(GRUPPEN[g]) + `<div class="icol">${l.map(zeile).join('')}</div>`).join('')}
+      <div class="icol">${iSw('expert', 'Weitere Pakete anzeigen (Experten)', IN.expert)}</div>
+      ${IN.expert ? iSec('Weitere Pakete') + (weitere.length ? `<div class="icol">${weitere.map(pk => iRow('app:' + pk, `${ie(pk)}<small>Keine Beschreibung bekannt</small>`, iVal(IN.apps[pk], 'Entfernen', 'Bleibt', 96))).join('')}</div>` : '<div class="imuted">Keine weiteren Pakete</div>') : ''}
+      ${iSec('Vorgehen')}${iChips('uninst', ['Für meinen Benutzer entfernen', 'Nur deaktivieren'], IN.uninst ? 0 : 1)}
+      <div class="icol">${iSw('anim', 'Animationen verkürzen', IN.anim)}${iSw('risk', 'Hinweis gelesen, ich entferne auf eigene Gefahr', IN.risk)}</div>`;
+    }
+    case 'launcher': {
+      const plezyDa = S.pakete.includes('com.edde746.plezy');
+      const jf = D.jfApps[IN.jfApp];
+      return `<h1 class="ih">Eigener Launcher</h1>
+      ${D.apk ? '' : iNote('Keine Jellydroid-APK beim Installer gefunden. Sie gehört als Jellydroid-V<Version>.apk neben den Installer.', 'err')}
+      <div class="icol">${iSw('launcher', 'Launcher installieren oder aktualisieren', IN.launcher && !!D.apk)}</div>
+      ${IN.launcher && D.apk ? `<div class="icol">${iInfo('Version', 'Jellydroid V' + D.apk.version)}${iSw('home', 'Home-Taste auf den Launcher legen', IN.homeKey)}</div>` : ''}
+      ${!(IN.launcher && D.apk) && !S.launcherDa ? iNote('Ohne Launcher werden die Einstellungen der nächsten Seiten nicht übertragen.', 'warn') : ''}
+      ${iField('iAvatar', 'Profilbild', IN.avatarName, 'Kein Bild', 'text', iBtn('pickAv', 'Bild wählen') + (IN.avatar ? iBtn('clrAv', 'Leeren') : ''), true)}
+      ${iSec('Design')}${iChips('theme', ['Dunkel', 'Hell', 'Dynamisch'], IN.theme)}
+      ${IN.theme === 2 ? `<div class="icol">${iStep('place', 'Standort für „Dynamisch“', ORTE[IN.place])}</div>` : ''}
+      ${iSec('Jellyfin-App')}${iChips('jfapp', D.jfApps.map(a => a.name), IN.jfApp)}
+      ${jf && jf.direkt !== 'ja' ? iNote('Nur Plezy öffnet Titel direkt. Die anderen Apps starten nur.') : ''}
+      ${plezyDa ? '' : `<div class="irow">${iBtn('plezy', 'Plezy im Play Store öffnen')}</div>`}`;
+    }
+    case 'airplay': return `<h1 class="ih">AirPlay</h1><div class="icol">${iSw('airplay', 'Bildschirmsynchronisierung vom iPhone, iPad oder Mac', IN.airplay)}</div>
+      ${IN.airplay ? iField('iAir', 'Name auf dem iPhone', IN.airName) : ''}`;
+    case 'schrift': return `<h1 class="ih">Schrift</h1>${iChips('font', ['Inter (Standard)', 'Eigene Schrift'], IN.font)}
+      ${IN.font === 1 ? `${iSec('Dateien (TTF oder OTF)')}<div class="icol">${IN.fontFiles.length ? IN.fontFiles.map(f => iRow('', ie(f.split('/').pop()), '<span class="v">wird übertragen</span>')).join('') : '<div class="imuted">Noch keine Datei gewählt</div>'}</div><div class="irow">${iBtn('pickFont', 'Dateien wählen')}${IN.fontFiles.length ? iBtn('clrFont', 'Leeren') : ''}</div>` : ''}`;
+    case 'sidebar': return `<h1 class="ih">Sidebar-Taste</h1><div class="icol">${iInfo('Taste', sbText())}</div>
+      <div class="irow">${S.launcherDa ? busyBtn('sbLearn', 'Taste anlernen', 'Warte auf Taste …', true) : ''}${iBtn('sbStd', 'Standard')}</div>
+      ${iNote(S.launcherDa ? IN.sbLearn : 'Anlernen geht, sobald der Launcher installiert ist. Bis dahin öffnen Menü- und Einstellungstaste die Sidebar.', IN.sbOk ? 'ok' : '')}`;
+    case 'dienste': {
+      const da = IN.services.filter(s => s.inst);
+      return `<h1 class="ih">Streamingdienste</h1>${da.length ? `<div class="ithead"><span>Am Fernseher installiert</span><span>Nutze ich</span><span>Neu bei</span></div>
+      <div class="icol">${IN.services.map((s, i) => s.inst ? `<div class="crow isv" data-a="svc:${i}" tabindex="0"><span class="l">${ie(s.n)}${s.direct ? '<small>öffnet Titel direkt</small>' : ''}</span><span class="rv${s.use ? ' on' : ''}" data-a="svc:${i}" style="min-width:56px">${s.use ? 'An' : 'Aus'}</span><span class="rv${s.neu ? ' on' : ''}" data-a="neu:${i}" style="min-width:56px">${s.neu ? 'An' : 'Aus'}</span></div>` : '').join('')}</div>`
+        : '<div class="imuted">Am Fernseher ist keiner der bekannten Streamingdienste installiert.</div>'}
+      <div class="icol">${iSw('fav', 'Favoritenleiste aus Jellyfin-App und Diensten zusammenstellen', IN.fav)}</div>`;
+    }
+    case 'konten': return `<h1 class="ih">Jellyfin und Seerr</h1>${iSec('Jellyfin')}
+      ${iField('iJf', 'Server-Adresse', IN.jfUrl, 'https://…', 'text', busyBtn('jfTest', 'Server prüfen', 'Prüfe …'))}
+      ${iChips('jfLogin', ['Quick Connect', 'Benutzer und Passwort'], IN.jfLogin)}
+      ${IN.jfLogin === 0 ? `<div class="irow">${iBtn('qc', IN.jfCode ? 'Neuen Code holen' : 'Code anzeigen', true)}</div>
+      ${IN.jfCode ? `<div class="icode"><span>${ie(IN.jfCode)}</span><em>In Jellyfin unter Profil › Quick Connect eingeben</em></div>` : ''}`
+        : `<div class="igrid2">${iField('iJn', 'Benutzer', IN.jfName)}${iField('iJp', 'Passwort', IN.jfPw, '', 'password', busyBtn('jfGo', 'Anmelden', 'Melde an …', true))}</div>`}
+      ${iNote(IN.jfMsg, IN.jfKind)}
+      ${iSec('Seerr')}${iField('iSeerr', 'Adresse', IN.seerrUrl, 'https://…')}
+      ${iChips('seerrMode', ['Mit Jellyfin-Konto', 'Mit Seerr-Konto (E-Mail)'], IN.seerrMode)}
+      <div class="igrid2">${iField('iSu', 'Benutzer', IN.seerrUser)}${iField('iSp', 'Passwort', IN.seerrPw, '', 'password', busyBtn('seerrGo', 'Anmelden', 'Melde an …'))}</div>${iNote(IN.seerrMsg, IN.seerrKind)}`;
+    case 'homeassistant': {
+      const nm = (id, leer) => id ? id : leer;
+      return `<h1 class="ih">Home Assistant</h1><div class="icol">${iSw('ha', 'Home Assistant in der Sidebar', IN.ha)}</div>
+      ${IN.ha ? `${iField('iHa', 'Adresse', IN.haUrl, 'http://…:8123', 'text', busyBtn('haScan', 'Im Netzwerk suchen', 'Suche …') + busyBtn('haLogin', 'Im Browser anmelden', 'Warte auf Anmeldung …', true))}
+      ${IN.haFound.length > 1 ? iChips('haPick', IN.haFound, IN.haFound.indexOf(IN.haUrl)) : ''}
+      ${iField('iHaTok', 'Oder langlebiger Token', IN.haTok, '', 'password', busyBtn('haTokGo', 'Token prüfen', 'Prüfe …'))}${iNote(IN.haMsg, IN.haKind)}
+      ${IN.haOk ? `${iSec('Fernseher und Klingel')}<div class="icol">${S.haTv.length ? iStep('haTv', 'Fernseher', S.haTv[IN.haTv]) : iInfo('Fernseher', 'keiner gefunden')}${iSw('haBell', 'Hinweis am Fernseher, wenn es klingelt', IN.haBell)}${IN.haBell ? iStep('haBellEnt', 'Klingel', nm(S.haBell[IN.haBellEnt], 'Keine')) + iStep('haDoor', 'Türöffner', nm(S.haDoor[IN.haDoor], 'Keiner')) : ''}</div>` : ''}` : ''}`;
+    }
+    case 'update': {
+      const u = IN.upd;
+      if (!u) return `<h1 class="ih">Launcher aktualisieren</h1><div class="imuted">Lese den Stand am Fernseher …</div>`;
+      return `<h1 class="ih">Launcher aktualisieren</h1><div class="icol">${iInfo('Installiert', u.inst)}${iInfo('Neu', D.apk ? 'V' + D.apk.version : 'keine APK gefunden')}</div>
+      ${iNote(u.fehler, 'err')}${iNote(u.warn, 'warn')}
+      ${u.feat.length ? iSec('Jetzt einrichten') + `<div class="icol">${u.feat.map((f, i) => iRow('feat:' + i, `${ie(f.name)}<small>${f.neu ? 'neu ab V' + ie(f.ab) : 'schon eingerichtet'}</small>`, iVal(IN.updFeat[i], 'An', 'Aus'))).join('')}</div>` : ''}
+      ${iNote(u.info)}`;
+    }
+    case 'wiederherstellen': {
+      const L = S.sicherungen, b = L[IN.backup];
+      const lDa = S.launcherDa || S.altLauncherDa;
+      return `<h1 class="ih">Wiederherstellen</h1>${iSec('Sicherung')}
+      ${L.length ? `<div class="icol">${L.map((x, i) => iRow('bk:' + i, `${ie(x.titel)}<small>${ie(x.info)}</small>`, iVal(IN.backup === i, 'Gewählt', 'Wählen', 84))).join('')}</div>` : `<div class="imuted">Keine Sicherung gefunden in ${ie(D.sicherDir)}</div>`}
+      ${b && b.diff ? `<div class="imuted">${ie(b.diff)}</div>` : ''}
+      ${iSec('Zurückholen')}<div class="icol">${L.length ? iSw('rApps', 'Entfernte und deaktivierte Apps zurückholen', IN.rApps) + iSw('rSet', 'Einstellungen zurücksetzen (Animationen)', IN.rSet) : ''}${lDa ? iSw('rHome', 'Startbildschirm zurück auf Android TV', IN.rHome) + iSw('rDel', 'Eigenen Launcher deinstallieren', IN.rDel) : ''}${b && b.apks ? iSw('rApk', 'Fehlende Play-Store-Apps aus APKs neu installieren', IN.rApk) : ''}</div>`;
+    }
+    case 'ausfuehren': return `<h1 class="ih">${IN.done ? 'Fertig' : IN.running ? 'Wird ausgeführt' : 'Zusammenfassung'}</h1>
+      ${!IN.running && !IN.done ? `<div class="ilist">${plan().map(x => `<div>${ie(x)}</div>`).join('')}</div><div class="irow">${iBtn('run', 'Jetzt ausführen', true)}${iBtn('folder', 'Sicherungsordner öffnen')}</div>` : ''}
+      ${IN.log.length ? `<div class="ilog">${IN.log.map(l => `<div class="${l.k}"><span class="pd"></span><span class="lt">${ie(l.t)}${l.d ? `<small>${ie(l.d)}</small>` : ''}</span></div>`).join('')}</div>` : ''}
+      ${IN.done ? `<div class="irow">${iBtn('folder', 'Sicherungsordner öffnen')}${iBtn('menu', 'Zum Hauptmenü', true)}</div><div class="imuted">Protokoll: installer-protokoll.txt</div>` : ''}`;
+  }
+  return '';
+}
+function sbText() {
+  if (S.sbKey == null) return 'unverändert';
+  if (S.sbKey <= 0) return 'Menü- oder Einstellungstaste (Standard)';
+  return `${S.sbName} (Code ${S.sbKey})`;
+}
+function haText() {
+  if (!IN.ha) return 'Home Assistant aus';
+  if (!S.haUrl) return 'Home Assistant später am Fernseher anmelden';
+  return 'Home Assistant angemeldet' + (IN.haBell && S.haBell[IN.haBellEnt] ? ', mit Türklingel' : '');
+}
+function plan() {
+  const f = IN.flow, out = [];
+  const apk = D.apk ? 'Jellydroid V' + D.apk.version : '';
+  if (IN.mode === 'update') out.push('Kurze Sicherung erstellen');
+  else if (f.includes('sicherung')) out.push('Sicherung erstellen' + (IN.backupApk ? ', mit APKs' : ''));
+  if (f.includes('bloatware')) { const n = auswahl().length; out.push(`${n} Apps ${IN.uninst ? 'entfernen' : 'deaktivieren'}` + (IN.anim ? ', Animationen verkürzen' : '')); }
+  if (f.includes('launcher') && IN.launcher && D.apk) out.push(apk + ' installieren' + (IN.homeKey ? ', Home-Taste umlegen' : ''));
+  if (IN.mode === 'update') {
+    out.push(`Launcher ${S.instVer ? 'von V' + S.instVer + ' ' : ''}auf V${D.apk ? D.apk.version : '?'} aktualisieren, Einstellungen bleiben`);
+    const rest = S.updWahl.filter(k => !SEITEN.includes(D.funktionen.find(x => x.key === k)?.seite)).map(k => D.funktionen.find(x => x.key === k)?.name).filter(Boolean);
+    if (rest.length) out.push('Einrichten: ' + rest.join(', '));
+  }
+  if (f.includes('airplay')) out.push(IN.airplay ? `AirPlay an als „${IN.airName || 'Jellydroid'}“` : 'AirPlay aus');
+  if (f.includes('schrift')) out.push(IN.font ? `Eigene Schrift übertragen (${IN.fontFiles.length} Dateien)` : 'Schrift Inter');
+  if (f.includes('sidebar') && S.sbKey != null) out.push('Sidebar-Taste: ' + (S.sbKey <= 0 ? 'Standard' : S.sbName));
+  if (f.includes('launcher')) out.push(IN.avatar ? 'Neues Profilbild' : 'Profilbild bleibt');
+  if (f.includes('dienste')) out.push(`${gewaehlteDienste().length} Streamingdienste übernehmen`);
+  if (f.includes('konten')) {
+    out.push(S.jfToken ? `Jellyfin als ${S.jfUserName}` : IN.jfUrl ? 'Jellyfin-Adresse ohne Anmeldung' : 'Jellyfin später im Launcher anmelden');
+    out.push(S.seerrCookie ? `Seerr als ${S.seerrName}` : IN.seerrUrl ? 'Seerr-Adresse ohne Anmeldung' : 'Ohne Seerr');
+  }
+  if (f.includes('homeassistant')) out.push(haText());
+  if (['voll', 'update'].includes(IN.mode)) out.push('Uhrzeit und Privates DNS automatisch');
+  if (f.includes('wiederherstellen')) {
+    const b = S.sicherungen[IN.backup];
+    if (b) out.push(`Sicherung vom ${b.titel}`);
+    if (b && IN.rApps) out.push('Apps zurückholen');
+    if (b && IN.rApk) out.push('Fehlende Apps aus APKs installieren');
+    if (b && IN.rSet) out.push('Einstellungen zurücksetzen');
+    if (IN.rHome || IN.rDel) out.push('Startbildschirm zurück auf Android TV');
+    if (IN.rDel) out.push('Launcher deinstallieren');
+  }
+  return out.length ? out : ['Nichts zu tun'];
+}
+function canNext(n) {
+  if (n === 'vorbereitung') return IN.prep.every(Boolean);
+  if (n === 'verbindung') return S.verbunden && !IN.busy;
+  if (n === 'bloatware') return auswahl().length === 0 || IN.risk;
+  if (n === 'schrift') return IN.font === 0 || IN.fontFiles.length > 0;
+  if (n === 'update') return !!IN.upd && !IN.upd.fehler;
+  if (n === 'wiederherstellen') return S.sicherungen.length > 0 || IN.rHome || IN.rDel;
+  return !IN.busy;
+}
+
+/* ---------- Darstellung ---------- */
+function render() {
+  const pg = IN.pos < 0 ? 'menue' : IN.flow[IN.pos];
+  const nav = IN.pos < 0 ? '' : IN.flow.map((n, i) => i < IN.pos && !IN.running && !IN.done
+    ? `<div class="istep done" data-a="jump:${i}" tabindex="0"><span class="pd"></span>${STEPS[n]}</div>`
+    : `<div class="istep ${i < IN.pos || (IN.done && i === IN.pos) ? 'done' : i === IN.pos ? 'cur' : ''}"><span class="pd"></span>${STEPS[n]}</div>`).join('');
+  const last = IN.pos === IN.flow.length - 1;
+  const fa = document.activeElement, fid = fa && fa.id, fsel = fa && fa.dataset && fa.dataset.a, caret = fa && fa.selectionStart;
+  const sc = document.getElementById('imain')?.scrollTop || 0;
+  document.getElementById('app').innerHTML = `<div class="iwin${IN.light ? ' light' : ''}" id="iwin">
+    <div class="ibody"><aside class="iside"><div class="ilogo">Jellydroid</div>${nav}</aside>
+      <main class="imain" id="imain">${page(pg)}</main></div>
+    <footer class="ifoot">${IN.pos >= 0 && !IN.running ? iBtn('menu', 'Hauptmenü') : '<span></span>'}<div class="irow" style="margin:0">
+      ${IN.pos > 0 && !IN.done && !IN.running ? iBtn('back', `<span class="pic l">${ic('back', 14)}</span>Zurück`) : ''}
+      ${IN.pos >= 0 && !last ? iBtn('next', `Weiter<span class="pic r">${ic('chevR', 14)}</span>`, true, canNext(pg) ? '' : ' off') : ''}</div></footer>
+  </div>`;
+  document.body.classList.toggle('light', IN.light);
+  document.querySelectorAll('#app input').forEach(inp => inp.addEventListener('input', () => onInput(inp.id, inp.value)));
+  document.getElementById('imain').scrollTop = sc;
+  // Fokus nach dem Neuzeichnen zurück (Tastaturbedienung)
+  let el = fid ? document.getElementById(fid) : fsel ? document.querySelector(`#app [data-a="${CSS.escape(fsel)}"]`) : null;
+  if (el) { el.focus({ preventScroll: true }); if (fid && caret != null) try { el.setSelectionRange(caret, caret); } catch { } }
+}
+let renderPending = false;
+const rerender = () => { if (renderPending) return; renderPending = true; requestAnimationFrame(() => { renderPending = false; render(); }); };
+function onInput(id, v) {
+  const map = { iIp: 'ip', iPairHost: 'pairHost', iPairCode: 'pairCode', iJn: 'jfName', iJp: 'jfPw', iAir: 'airName', iJf: 'jfUrl', iSeerr: 'seerrUrl', iSu: 'seerrUser', iSp: 'seerrPw', iHa: 'haUrl', iHaTok: 'haTok' };
+  if (map[id]) IN[map[id]] = v;
+}
+function go(pos) {
+  const vorher = IN.flow[IN.pos];
+  if (vorher && pos !== IN.pos) leave(vorher);
+  IN.pos = pos; const n = IN.flow[IN.pos]; if (n) prepare(n);
+  render(); const m = document.getElementById('imain'); if (m) m.scrollTop = 0;
+  if (n) enter(n);
+}
+
+/* ---------- Seiten betreten und verlassen ---------- */
+// Sofort beim Betreten (vor dem Zeichnen)
+function prepare(n) {
+  if (n === 'bloatware' && !IN.apps) {
+    IN.apps = {};
+    for (const a of D.katalog) if (a.empfohlen === 'ja' && a.gruppe !== 'geschuetzt' && S.pakete.includes(a.paket)) IN.apps[a.paket] = true;
+    IN.anim = IN.mode === 'voll';
+  }
+  if (n === 'dienste' && !IN.services) {
+    const gm = M().dienste || [], gr = M().reihen || [];
+    IN.services = D.dienste.map(d => {
+      const inst = !!dienstPaket(d), use = inst && (gm.length ? gm.includes(d.key) : true);
+      return { key: d.key, n: d.name, inst, use, neu: use && (gr.length ? gr.includes(d.key) : d.key === 'netflix'), direct: d.direkt === 'ja' };
+    });
+  }
+}
+// Danach: Daten vom Fernseher oder aus dem Sicherungsordner nachladen
+async function enter(n) {
+  try {
+    if (n === 'update') await fillUpdate();
+    if (n === 'wiederherstellen') await fillSicherungen();
+  } catch (e) { toast('Fehler: ' + e.message); }
+}
+function leave(n) {
+  const m = M();
+  if (n === 'verbindung' && S.verbunden) m.ip = IN.ip;
+  if (n === 'launcher') { m.theme = ['DARK', 'LIGHT', 'AUTO'][IN.theme]; m.ort = IN.place; m.jellyfinApp = D.jfApps[IN.jfApp]?.paket || 'com.edde746.plezy'; }
+  if (n === 'airplay') { m.airplay = IN.airplay; m.airplayName = (IN.airName || '').trim() || 'Jellydroid'; IN.airName = m.airplayName; }
+  if (n === 'schrift') { m.schrift = IN.font ? 'eigene' : 'standard'; m.schriftDateien = IN.fontFiles.slice(); }
+  if (n === 'dienste') { m.dienste = gewaehlteDienste().map(s => s.key); m.reihen = (IN.services || []).filter(s => s.use && s.neu).map(s => s.key); }
+  if (n === 'konten') { IN.jfUrl = normUrl(IN.jfUrl); IN.seerrUrl = normUrl(IN.seerrUrl); m.seerrUser = IN.seerrUser; m.seerrArt = IN.seerrMode ? 'lokal' : 'jellyfin'; IN.qcRun = false; IN.jfCode = ''; }
+  if (n === 'homeassistant') { m.ha = IN.ha; m.haPopup = IN.haBell; if (S.haTv.length) m.haTv = S.haTv[IN.haTv] || ''; m.haBell = S.haBell[IN.haBellEnt] || ''; m.haDoor = S.haDoor[IN.haDoor] || ''; }
+  saveMerk();
+}
+function dienstPaket(d) { for (const pk of d.pakete.split(',')) if (S.pakete.includes(pk.trim())) return pk.trim(); return null; }
+
+/* ---------- Bedienung ---------- */
+async function act(a) {
+  const [k, v] = a.split(':'), n = v != null ? +v : null;
+  switch (k) {
+    case 'mode': {
+      const m = MODES.find(x => x[0] === v);
+      Object.assign(IN, { mode: v, flow: m[3].slice(), done: false, running: false, log: [], apps: null, services: null, upd: null, risk: false });
+      S.updWahl = []; S.sbKey = null;
+      return go(0);
+    }
+    case 'menu': if (IN.flow[IN.pos]) leave(IN.flow[IN.pos]); IN.pos = -1; IN.done = false; IN.running = false; IN.log = []; break;
+    case 'back': return go(Math.max(0, IN.pos - 1));
+    case 'next': {
+      const pg = IN.flow[IN.pos];
+      if (!canNext(pg)) return;
+      if (pg === 'update') updateWeiter();
+      return go(IN.pos + 1);
+    }
+    case 'jump': if (n < IN.pos && !IN.running && !IN.done) return go(n); return;
+    case 'prep': IN.prep[n] = !IN.prep[n]; break;
+    case 'scan': return job(k, doScan);
+    case 'pick': IN.ip = IN.found[n]; break;
+    case 'pair': IN.pair = !IN.pair; if (IN.pair && !IN.pairHost) job('pairfind', findPairing); break;
+    case 'pairgo': return job(k, doPair);
+    case 'connect': return job(k, doConnect);
+    case 'bapk': IN.backupApk = !IN.backupApk; break;
+    case 'appsRec': IN.apps = {}; D.katalog.forEach(x => { if (x.empfohlen === 'ja' && x.gruppe !== 'geschuetzt') IN.apps[x.paket] = true; }); break;
+    case 'appsNone': IN.apps = {}; break;
+    case 'app': IN.apps[v] = !IN.apps[v]; break;
+    case 'uninst': IN.uninst = n === 0; break;
+    case 'anim': IN.anim = !IN.anim; break;
+    case 'risk': IN.risk = !IN.risk; break;
+    case 'expert': IN.expert = !IN.expert; break;
+    case 'launcher': if (D.apk) IN.launcher = !IN.launcher; break;
+    case 'home': IN.homeKey = !IN.homeKey; break;
+    case 'pickAv': return pickFiles('image/jpeg,image/png,image/webp', false, async files => {
+      const f = files[0]; const ext = (f.name.split('.').pop() || 'jpg').toLowerCase();
+      const r = await upload(f, 'profilbild.' + ext); IN.avatar = r; IN.avatarName = f.name;
+    });
+    case 'clrAv': IN.avatar = ''; IN.avatarName = ''; break;
+    case 'theme': IN.theme = n; break;
+    case 'place': IN.place = (IN.place + (n || 1) + ORTE.length) % ORTE.length; break;
+    case 'jfapp': IN.jfApp = n; break;
+    case 'plezy': await sh('am start -a android.intent.action.VIEW -d market://details?id=com.edde746.plezy'); toast('Der Play Store zeigt jetzt Plezy am Fernseher.'); return;
+    case 'airplay': IN.airplay = !IN.airplay; break;
+    case 'font': IN.font = n; break;
+    case 'pickFont': return pickFiles('.ttf,.otf', true, async files => {
+      const out = [];
+      for (const f of files) out.push(await upload(f, 'schrift/' + f.name.replace(/[^A-Za-z0-9._-]/g, '_')));
+      IN.fontFiles = out;
+    });
+    case 'clrFont': IN.fontFiles = []; break;
+    case 'sbLearn': return job(k, doSbLearn);
+    case 'sbStd': S.sbKey = -1; S.sbName = ''; IN.sbLearn = ''; IN.sbOk = false; break;
+    case 'svc': { const s = IN.services[n]; s.use = !s.use; if (!s.use) s.neu = false; break; }
+    case 'neu': { const s = IN.services[n]; s.neu = !s.neu; if (s.neu) s.use = true; break; }
+    case 'fav': IN.fav = !IN.fav; break;
+    case 'jfTest': return job(k, doJfTest);
+    case 'jfLogin': IN.jfLogin = n; IN.qcRun = false; IN.jfCode = ''; break;
+    case 'qc': if (IN.qcRun) { IN.qcNew = true; return; } doQuickConnect(); return;
+    case 'jfGo': return job(k, doJfLogin);
+    case 'seerrMode': IN.seerrMode = n; break;
+    case 'seerrGo': return job(k, doSeerr);
+    case 'ha': IN.ha = !IN.ha; break;
+    case 'haScan': return job(k, doHaScan);
+    case 'haPick': IN.haUrl = IN.haFound[n]; break;
+    case 'haLogin': return job(k, doHaLogin);
+    case 'haTokGo': return job(k, doHaToken);
+    case 'haTv': IN.haTv = (IN.haTv + (n || 1) + S.haTv.length) % Math.max(1, S.haTv.length); break;
+    case 'haBell': IN.haBell = !IN.haBell; break;
+    case 'haBellEnt': IN.haBellEnt = (IN.haBellEnt + (n || 1) + S.haBell.length) % S.haBell.length; break;
+    case 'haDoor': IN.haDoor = (IN.haDoor + (n || 1) + S.haDoor.length) % S.haDoor.length; break;
+    case 'feat': IN.updFeat[n] = !IN.updFeat[n]; break;
+    case 'bk': IN.backup = n; await diffSicherung(); break;
+    case 'rApps': case 'rSet': case 'rHome': case 'rApk': IN[k] = !IN[k]; break;
+    case 'rDel': IN.rDel = !IN.rDel; if (IN.rDel) IN.rHome = true; break;
+    case 'folder': api('oeffnen', { pfad: '@sicher' }).catch(e => toast(e.message)); return;
+    case 'run': return runAll();
+    default: return;
+  }
+  render();
+}
+// Kurze Aufgabe mit Knopf-Zustand „läuft“; Fehler landen im Hinweis der Seite
+async function job(key, fn) {
+  if (IN.busy) return;
+  IN.busy = key; render();
+  try { await fn(); } catch (e) { toast('Fehler: ' + e.message); } finally { IN.busy = ''; render(); }
+}
+function toast(t) {
+  const w = document.getElementById('iwin'); if (!w) return;
+  const d = document.createElement('div'); d.className = 'itoast'; d.textContent = t; w.appendChild(d); setTimeout(() => d.remove(), 3500);
+}
+function pickFiles(accept, multi, cb) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = accept; inp.multiple = multi;
+  inp.onchange = async () => { if (!inp.files.length) return; try { await cb([...inp.files]); } catch (e) { toast('Fehler: ' + e.message); } render(); };
+  inp.click();
+}
+async function upload(file, name) {
+  const r = await fetch('/api/upload?name=' + encodeURIComponent(name), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Jd-Token': TOKEN }, body: file });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.fehler || 'Upload fehlgeschlagen');
+  return j.pfad;
+}
+
+/* ---------- Verbinden ---------- */
+async function adbBereit() {
+  const r = await api('adb-bereit');
+  if (!r.ok) throw new Error(r.msg || 'adb fehlt');
+}
+async function mdns(art = 'connect') {
+  const out = await adb('mdns', 'services'), re = new RegExp(`_adb-tls-${art}\\._tcp\\.?\\s+(\\d{1,3}(?:\\.\\d{1,3}){3}:\\d+)`, 'g');
+  const t = new Set(); let m; while ((m = re.exec(out))) t.add(m[1]); return [...t];
+}
+function splitIp(s) {
+  s = (s || '').trim(); const m = s.match(/^(\d{1,3}(?:\.\d{1,3}){3})(?::(\d+))?$/);
+  return m ? { ip: m[1], port: m[2] || '5555' } : null;
+}
+async function doScan() {
+  IN.conn = 'idle'; IN.connMsg = 'Suche Geräte mit offenem ADB-Port …'; render();
+  const port = splitIp(IN.ip)?.port || '5555';
+  const r = await api('scan', { port: +port });
+  let hits = (r.ips || []).map(ip => ip + ':' + port);
+  try { await adbBereit(); hits = [...new Set(hits.concat(await mdns()))]; } catch { }
+  IN.found = hits;
+  if (hits.length) { IN.ip = hits[0]; IN.connMsg = hits.length === 1 ? `Gefunden: ${hits[0]}. Jetzt Verbinden.` : 'Mehrere Geräte gefunden. Fernseher auswählen, dann Verbinden.'; }
+  else { IN.conn = 'err'; IN.connMsg = 'Nichts gefunden. Ist das Debugging am Fernseher an? Sonst IP-Adresse und Port von Hand eingeben.'; }
+}
+async function findPairing() {
+  try { await adbBereit(); const o = await mdns('pairing'); if (o.length && !IN.pairHost) { IN.pairHost = o[0]; IN.connMsg = 'Kopplungsfenster gefunden: ' + o[0]; } } catch { }
+}
+async function doPair() {
+  let ziel = IN.pairHost.trim(); const code = IN.pairCode.replace(/\s/g, '');
+  const ipNur = splitIp(IN.ip)?.ip;
+  if (/^\d+$/.test(ziel) && ipNur) ziel = ipNur + ':' + ziel;
+  if (!/^\d{6}$/.test(code)) { IN.conn = 'err'; IN.connMsg = 'Der Kopplungscode hat 6 Ziffern.'; return; }
+  await adbBereit();
+  // Das offene Kopplungsfenster meldet sich im Netz. Passt die eingetippte Adresse nicht, die gefundene nehmen.
+  const offen = await mdns('pairing');
+  if (offen.length && !offen.includes(ziel)) {
+    const pIp = ziel.split(':')[0];
+    ziel = offen.find(x => x.startsWith(pIp + ':')) || offen[0]; IN.pairHost = ziel;
+  }
+  const m = ziel.match(/^(\d{1,3}(?:\.\d{1,3}){3}):\d{2,5}$/);
+  if (!m) { IN.conn = 'err'; IN.connMsg = 'Bitte IP-Adresse und Port so eingeben, wie sie im Kopplungsfenster stehen.'; return; }
+  const pairIp = m[1];
+  IN.conn = 'idle'; IN.connMsg = `Kopple mit ${ziel} …`; render();
+  const r = await adb('pair', ziel, code);
+  if (!/Successfully paired/.test(r)) {
+    IN.conn = 'err';
+    IN.connMsg = /password|Wrong/.test(r) ? 'Der Code ist falsch oder abgelaufen. Im Kopplungsfenster steht jetzt evtl. ein neuer.'
+      : /protocol fault|connect|refused|timed out|Unable/.test(r) ? `Unter ${ziel} antwortet kein Kopplungsfenster. Bitte IP-Adresse und Port am Gerät prüfen und das Fenster offen lassen.`
+        : 'Kopplung fehlgeschlagen: ' + r;
+    return;
+  }
+  IN.connMsg = 'Gekoppelt. Suche den Verbindungs-Port …'; render();
+  let port = null;
+  for (let i = 0; i < 6 && !port; i++) {
+    const t = (await mdns()).find(x => x.startsWith(pairIp + ':'));
+    if (t) port = t.split(':')[1]; else await sleep(1000);
+  }
+  if (port) { IN.ip = pairIp + ':' + port; IN.pair = false; await doConnect(); }
+  else { IN.ip = pairIp + ':'; IN.connMsg = 'Gekoppelt. Bitte den Port aus „IP-Adresse und Port“ im Bildschirm Kabelloses Debugging hinter die IP schreiben (nicht den Kopplungs-Port), dann Verbinden.'; }
+}
+async function doConnect() {
+  const a = splitIp(IN.ip);
+  if (!a) { IN.conn = 'err'; IN.connMsg = 'Bitte IP-Adresse und Port eingeben, z. B. 192.168.1.50:5555, oder suchen lassen.'; return; }
+  IN.conn = 'busy'; IN.connMsg = 'Lade adb, falls nötig …'; render();
+  await adbBereit();
+  // Bei Kabellosem Debugging wechselt der Port nach jedem Neustart: aktuellen Port aus dem Netz nehmen
+  const neu = (await mdns()).find(x => x.startsWith(a.ip + ':'));
+  if (neu) a.port = neu.split(':')[1];
+  S.geraet = a.ip + ':' + a.port; S.verbunden = false; IN.ip = S.geraet;
+  IN.connMsg = `Verbinde mit ${S.geraet} …`; render();
+  await adb('connect', S.geraet);
+  const ende = Date.now() + 90000;
+  while (Date.now() < ende) {
+    const z = (await adb('devices')).split('\n').find(x => x.startsWith(S.geraet)) || '';
+    if (/\sdevice$/.test(z.trim()) || /\tdevice/.test(z)) { S.verbunden = true; break; }
+    if (/unauthorized/.test(z)) { IN.connMsg = 'Bitte am Fernseher „Immer von diesem Computer zulassen“ anhaken und OK drücken …'; render(); }
+    else if (!z || /offline/.test(z)) await adb('connect', S.geraet);
+    await sleep(1500);
+  }
+  if (!S.verbunden) { IN.conn = 'err'; IN.connMsg = 'Keine Verbindung. Prüfe IP-Adresse, Debugging und ob du am Fernseher OK gedrückt hast, dann erneut Verbinden.'; return; }
+  S.hersteller = (await sh('getprop ro.product.manufacturer')).trim();
+  S.modell = (await sh('getprop ro.product.model')).trim();
+  S.android = (await sh('getprop ro.build.version.release')).trim();
+  await ladePakete();
+  IN.conn = 'ok'; IN.connMsg = 'Verbunden.';
+  M().ip = S.geraet; saveMerk();
+}
+async function ladePakete() {
+  S.pakete = await liste('--user 0'); S.deaktiviert = await liste('-d');
+  S.launcherDa = S.pakete.includes(LAUNCHER_PKG); S.altLauncherDa = S.pakete.includes(ALT_PKG);
+  S.instVer = S.launcherDa ? await instVer() : null;
+}
+async function instVer() { const m = (await sh('dumpsys package ' + LAUNCHER_PKG)).match(/versionName=(\d+(\.\d+){1,3})/); return m ? m[1] : null; }
+
+/* ---------- Sidebar-Taste anlernen ---------- */
+// Der Launcher protokolliert jede Taste („Taste code=<n> (KEYCODE_…) action=1“, Tag JellydroidHome).
+async function doSbLearn() {
+  await sh('logcat -c');
+  IN.sbOk = false; IN.sbLearn = 'Jetzt die gewünschte Taste auf der Fernbedienung drücken …'; render();
+  const ende = Date.now() + 20000;
+  while (Date.now() < ende) {
+    await sleep(700);
+    const log = await sh('logcat -d -s JellydroidHome:I');
+    for (const m of log.matchAll(/Taste code=(\d+) \((\w+)\) action=1/g)) {
+      const c = +m[1];
+      if (!NAV_KEYS.includes(c)) { S.sbKey = c; S.sbName = m[2].replace(/^KEYCODE_/, ''); IN.sbOk = true; IN.sbLearn = 'Angelernt. Wird beim Ausführen übertragen.'; return; }
+    }
+  }
+  IN.sbLearn = 'Keine Taste erkannt. Läuft die Bedienungshilfe des Launchers? Pfeiltasten, OK, Zurück und Home gehen nicht.';
+}
+
+/* ---------- Jellyfin und Seerr ---------- */
+function jfHeader() {
+  if (!S.jfDevice) S.jfDevice = 'jellydroid-' + crypto.getRandomValues(new Uint8Array(8)).reduce((s, b) => s + b.toString(16).padStart(2, '0'), '');
+  const h = `MediaBrowser Client="Jellydroid", Device="${S.modell || 'Fernseher'}", DeviceId="${S.jfDevice}", Version="0.2"` + (S.jfToken ? `, Token="${S.jfToken}"` : '');
+  return { Authorization: h, 'X-Emby-Authorization': h, Accept: 'application/json' };
+}
+async function doJfTest() {
+  const u = IN.jfUrl = normUrl(IN.jfUrl);
+  if (!u) { IN.jfKind = 'err'; IN.jfMsg = 'Bitte Server-Adresse eingeben.'; return; }
+  const r = await http(u + '/System/Info/Public', { timeout: 10 }).catch(e => ({ status: 0, fehler: e.message }));
+  const i = r.status === 200 && r.json();
+  if (!i) { IN.jfKind = 'err'; IN.jfMsg = 'Nicht erreichbar: ' + (r.fehler || 'HTTP ' + r.status); return; }
+  S.jfServerId = i.Id;
+  const q = await http(u + '/QuickConnect/Enabled', { timeout: 10 }).catch(() => null);
+  const qc = q && q.status === 200 && q.body.trim() === 'true';
+  IN.jfKind = ''; IN.jfMsg = `Gefunden: ${i.ServerName} (Jellyfin ${i.Version}). Quick Connect: ${qc ? 'an' : 'aus, bitte im Jellyfin-Dashboard einschalten'}`;
+}
+async function jfAngemeldet(auth) {
+  S.jfToken = auth.AccessToken; S.jfUser = auth.User.Id; S.jfUserName = auth.User.Name;
+  IN.jfCode = ''; IN.jfKind = 'ok'; IN.jfMsg = 'Angemeldet als ' + S.jfUserName;
+}
+async function doQuickConnect() {
+  const u = IN.jfUrl = normUrl(IN.jfUrl);
+  if (!u) { IN.jfKind = 'err'; IN.jfMsg = 'Bitte zuerst die Server-Adresse eingeben.'; render(); return; }
+  IN.qcRun = true; S.jfToken = ''; S.jfUser = ''; IN.jfMsg = ''; render();
+  const aktiv = () => IN.qcRun && IN.flow[IN.pos] === 'konten' && IN.jfLogin === 0;
+  try {
+    const info = await http(u + '/System/Info/Public', { timeout: 10 }).catch(() => null);
+    if (info && info.json()) S.jfServerId = info.json().Id;
+    // Jellyfin verwirft einen Code nach 10 Minuten: nach 9 Minuten kommt ein neuer. Schluss nach einer Stunde.
+    const schluss = Date.now() + 3600000;
+    while (Date.now() < schluss && aktiv()) {
+      IN.qcNew = false;
+      const st = await http(u + '/QuickConnect/Initiate', { method: 'POST', headers: jfHeader(), body: '', timeout: 10 });
+      if (st.status === 401 || st.status === 403) { IN.jfCode = ''; IN.jfKind = 'err'; IN.jfMsg = 'Quick Connect ist auf dem Server ausgeschaltet.'; return; }
+      const start = st.json(); if (!start || !start.Code) throw new Error('HTTP ' + st.status);
+      IN.jfCode = start.Code.replace(/^(\d{3})(\d{3})$/, '$1 $2'); IN.jfKind = ''; IN.jfMsg = ''; render();
+      const erneuern = Date.now() + 9 * 60000;
+      while (Date.now() < erneuern && !IN.qcNew && aktiv()) {
+        await sleep(3000);
+        if (IN.qcNew || !aktiv()) break;
+        const c = await http(u + '/QuickConnect/Connect?secret=' + encodeURIComponent(start.Secret), { headers: jfHeader(), timeout: 10 });
+        if (c.status === 404) break;
+        const j = c.json();
+        if (j && j.Authenticated) {
+          const a = await http(u + '/Users/AuthenticateWithQuickConnect', { method: 'POST', headers: { ...jfHeader(), 'Content-Type': 'application/json' }, body: JSON.stringify({ Secret: start.Secret }), timeout: 10 });
+          await jfAngemeldet(a.json()); return;
+        }
+      }
+    }
+    if (IN.qcRun && IN.jfLogin === 0 && IN.flow[IN.pos] === 'konten') { IN.jfCode = ''; IN.jfKind = 'err'; IN.jfMsg = 'Keine Bestätigung. Bitte erneut anmelden.'; }
+  } catch (e) { IN.jfCode = ''; IN.jfKind = 'err'; IN.jfMsg = 'Fehler: ' + e.message; }
+  finally { IN.qcRun = false; IN.qcNew = false; rerender(); }
+}
+async function doJfLogin() {
+  const u = IN.jfUrl = normUrl(IN.jfUrl);
+  if (!u || !IN.jfName) { IN.jfKind = 'err'; IN.jfMsg = 'Bitte Server-Adresse, Benutzer und Passwort eingeben.'; return; }
+  S.jfToken = '';
+  const info = await http(u + '/System/Info/Public', { timeout: 10 }).catch(() => null);
+  if (info && info.json()) S.jfServerId = info.json().Id;
+  const r = await http(u + '/Users/AuthenticateByName', { method: 'POST', headers: { ...jfHeader(), 'Content-Type': 'application/json' }, body: JSON.stringify({ Username: IN.jfName, Pw: IN.jfPw }), timeout: 15 });
+  if (r.status === 401) { IN.jfKind = 'err'; IN.jfMsg = 'Benutzer oder Passwort falsch.'; return; }
+  const j = r.json(); if (!j || !j.AccessToken) { IN.jfKind = 'err'; IN.jfMsg = 'Anmeldung fehlgeschlagen: HTTP ' + r.status; return; }
+  IN.jfPw = ''; await jfAngemeldet(j);
+}
+async function doSeerr() {
+  const u = IN.seerrUrl = normUrl(IN.seerrUrl);
+  if (!u || !IN.seerrUser || !IN.seerrPw) { IN.seerrKind = 'err'; IN.seerrMsg = 'Bitte Adresse, Benutzer und Passwort eingeben.'; return; }
+  const body = IN.seerrMode === 0 ? { username: IN.seerrUser, password: IN.seerrPw } : { email: IN.seerrUser, password: IN.seerrPw };
+  const r = await http(u + (IN.seerrMode === 0 ? '/api/v1/auth/jellyfin' : '/api/v1/auth/local'), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) });
+  S.seerrCookie = ''; S.seerrUserId = -1;
+  if (r.status === 401 || r.status === 403) { IN.seerrKind = 'err'; IN.seerrMsg = 'Benutzer oder Passwort falsch.'; return; }
+  const sid = (r.cookies || {})['connect.sid'];
+  const j = r.json();
+  if (r.status !== 200 || !sid || !j) { IN.seerrKind = 'err'; IN.seerrMsg = 'Keine Sitzung erhalten (HTTP ' + r.status + ').'; return; }
+  S.seerrCookie = 'connect.sid=' + sid; S.seerrUserId = +j.id; S.seerrName = j.displayName || IN.seerrUser;
+  IN.seerrPw = ''; IN.seerrKind = 'ok'; IN.seerrMsg = `Angemeldet als ${S.seerrName}.`;
+}
+
+/* ---------- Home Assistant ---------- */
+async function haListen() {
+  const r = await http(S.haUrl + '/api/states', { headers: { Authorization: 'Bearer ' + S.haAccess }, timeout: 15 });
+  if (r.status === 401) throw Object.assign(new Error('Token ungültig.'), { auth: true });
+  const st = r.json(); if (!Array.isArray(st)) throw new Error('HTTP ' + r.status);
+  st.sort((a, b) => a.entity_id.localeCompare(b.entity_id));
+  S.haTv = st.filter(e => e.entity_id.startsWith('media_player.')).map(e => e.entity_id);
+  S.haBell = [''].concat(st.filter(e => e.entity_id.startsWith('event.')).map(e => e.entity_id));
+  S.haDoor = [''].concat(st.filter(e => /^(button|lock)\./.test(e.entity_id)).map(e => e.entity_id));
+  const wahl = (list, merk, re) => { let i = list.indexOf(merk || ''); if (i < 0 || !merk) i = list.findIndex(x => x && re.test(x)); return Math.max(0, i); };
+  IN.haTv = wahl(S.haTv, M().haTv, /philips|tv|fernseh/i);
+  IN.haBellEnt = wahl(S.haBell, M().haBell, /ding|klingel|doorbell/i);
+  IN.haDoor = wahl(S.haDoor, M().haDoor, /intercom|door|tuer|tür/i);
+  IN.haOk = true;
+}
+async function doHaScan() {
+  IN.haKind = ''; IN.haMsg = 'Suche Home Assistant im Netzwerk …'; render();
+  const r = await api('ha-suche');
+  IN.haFound = r.treffer || [];
+  if (IN.haFound.length) { IN.haUrl = IN.haFound[0]; IN.haMsg = IN.haFound.length === 1 ? 'Home Assistant gefunden. Jetzt anmelden.' : `${IN.haFound.length} gefunden. Adresse auswählen, dann anmelden.`; }
+  else { IN.haKind = 'err'; IN.haMsg = 'Nichts gefunden. Bitte die Adresse von Hand eingeben.'; }
+}
+// Anmeldung wie eine App: Home Assistant leitet nach der Anmeldung an /cb dieses Installers zurück.
+async function doHaLogin() {
+  const u = IN.haUrl = normUrl(IN.haUrl, 'http');
+  if (!u) { IN.haKind = 'err'; IN.haMsg = 'Bitte zuerst die Adresse von Home Assistant eingeben.'; return; }
+  const client = location.origin + '/', state = crypto.getRandomValues(new Uint32Array(4)).join('');
+  const url = `${u}/auth/authorize?response_type=code&client_id=${encodeURIComponent(client)}&redirect_uri=${encodeURIComponent(client + 'cb')}&state=${state}`;
+  await api('browser', { url });
+  IN.haKind = ''; IN.haMsg = 'Bitte im Browser bei Home Assistant anmelden …'; render();
+  const ende = Date.now() + 5 * 60000; let code = null;
+  while (Date.now() < ende && !code && IN.flow[IN.pos] === 'homeassistant') { await sleep(1000); code = (await api('ha-code', { state })).code; }
+  if (!code) { IN.haKind = 'err'; IN.haMsg = 'Zeit abgelaufen. Bitte erneut versuchen.'; return; }
+  const body = `grant_type=authorization_code&code=${encodeURIComponent(code)}&client_id=${encodeURIComponent(client)}`;
+  const t = await http(u + '/auth/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
+  const j = t.json(); if (!j || !j.access_token) { IN.haKind = 'err'; IN.haMsg = 'Anmeldung fehlgeschlagen: HTTP ' + t.status; return; }
+  Object.assign(S, { haUrl: u, haClient: client, haRefresh: j.refresh_token, haAccess: j.access_token, haToken: '' });
+  await haListen();
+  IN.haKind = 'ok'; IN.haMsg = 'Angemeldet. Fernseher und Klingel unten auswählen.';
+}
+async function doHaToken() {
+  const u = IN.haUrl = normUrl(IN.haUrl, 'http');
+  if (!u || !IN.haTok.trim()) { IN.haKind = 'err'; IN.haMsg = 'Bitte Adresse und Token eingeben.'; return; }
+  Object.assign(S, { haUrl: u, haAccess: IN.haTok.trim(), haToken: IN.haTok.trim(), haClient: '', haRefresh: '' });
+  try { await haListen(); IN.haKind = 'ok'; IN.haMsg = 'Token gültig. Fernseher und Klingel unten auswählen.'; }
+  catch (e) { S.haUrl = ''; S.haToken = ''; IN.haOk = false; IN.haKind = 'err'; IN.haMsg = e.auth ? 'Token ungültig.' : 'Fehler: ' + e.message; }
+}
+
+/* ---------- Update ---------- */
+// Welche Funktionen am Fernseher schon eingerichtet sind, steht in installer-stand.txt im Launcher-Ordner am TV.
+// Welche es gibt und ab welcher Version, steht in daten/funktionen.tsv. Neu = in der APK, am TV noch nicht eingerichtet.
+const funktionenBis = ver => D.funktionen.filter(f => !ver || vcmp(f.ab, ver) <= 0);
+async function readStand() { const t = await sh(`cat ${SETUP_PFAD}/installer-stand.txt`); const m = t.match(/funktionen=([^\r\n]*)/); return m ? m[1].trim() : null; }
+async function konfiguriert() {
+  const st = await readStand();
+  if (st != null) return st.split(/\s+/).filter(Boolean);
+  const iv = await instVer(); if (!iv) return [];
+  return funktionenBis(iv).map(f => f.key);
+}
+async function fillUpdate() {
+  const u = { inst: '', feat: [], warn: '', fehler: '', info: '', neuOhne: [] };
+  const iv = S.instVer, av = D.apk?.version;
+  u.inst = !S.launcherDa ? 'nicht installiert' : iv ? 'V' + iv : 'Version unbekannt';
+  if (!D.apk) u.fehler = 'Keine Jellydroid-APK beim Installer gefunden.';
+  else if (!S.launcherDa && S.altLauncherDa) u.fehler = 'Ab V1.10 hat Jellydroid eine neue App-Kennung. Bitte die Geführte Einrichtung nehmen, die alte Version wird dabei ersetzt.';
+  else if (!S.launcherDa) u.fehler = 'Der Launcher ist noch nicht installiert. Bitte die Geführte Einrichtung nehmen.';
+  else if (iv && vcmp(av, iv) < 0) u.warn = `Die mitgelieferte Version (V${av}) ist älter als die installierte.`;
+  else if (iv && vcmp(av, iv) === 0) u.warn = 'Diese Version ist schon installiert. Funktionen lassen sich trotzdem neu einrichten.';
+  S.konfiguriert = S.launcherDa ? await konfiguriert() : [];
+  for (const f of funktionenBis(av)) {
+    const neu = !S.konfiguriert.includes(f.key);
+    if (SEITEN.includes(f.seite)) u.feat.push({ ...f, neu });
+    else if (neu) u.neuOhne.push(f.key);
+  }
+  IN.updFeat = u.feat.map(f => f.neu);
+  const ohne = D.funktionen.filter(f => u.neuOhne.includes(f.key)).map(f => f.name);
+  const z = [];
+  if (!u.feat.some(f => f.neu) && !u.fehler) z.push('Nichts einzurichten. Mit Weiter wird die neue Version aufgespielt, alle Einstellungen bleiben.');
+  if (ohne.length) z.push('Neu in dieser Version: ' + ohne.join(', '));
+  u.info = z.join(' ');
+  IN.upd = u; rerender();
+}
+function updateWeiter() {
+  S.updWahl = IN.upd.feat.filter((f, i) => IN.updFeat[i]).map(f => f.key);
+  const seiten = [];
+  for (const k of S.updWahl) { const f = D.funktionen.find(x => x.key === k); if (f && !seiten.includes(f.seite)) seiten.push(f.seite); }
+  IN.flow = ['verbindung', 'update', ...seiten, 'ausfuehren'];
+  // Seiten mit den zuletzt gemerkten Werten vorbelegen
+  vorbelegen();
+}
+
+/* ---------- Wiederherstellen ---------- */
+async function fillSicherungen() {
+  const r = await api('sicherungen');
+  S.sicherungen = (r.liste || []).map(x => {
+    const g = zeilen(x.geraet);
+    const titel = x.name.replace(/^(\d{4})-(\d\d)-(\d\d)_(\d\d)(\d\d)(\d\d)$/, '$3.$2.$1, $4:$5');
+    return { ...x, titel, info: [g.slice(0, 2).join(' '), g[2], x.apks ? 'APKs gesichert' : ''].filter(Boolean).join(' · ') };
+  });
+  IN.backup = 0; await diffSicherung(); rerender();
+}
+async function diffSicherung() {
+  const b = S.sicherungen[IN.backup]; if (!b || b.diff) return;
+  const alt = zeilen(await lesen(`@sicher/${b.name}/pakete-alle.txt`));
+  const altAus = zeilen(await lesen(`@sicher/${b.name}/pakete-deaktiviert.txt`));
+  const fehlen = alt.filter(p => !S.pakete.includes(p)).length, aus = S.deaktiviert.filter(p => !altAus.includes(p)).length, neu = S.pakete.filter(p => !alt.includes(p)).length;
+  b.diff = `Seitdem entfernt: ${fehlen} · deaktiviert: ${aus} · neu installiert: ${neu} (bleiben)`;
+  if (!b.apks) IN.rApk = false;
+}
+
+/* ---------- Ausführen ---------- */
+function log(t, kind) {
+  const ts = new Date();
+  api('log', { zeile: t }).catch(() => { });
+  if (/^\s/.test(t) && IN.log.length) { const l = IN.log[IN.log.length - 1]; l.d = t.trim(); if (kind === 'err') l.k = 'err'; }
+  else { const l = IN.log[IN.log.length - 1]; if (l && l.k === 'busy') l.k = 'ok'; IN.log.push({ t, d: '', k: kind || 'busy' }); }
+  rerender();
+  return ts;
+}
+const logErr = t => log(t, 'err');
+const zeitstempel = () => { const d = new Date(), p = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; };
+const datum = () => { const d = new Date(), p = x => String(x).padStart(2, '0'); return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+
+async function doSicherung(mitApk) {
+  const name = zeitstempel(), d = '@sicher/' + name;
+  S.sicherOrdner = d;
+  log(mitApk ? 'Sicherung mit APKs' : 'Sicherung');
+  await schreiben(d + '/geraet.txt', [await sh('getprop ro.product.manufacturer'), await sh('getprop ro.product.model'), 'Android ' + await sh('getprop ro.build.version.release'),
+  await sh('getprop ro.build.fingerprint'), 'Gesichert ' + datum()].map(x => x.trim()).join('\n') + '\n');
+  const alle = await liste('--user 0');
+  await schreiben(d + '/pakete-alle.txt', alle.join('\n') + '\n');
+  await schreiben(d + '/pakete-system.txt', (await liste('-s')).join('\n') + '\n');
+  const nutzer = await liste('-3');
+  await schreiben(d + '/pakete-nutzer.txt', nutzer.join('\n') + '\n');
+  await schreiben(d + '/pakete-deaktiviert.txt', (await liste('-d')).join('\n') + '\n');
+  const einst = [];
+  for (const k of ['private_dns_mode', 'private_dns_specifier', 'window_animation_scale', 'transition_animation_scale', 'animator_duration_scale']) einst.push(`global|${k}|` + (await sh('settings get global ' + k)).trim());
+  for (const k of ['enabled_accessibility_services', 'accessibility_enabled']) einst.push(`secure|${k}|` + (await sh('settings get secure ' + k)).trim());
+  await schreiben(d + '/einstellungen.txt', einst.join('\n') + '\n');
+  const startb = ((await sh('cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME')).trim().split('\n').pop() || '').trim();
+  await schreiben(d + '/startbildschirm.txt', startb + '\n');
+  log(`  ${alle.length} Apps, Einstellungen und Startbildschirm (${startb}) gesichert`);
+  if (mitApk) {
+    let i = 0;
+    for (const pk of nutzer) {
+      i++; log(`  APK ${i}/${nutzer.length}: ${pk}`);
+      await api('mkdir', { pfad: `${d}/apks/${pk}` });
+      for (const z of (await sh('pm path ' + pk)).split('\n').filter(x => x.trim().startsWith('package:')))
+        await adb('-s', S.geraet, 'pull', z.trim().slice(8), `${d}/apks/${pk}`);
+    }
+  }
+}
+async function doEntfernen() {
+  const sel = auswahl(), methode = IN.uninst ? 'uninstall' : 'disable';
+  log(`${sel.length} Apps ${IN.uninst ? 'entfernen' : 'deaktivieren'}`);
+  const z = [`# Letzte Auswahl vom ${datum()} - paket|methode`];
+  for (const pk of sel) {
+    const r = await sh(methode === 'disable' ? `pm disable-user --user 0 ${pk}` : `pm uninstall -k --user 0 ${pk}`);
+    log(`  ${pk}: ${r.trim()}`);
+    z.push(`${pk}|${methode}`);
+  }
+  await schreiben('@sicher/letzte-auswahl.txt', z.join('\n') + '\n');
+  if (S.sicherOrdner) await schreiben(S.sicherOrdner + '/entfernt.txt', z.join('\n') + '\n');
+  if (IN.anim) {
+    for (const k of ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale']) await sh(`settings put global ${k} 0.5`);
+    log('  Animationen: 0.5');
+  }
+}
+// Uhrzeit automatisch und Privates DNS auf „Automatisch“. Fernseher ohne Uhr-Batterie starten nach einer
+// Stromtrennung mit dem Firmware-Datum; ein festes Privates DNS braucht die richtige Uhrzeit: sonst kein Internet.
+async function setNetzUndZeit() {
+  log('Uhrzeit und Privates DNS');
+  if ((await sh('settings get global private_dns_mode')).trim() === 'hostname') {
+    await sh('settings put global private_dns_mode opportunistic');
+    await sh('settings delete global private_dns_specifier');
+    log('  Privates DNS: automatisch (festes DNS entfernt)');
+  }
+  await sh('settings put global auto_time 1'); await sh('settings put global auto_time_zone 1');
+  log('  Uhrzeit: automatisch');
+}
+// Nach „am force-stop“ bindet Android die Bedienungshilfe nicht neu an: kurz austragen und wieder eintragen.
+async function restartHomeDienst() {
+  const akt = (await sh('settings get secure enabled_accessibility_services')).trim();
+  if (!akt.includes(A11Y)) return;
+  const rest = akt.split(':').filter(x => x && x !== A11Y && x !== 'null').join(':');
+  await sh(rest ? `settings put secure enabled_accessibility_services ${rest}` : 'settings delete secure enabled_accessibility_services');
+  await sleep(1000);
+  await sh(`settings put secure enabled_accessibility_services ${akt}`);
+  await sh('settings put secure accessibility_enabled 1');
+  await sleep(1500);
+  const ok = /Bound services.*HomeButtonService/.test(await sh('dumpsys accessibility'));
+  log(ok ? '  Home-Taste aktiv' : '  Home-Taste: Bedienungshilfe bitte am Fernseher prüfen (Einstellungen › Bedienungshilfen)');
+}
+async function a11yEntfernen(dienst) {
+  const akt = (await sh('settings get secure enabled_accessibility_services')).trim();
+  const rest = akt.split(':').filter(x => x && x !== dienst && x !== 'null').join(':');
+  await sh(rest ? `settings put secure enabled_accessibility_services ${rest}` : 'settings delete secure enabled_accessibility_services');
+}
+async function removeAltLauncher() {
+  if (!S.altLauncherDa) return;
+  log('Ältere Jellydroid-Version entfernen');
+  await sh(`pm revoke ${ALT_PKG} android.permission.WRITE_SECURE_SETTINGS`);
+  await sh(`am force-stop ${ALT_PKG}`);
+  await a11yEntfernen(ALT_A11Y);
+  await sh(`cmd role remove-role-holder android.app.role.HOME ${ALT_PKG}`);
+  log('  Deinstallieren: ' + (await adb('-s', S.geraet, 'uninstall', ALT_PKG)).trim());
+  S.altLauncherDa = false;
+}
+async function doLauncher() {
+  if (IN.launcher && D.apk) {
+    log('Jellydroid V' + D.apk.version + ' installieren');
+    const r = (await adb('-s', S.geraet, 'install', '-r', '@apk')).trim();
+    log('  ' + r.split('\n').pop());
+    if (/INSTALL_FAILED_UPDATE_INCOMPATIBLE/.test(r)) { logErr('  Die APK ist anders signiert als der installierte Launcher. Erst über „Wiederherstellen“ den Launcher deinstallieren, dann erneut.'); return; }
+    if (!/Success/.test(r)) { logErr('  Installation fehlgeschlagen.'); return; }
+    S.launcherDa = true;
+    await removeAltLauncher();
+    // AirPlay: Vollbild darf sich öffnen, auch wenn gerade eine andere App läuft
+    await sh(`appops set ${LAUNCHER_PKG} SYSTEM_ALERT_WINDOW allow`);
+    // Sidebar: WLAN-Name lesen (Android gibt ihn nur mit Standortberechtigung heraus)
+    await sh(`pm grant ${LAUNCHER_PKG} android.permission.ACCESS_FINE_LOCATION`);
+    if (IN.homeKey) {
+      // Selbstheilung: der Launcher trägt die Bedienungshilfe nach jedem Neustart wieder ein
+      await sh(`pm grant ${LAUNCHER_PKG} android.permission.WRITE_SECURE_SETTINGS`);
+      const akt = (await sh('settings get secure enabled_accessibility_services')).trim();
+      const neu = !akt || akt === 'null' ? A11Y : akt.includes(A11Y) ? akt : `${akt}:${A11Y}`;
+      await sh(`settings put secure enabled_accessibility_services ${neu}`);
+      await sh('settings put secure accessibility_enabled 1');
+      await sh(`cmd package set-home-activity ${LAUNCHER_PKG}/.MainActivity`);
+      await sh(`cmd role add-role-holder android.app.role.HOME ${LAUNCHER_PKG}`);
+      log('  Home-Taste übernommen (Bedienungshilfe + Selbstheilung)');
+    }
+  }
+  if (!S.launcherDa) { log('Launcher nicht installiert, Einrichtung übersprungen.'); return; }
+
+  log('Launcher einrichten');
+  const m = M(), jfPkg = D.jfApps[IN.jfApp]?.paket || 'com.edde746.plezy';
+  const favs = [];
+  if (IN.fav) {
+    if (S.pakete.includes(jfPkg)) favs.push(jfPkg);
+    for (const d of D.dienste) if ((m.dienste || []).includes(d.key)) { const pk = dienstPaket(d); if (pk) favs.push(pk); }
+  }
+  const cfg = { theme: ['DARK', 'LIGHT', 'AUTO'][IN.theme], place: IN.place, jellyfin_app: jfPkg, services_used: m.dienste || [], services_rows: m.reihen || [] };
+  if (IN.jfUrl) cfg.jellyfin_url = IN.jfUrl;
+  if (IN.seerrUrl) cfg.seerr_url = IN.seerrUrl;
+  const setup = { version: 1, config: cfg };
+  if (favs.length) setup.favorites = favs;
+  if (S.jfToken) setup.jellyfin = { device_id: S.jfDevice, token: S.jfToken, user_id: S.jfUser, server_id: S.jfServerId };
+  if (S.seerrCookie) setup.seerr = { cookie: S.seerrCookie, user_id: S.seerrUserId };
+  for (const f of D.funktionen) await addFunktionSetup(setup, f.key);
+  if (IN.avatar) {
+    const ext = IN.avatar.split('.').pop().toLowerCase();
+    await sh(`mkdir -p ${SETUP_PFAD}`);
+    await sh(`rm -f ${SETUP_PFAD}/avatar.jpg ${SETUP_PFAD}/avatar.jpeg ${SETUP_PFAD}/avatar.png ${SETUP_PFAD}/avatar.webp`);
+    log('  Profilbild: ' + (await adb('-s', S.geraet, 'push', IN.avatar, `${SETUP_PFAD}/avatar.${ext}`)).trim().split('\n').pop());
+  }
+  if (await sendSetup(setup)) {
+    // Eingerichtet: Funktionen dieser Version, deren Seite in diesem Ablauf vorkam (oder die keine brauchen)
+    const iv = await instVer();
+    await writeStand(funktionenBis(iv).filter(f => !SEITEN.includes(f.seite) || IN.flow.includes(f.seite)).map(f => f.key));
+  }
+}
+// setup.json-Felder einer Funktion aus daten/funktionen.tsv (Funktionen ohne Felder: nichts)
+async function addFunktionSetup(setup, key) {
+  const m = M();
+  switch (key) {
+    case 'airplay': setup.config.airplay_enabled = !!IN.airplay; setup.config.airplay_name = (IN.airName || '').trim() || 'Jellydroid'; break;
+    case 'sidebartaste': if (S.sbKey != null) setup.config.sidebar_key = S.sbKey; break;
+    case 'schrift':
+      // Dateien nach files/schrift-neu/, der Launcher übernimmt sie beim Lesen von setup.json
+      setup.config.font = IN.font ? 'eigene' : 'standard';
+      if (IN.font) {
+        await sh(`rm -rf ${SETUP_PFAD}/schrift-neu`); await sh(`mkdir -p ${SETUP_PFAD}/schrift-neu`);
+        for (const f of IN.fontFiles) {
+          const name = f.split('/').pop().replace(/[^A-Za-z0-9._-]/g, '_');
+          log('  Schrift ' + name + ': ' + (await adb('-s', S.geraet, 'push', f, `${SETUP_PFAD}/schrift-neu/${name}`)).trim().split('\n').pop());
+        }
+      }
+      break;
+    case 'homeassistant': {
+      if (!IN.ha) return;
+      const ha = { media_player: S.haTv[IN.haTv] || m.haTv || '', doorbell_popup: !!IN.haBell, doorbell_event: IN.haBell ? (S.haBell[IN.haBellEnt] ?? m.haBell ?? '') : '', door_button: S.haDoor[IN.haDoor] ?? m.haDoor ?? '' };
+      if (S.haUrl && S.haRefresh) Object.assign(ha, { url: S.haUrl, client_id: S.haClient, refresh_token: S.haRefresh });
+      else if (S.haUrl && S.haToken) Object.assign(ha, { url: S.haUrl, token: S.haToken });
+      setup.homeassistant = ha;
+      break;
+    }
+  }
+}
+// Überträgt setup.json (falls etwas drinsteht), startet den Launcher neu und prüft die Übernahme.
+async function sendSetup(setup) {
+  const leer = Object.keys(setup).length <= 2 && Object.keys(setup.config).length === 0;
+  if (!leer) {
+    await schreiben('@temp/setup.json', JSON.stringify(setup, null, 2));
+    await sh(`mkdir -p ${SETUP_PFAD}`);
+    log('  Vorkonfiguration übertragen: ' + (await adb('-s', S.geraet, 'push', '@temp/setup.json', `${SETUP_PFAD}/setup.json`)).trim().split('\n').pop());
+    await api('loeschen', { pfad: '@temp/setup.json' }).catch(() => { });
+  }
+  await sh(`am force-stop ${LAUNCHER_PKG}`);
+  await sh(`am start -n ${LAUNCHER_PKG}/.MainActivity`);
+  await sleep(5000);
+  await restartHomeDienst();
+  if (leer) return true;
+  if (!/No such file/.test(await sh(`ls ${SETUP_PFAD}/setup.json`))) {
+    await sh(`rm -f ${SETUP_PFAD}/setup.json`);
+    logErr('  Diese Launcher-Version kennt die Vorkonfiguration nicht. Die Datei wurde wieder gelöscht.');
+    return false;
+  }
+  // Ab V1.4 schreibt der Launcher setup-ergebnis.txt („ok“ oder „fehler: …“)
+  const erg = (await sh(`cat ${SETUP_PFAD}/setup-ergebnis.txt`)).trim();
+  await sh(`rm -f ${SETUP_PFAD}/setup-ergebnis.txt`);
+  if (erg.startsWith('fehler')) { logErr('  Launcher konnte die Einstellungen nicht übernehmen: ' + erg); return false; }
+  log('  Launcher hat die Einstellungen übernommen.');
+  return true;
+}
+async function writeStand(keys) {
+  const f = [...new Set(keys.filter(Boolean))].join(' ');
+  await sh(`mkdir -p ${SETUP_PFAD}; echo 'funktionen=${f}' > ${SETUP_PFAD}/installer-stand.txt`);
+  log('  Eingerichtete Funktionen gespeichert: ' + (f || 'keine'));
+}
+// Update: neue APK über die alte (adb install -r behält alle Einstellungen), dann nur die gewählten Funktionen übertragen.
+async function doUpdate() {
+  log(`Launcher auf V${D.apk.version} aktualisieren`);
+  const vorher = await instVer();
+  const r = (await adb('-s', S.geraet, 'install', '-r', '@apk')).trim();
+  log('  ' + r.split('\n').pop());
+  if (/INSTALL_FAILED_VERSION_DOWNGRADE/.test(r)) { logErr('  Die APK ist älter als die installierte Version. Zum Zurückgehen erst über „Wiederherstellen“ deinstallieren.'); return; }
+  if (/INSTALL_FAILED_UPDATE_INCOMPATIBLE/.test(r)) { logErr('  Die APK ist anders signiert als der installierte Launcher. Erst über „Wiederherstellen“ den Launcher deinstallieren, dann erneut.'); return; }
+  if (!/Success/.test(r)) { logErr('  Installation fehlgeschlagen.'); return; }
+  const nachher = await instVer();
+  log(`  Version: ${vorher || '?'} → ${nachher || '?'}`);
+  await sh(`appops set ${LAUNCHER_PKG} SYSTEM_ALERT_WINDOW allow`);
+  await sh(`pm grant ${LAUNCHER_PKG} android.permission.ACCESS_FINE_LOCATION`);
+  if ((await sh('settings get secure enabled_accessibility_services')).includes(A11Y)) await sh(`pm grant ${LAUNCHER_PKG} android.permission.WRITE_SECURE_SETTINGS`);
+  const setup = { version: 1, config: {} };
+  for (const k of S.updWahl) await addFunktionSetup(setup, k);
+  if (await sendSetup(setup)) {
+    // Bisher eingerichtet + jetzt eingerichtet + neue Funktionen, die keine Einrichtung brauchen
+    const neuOhne = funktionenBis(nachher).filter(f => !SEITEN.includes(f.seite)).map(f => f.key);
+    await writeStand([...S.konfiguriert, ...S.updWahl, ...neuOhne]);
+  }
+}
+async function doRestore() {
+  const b = S.sicherungen[IN.backup], d = b ? '@sicher/' + b.name : null;
+  if (IN.rHome || IN.rDel) {
+    let pkg = LAUNCHER_PKG, dienst = A11Y;
+    if (S.altLauncherDa && !S.launcherDa) { pkg = ALT_PKG; dienst = ALT_A11Y; }
+    log('Startbildschirm zurücksetzen');
+    await sh(`pm revoke ${pkg} android.permission.WRITE_SECURE_SETTINGS`);
+    await sh(`am force-stop ${pkg}`);
+    await a11yEntfernen(dienst);
+    await sh(`cmd role remove-role-holder android.app.role.HOME ${pkg}`);
+    let vorher = 'com.google.android.tvlauncher/.MainActivity';
+    if (d) { const v = ((await lesen(d + '/startbildschirm.txt')) || '').trim(); if (v.includes('/') && !v.startsWith(LAUNCHER_PKG) && !v.startsWith(ALT_PKG)) vorher = v; }
+    log(`  ${(await sh('cmd package set-home-activity ' + vorher)).trim()} (${vorher})`);
+    if (IN.rDel) log('  Deinstallieren: ' + (await adb('-s', S.geraet, 'uninstall', pkg)).trim());
+  }
+  if (!d) return;
+  if (IN.rApps) {
+    log('Apps zurückholen');
+    const alt = zeilen(await lesen(d + '/pakete-alle.txt')), jetzt = await liste('--user 0');
+    for (const pk of alt.filter(p => !jetzt.includes(p))) {
+      if (IN.rDel && pk === LAUNCHER_PKG) continue;
+      log(`  ${pk}: ${(await sh('cmd package install-existing --user 0 ' + pk)).trim()}`);
+    }
+    const altAus = zeilen(await lesen(d + '/pakete-deaktiviert.txt'));
+    for (const pk of (await liste('-d')).filter(p => !altAus.includes(p))) log(`  ${pk}: ${(await sh('pm enable --user 0 ' + pk)).trim()}`);
+  }
+  if (IN.rApk && b.apks) {
+    log('Fehlende Apps aus APKs installieren');
+    const jetzt = await liste('--user 0');
+    for (const ad of b.apkListe || []) {
+      if (jetzt.includes(ad.paket) || !ad.dateien.length) continue;
+      const f = ad.dateien.map(x => `${d}/apks/${ad.paket}/${x}`);
+      const r = f.length === 1 ? await adb('-s', S.geraet, 'install', f[0]) : await adb('-s', S.geraet, 'install-multiple', ...f);
+      log(`  ${ad.paket}: ${r.trim().split('\n').pop()}`);
+    }
+  }
+  if (IN.rSet) {
+    const t = await lesen(d + '/einstellungen.txt');
+    if (t) {
+      log('Einstellungen zurücksetzen');
+      for (const z of zeilen(t)) {
+        const p = z.split('|'); if (p.length < 3) continue;
+        const [ns, k] = p, val = p.slice(2).join('|');
+        if (k.includes('accessibility') || k.startsWith('private_dns')) continue;   // regelt der Startbildschirm-Punkt bzw. setNetzUndZeit
+        await sh(val === 'null' || !val ? `settings delete ${ns} ${k}` : `settings put ${ns} ${k} ${val}`);
+        log(`  ${k} = ${val}`);
+      }
+    }
+  }
+}
+async function runAll() {
+  if (IN.running) return;
+  IN.running = true; IN.log = []; render();
+  api('log', { zeile: `=== Jellydroid Installer: ${IN.mode} auf ${S.modell} (${S.geraet}) ===` }).catch(() => { });
+  try {
+    const st = (await adb('-s', S.geraet, 'get-state')).trim();
+    if (st !== 'device') { await adb('connect', S.geraet); await sleep(2000); }
+    switch (IN.mode) {
+      case 'voll': await doSicherung(IN.backupApk); await doEntfernen(); await doLauncher(); break;
+      case 'sicherung': await doSicherung(IN.backupApk); break;
+      case 'update': await doSicherung(false); await doUpdate(); break;
+      case 'restore': await doRestore(); break;
+    }
+    if (['voll', 'update'].includes(IN.mode)) await setNetzUndZeit();
+    if (['voll', 'update'].includes(IN.mode) && S.launcherDa) await sh(`am start -n ${LAUNCHER_PKG}/.MainActivity`);
+    const l = IN.log[IN.log.length - 1]; if (l && l.k === 'busy') l.k = 'ok';
+    api('log', { zeile: '=== Fertig ===' }).catch(() => { });
+    await ladePakete().catch(() => { });
+  } catch (e) {
+    logErr('Fehler: ' + e.message);
+  } finally { IN.running = false; IN.done = true; render(); }
+}
+
+/* ---------- Vorbelegung aus gemerkten Eingaben ---------- */
+function vorbelegen() {
+  const m = M();
+  IN.theme = Math.max(0, ['DARK', 'LIGHT', 'AUTO'].indexOf(m.theme || 'DARK'));
+  IN.place = Math.min(+m.ort || 0, ORTE.length - 1);
+  IN.jfApp = Math.max(0, D.jfApps.findIndex(a => a.paket === (m.jellyfinApp || 'com.edde746.plezy')));
+  IN.airplay = m.airplay !== false; IN.airName = m.airplayName || 'Jellydroid';
+  IN.font = m.schrift === 'eigene' ? 1 : 0; IN.fontFiles = (m.schriftDateien || []).filter(f => String(f).startsWith('@eigene/'));
+  IN.ha = m.ha !== false; IN.haBell = m.haPopup !== false;
+  IN.seerrUser = m.seerrUser || ''; IN.seerrMode = m.seerrArt === 'lokal' ? 1 : 0;
+}
+
+/* ---------- Start ---------- */
+document.addEventListener('click', e => {
+  const el = e.target.closest('#app [data-a]'); if (!el || el.classList.contains('off') || el.classList.contains('busy')) return;
+  e.stopPropagation(); act(el.dataset.a);
+}, true);
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const el = document.activeElement;
+  if (el && el.tagName === 'INPUT' && e.key === 'Enter') { const b = el.closest('.ifr')?.querySelector('.pill'); if (b) { e.preventDefault(); act(b.dataset.a); } return; }
+  if (!el || !el.matches('#app [data-a]') || el.classList.contains('off')) return;
+  e.preventDefault(); act(el.dataset.a);
+});
+document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('#app [data-a]') && e.target.matches(':focus-visible')) e.target.classList.add('fo'); });
+document.addEventListener('focusout', e => { if (e.target.matches && e.target.matches('#app [data-a]')) e.target.classList.remove('fo'); });
+const mq = matchMedia('(prefers-color-scheme: light)');
+IN.light = mq.matches; mq.addEventListener('change', () => { IN.light = mq.matches; render(); });
+// Lebenszeichen: schließt sich das Fenster, beendet sich der Server kurz danach von selbst
+setInterval(() => api('ping').catch(() => { }), 15000);
+addEventListener('pagehide', () => { try { navigator.sendBeacon('/api/bye?t=' + encodeURIComponent(TOKEN)); } catch { } });
+
+(async () => {
+  try {
+    D = await api('start');
+    D.merk = D.merk || {};
+    IN.ip = D.merk.ip || '';
+    vorbelegen();
+  } catch (e) { document.getElementById('app').textContent = 'Der Installer-Server antwortet nicht: ' + e.message; return; }
+  render();
+})();
