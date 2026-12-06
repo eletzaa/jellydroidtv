@@ -17,8 +17,8 @@ android {
         applicationId = "de.jellydroid.launcher"
         minSdk = 28
         targetSdk = 34
-        versionCode = 117
-        versionName = "1.17"
+        versionCode = 118
+        versionName = "1.18"
     }
 
     // Signaturschlüssel liegt NICHT im Repo (öffentlich). Reihenfolge:
@@ -81,4 +81,9 @@ dependencies {
     // Home Assistant: WebSocket + Anmeldung, QR-Code für die Anmeldung per Handy
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.google.zxing:core:3.5.3")
+    // Eigener Player (V1.18): Wiedergabe direkt von Jellyfin
+    val media3 = "1.4.1"
+    implementation("androidx.media3:media3-exoplayer:$media3")
+    implementation("androidx.media3:media3-exoplayer-hls:$media3")
+    implementation("androidx.media3:media3-ui:$media3")
 }

@@ -44,8 +44,8 @@ class LauncherConfig(context: Context) {
     /** Streamingdienste, die Elias nutzt, und davon die mit eigener Reihe „Neu bei …“. */
     var servicesUsed by mutableStateOf(p.getStringSet("services_used", setOf("netflix"))!!.toSet()); private set
     var servicesRows by mutableStateOf(p.getStringSet("services_rows", setOf("netflix"))!!.toSet()); private set
-    /** App, mit der Titel aus der Jellyfin-Mediathek geöffnet werden. */
-    var jellyfinApp by mutableStateOf(p.getString("jellyfin_app", "com.edde746.plezy")!!); private set
+    /** Womit Titel aus der Jellyfin-Mediathek abgespielt werden: "jellydroid" (eigener Player) oder Paket einer App. */
+    var jellyfinApp by mutableStateOf(p.getString("jellyfin_app", "jellydroid")!!); private set
     /** Ort für „Dynamisch“ (Index in Places.all). */
     var place by mutableStateOf(p.getInt("place", 0)); private set
     var jellyfinUrl by mutableStateOf(p.getString("jellyfin_url", "")!!); private set

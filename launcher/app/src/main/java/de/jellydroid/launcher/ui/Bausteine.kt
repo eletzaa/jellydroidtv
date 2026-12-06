@@ -57,10 +57,11 @@ private fun LeadingGlyph(glyph: Char, color: Color, size: Dp) {
         '＋' -> PlusIcon(color, m)
         '◷' -> ClockIcon(color, m)
         '✓' -> CheckIcon(color, m)
+        '⏭' -> NextIcon(color, m)
     }
 }
 
-private val GLYPHS = setOf('▶', '＋', '◷', '✓')
+private val GLYPHS = setOf('▶', '＋', '◷', '✓', '⏭')
 
 /** Trennt ein führendes Symbol vom Text, z. B. "▶  Abspielen" -> ('▶', "Abspielen"). */
 fun splitGlyph(text: String): Pair<Char?, String> {

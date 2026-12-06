@@ -37,6 +37,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.focusGroup
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 
 private val TABS = listOf("Startseite", "Entdecken", "Apps")
 
@@ -99,7 +100,11 @@ fun LauncherApp(homePresses: Int, configRequests: Int = 0) {
     LaunchedEffect(homePresses) { if (homePresses > 0) { tab = 0; barHidden = false; search.close() } }
 
     // Apps bei jedem Zurückkehren neu einlesen (neu installierte Apps erscheinen sofort)
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { reloadTick++; jf.refresh(); cfg.reloadExternal() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        reloadTick++; jf.refresh(); cfg.reloadExternal()
+        // nach dem eigenen Player: Jellyfin braucht einen Moment für den neuen Stand in Weiterschauen
+        scope.launch { kotlinx.coroutines.delay(2500); jf.refresh() }
+    }
     LaunchedEffect(reloadTick) { apps = withContext(Dispatchers.IO) { repo.loadApps() } }
 
     // Standard-Hintergrund für alle Tabs: grau leuchtendes Schwarz (Titelbilder liegen darüber)
