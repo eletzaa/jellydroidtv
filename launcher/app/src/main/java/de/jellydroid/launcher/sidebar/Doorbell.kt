@@ -95,12 +95,13 @@ fun DoorbellCard(name: String, onClose: () -> Unit) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (canOpen) BellButton("Tür öffnen", primary = true, Modifier.weight(1f).focusRequester(first)) {
-                HomeAssistant.openDoor(context)
-                Toast.makeText(context, "Tür geöffnet", Toast.LENGTH_SHORT).show()
-                onClose()
+            if (canOpen) BellButton("Tür öffnen", primary = true, Modifier.weight(1f)) {
+                val ok = HomeAssistant.openDoor(context)
+                Toast.makeText(context, if (ok) "Tür geöffnet" else "Keine Verbindung", Toast.LENGTH_SHORT).show()
+                if (ok) onClose()
             }
-            BellButton("Schließen", primary = false, Modifier.weight(1f).then(if (canOpen) Modifier else Modifier.focusRequester(first)), onClose)
+            // Fokus nie auf "Tür öffnen": ein OK in einer anderen App darf nicht die Tür öffnen
+            BellButton("Schließen", primary = false, Modifier.weight(1f).focusRequester(first), onClose)
         }
         Box(Modifier.fillMaxWidth().height(2.5.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x1FFFFFFF))) {
             Box(Modifier.fillMaxWidth().height(2.5.dp).graphicsLayer { scaleX = progress.value; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f) }.background(Color(0x9EFFFFFF)))

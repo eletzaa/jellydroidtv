@@ -53,7 +53,8 @@ class SeerrClient(context: Context, url: String = "") {
                 cookie = it.substringBefore(';')
                 prefs.edit().putString("cookie", cookie).apply()
             }
-            if (code == 401 || code == 403) { if (path != "/auth/jellyfin") logout() }
+            // 403 kommt auch bei Kontingent oder fehlenden Rechten; nur ein gescheitertes Lesen heißt "Sitzung weg"
+            if ((code == 401 || code == 403) && method == "GET") logout()
             if (code !in 200..299) {
                 val err = runCatching { conn.errorStream?.bufferedReader()?.use { it.readText() } }.getOrNull()
                 throw HttpException(code, "HTTP $code für $path ${err ?: ""}")

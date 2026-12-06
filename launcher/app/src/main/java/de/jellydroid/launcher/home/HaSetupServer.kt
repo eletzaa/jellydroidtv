@@ -28,8 +28,9 @@ import java.security.SecureRandom
 class HaSetupServer(private val context: Context, private val onDone: () -> Unit) {
     private var server: ServerSocket? = null
     private val main = Handler(Looper.getMainLooper())
-    private val state = ByteArray(12).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
-    @Volatile private var pendingUrl = ""
+    private val random = SecureRandom()
+    // Jede Anmeldung bekommt einen eigenen state; so kann kein anderes Gerät im WLAN die Adresse umbiegen
+    private val pending = java.util.concurrent.ConcurrentHashMap<String, String>()
 
     /** Adresse für den QR-Code, null wenn kein Netz. */
     var address: String? = null; private set
@@ -86,7 +87,8 @@ class HaSetupServer(private val context: Context, private val onDone: () -> Unit
                     reply("200 OK", page(DONE))
                     return
                 }
-                pendingUrl = url
+                val state = ByteArray(16).also { random.nextBytes(it) }.joinToString("") { "%02x".format(it) }
+                pending[state] = url
                 val auth = "$url/auth/authorize?response_type=code" +
                     "&client_id=" + enc(base) +
                     "&redirect_uri=" + enc(base + "cb") +
@@ -95,10 +97,11 @@ class HaSetupServer(private val context: Context, private val onDone: () -> Unit
             }
             "/cb" -> {
                 val code = q["code"].orEmpty()
-                if (q["state"] != state || code.isBlank() || pendingUrl.isBlank()) { reply("200 OK", page("<p class=err>Anmeldung abgebrochen.</p>$FORM")); return }
+                val url = q["state"]?.let { pending.remove(it) }
+                if (url == null || code.isBlank()) { reply("200 OK", page("<p class=err>Anmeldung abgebrochen.</p>$FORM")); return }
                 try {
-                    val json = HaPrefs.exchangeCode(pendingUrl, base, code)
-                    HaPrefs(context).saveOAuth(pendingUrl, base, json)
+                    val json = HaPrefs.exchangeCode(url, base, code)
+                    HaPrefs(context).saveOAuth(url, base, json)
                     finish()
                     reply("200 OK", page(DONE))
                 } catch (e: Exception) {
