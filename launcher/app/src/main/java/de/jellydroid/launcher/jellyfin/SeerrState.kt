@@ -37,19 +37,20 @@ class SeerrState(
     var busy by mutableStateOf(false); private set
     private var loadedAt = 0L
     private var loadedVersion = -1
+    private var loading = false
 
     fun refresh(force: Boolean = false) {
         if (!client.isLoggedIn) { loggedIn = false; return }
         val fresh = System.currentTimeMillis() - loadedAt < 5 * 60_000 && loadedVersion == cfg.version
-        if (!force && fresh) return
-        loadedAt = System.currentTimeMillis()
-        loadedVersion = cfg.version
+        if (!force && (fresh || loading)) return
+        loading = true
+        val version = cfg.version
         val f = SeerrClient.Filter(cfg.minRating, cfg.minVotes, cfg.yearsBack, cfg.homeReleaseOnly)
         val genreIds = cfg.genres
         val hideWatched = cfg.hideWatched
-        scope.launch {
+        scope.launch { try {
             val watched = if (hideWatched) runCatching { withContext(Dispatchers.IO) { jellyfin.watchedMovieTmdbIds() } }.getOrDefault(emptySet()) else emptySet()
-            runCatching { withContext(Dispatchers.IO) { client.popularMovies(f, exclude = watched) } }.onSuccess { popular = it }
+            val ok = runCatching { withContext(Dispatchers.IO) { client.popularMovies(f, exclude = watched) } }.onSuccess { popular = it }.isSuccess
             runCatching { withContext(Dispatchers.IO) { client.myRequests() } }.onSuccess { requests = it }
             val rowServices = de.jellydroid.launcher.data.Services.all.filter { it.key in cfg.servicesRows }
             serviceRows = rowServices.map { s ->
@@ -64,7 +65,9 @@ class SeerrState(
                 .map { (g, items) -> g to items.filter { it.id !in shown }.take(20) }
                 .filter { it.second.size >= 4 }
             loggedIn = client.isLoggedIn
-        }
+            // Erst nach erfolgreichem Laden merken, sonst bleibt Entdecken nach einem Fehlstart 5 Minuten leer.
+            if (ok) { loadedAt = System.currentTimeMillis(); loadedVersion = version }
+        } finally { loading = false } }
     }
 
     fun login(username: String, password: String, onDone: () -> Unit) {

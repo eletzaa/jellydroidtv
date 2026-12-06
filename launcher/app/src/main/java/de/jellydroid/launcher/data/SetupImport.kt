@@ -41,7 +41,10 @@ object SetupImport {
                 c.optJSONArray("services_rows")?.let { a -> e.putStringSet("services_rows", (0 until a.length()).map { a.getString(it) }.toSet()) }
                 if (c.has("airplay_enabled")) e.putBoolean("airplay_enabled", c.optBoolean("airplay_enabled", true))
                 c.optString("airplay_name").takeIf { it.isNotBlank() }?.let { e.putString("airplay_name", it.trim()) }
+                if (c.has("sidebar_key")) e.putInt("sidebar_key", c.optInt("sidebar_key", -1))
                 e.apply()
+                // Schrift: "standard" = Inter, "eigene" = Dateien, die der Installer vorher nach files/schrift-neu/ geschoben hat
+                c.optString("font").takeIf { it.isNotBlank() }?.let { font -> importFont(context, dir, font)?.let { result = it } }
             }
 
             o.optJSONArray("favorites")?.let { a ->
@@ -85,13 +88,6 @@ object SetupImport {
                 for (k in listOf("media_player", "doorbell_event", "door_button", "default_room")) if (h.has(k)) e.putString(k, h.optString(k).trim())
                 if (h.has("doorbell_popup")) e.putBoolean("doorbell_popup", h.optBoolean("doorbell_popup", true))
                 e.apply()
-            }
-            o.optJSONObject("config")?.let { c ->
-                if (c.has("sidebar_key")) context.getSharedPreferences("config", Context.MODE_PRIVATE).edit().putInt("sidebar_key", c.optInt("sidebar_key", -1)).apply()
-            }
-            // Schrift: "standard" = Inter, "eigene" = Dateien, die der Installer vorher nach files/schrift-neu/ geschoben hat
-            o.optJSONObject("config")?.optString("font")?.takeIf { it.isNotBlank() }?.let { font ->
-                importFont(context, dir, font)?.let { result = it }
             }
             // Läuft schon etwas mit den alten Werten (Home Assistant, AirPlay), neu starten.
             if (o.has("homeassistant")) de.jellydroid.launcher.home.HomeAssistant.restart(context)
