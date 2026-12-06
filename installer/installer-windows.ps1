@@ -1,4 +1,4 @@
-﻿﻿#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
   Jellydroid Installer (Windows)
   Kleiner Server für die Installer-Oberfläche (oberflaeche\). Öffnet sie in einem App-Fenster
