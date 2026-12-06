@@ -100,14 +100,14 @@ class JellyfinClient(context: Context, url: String = "") {
         prefs.edit().remove("token").remove("user_id").apply()
     }
 
-    private fun authHeader(): String {
+    internal fun authHeader(): String {
         val t = token?.let { ", Token=\"$it\"" } ?: ""
         return "MediaBrowser Client=\"Jellydroid\", Device=\"Philips TV\", DeviceId=\"$deviceId\", Version=\"0.2\"$t"
     }
 
     class HttpException(val code: Int, msg: String) : IOException(msg)
 
-    private fun request(path: String, method: String = "GET", body: JSONObject? = null): String {
+    internal fun request(path: String, method: String = "GET", body: JSONObject? = null): String {
         val conn = URL(baseUrl + path).openConnection() as HttpURLConnection
         try {
             conn.requestMethod = method

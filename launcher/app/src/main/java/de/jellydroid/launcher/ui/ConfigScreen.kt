@@ -119,7 +119,7 @@ fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, onDi
 
                 Section("Wiedergabe")
                 val apps = remember { JellyfinApps.installed(context) }
-                StepperRow("Mediathek öffnen mit", apps.firstOrNull { it.pkg == cfg.jellyfinApp }?.name ?: "Plezy") { d ->
+                StepperRow("Abspielen mit", apps.firstOrNull { it.pkg == cfg.jellyfinApp }?.name ?: "Jellydroid") { d ->
                     if (apps.isNotEmpty()) {
                         val i = (apps.indexOfFirst { it.pkg == cfg.jellyfinApp }.takeIf { it >= 0 } ?: 0) + d
                         cfg.updateJellyfinApp(apps[i.coerceIn(0, apps.lastIndex)].pkg)
@@ -329,13 +329,13 @@ private fun HomeAssistantPage(fr: FocusRequester, onBack: () -> Unit) {
 // ---------- Bausteine nach der Radius-Regel (außen = innen + Abstand) ----------
 // Fenster 48 · Zeilen 24 (48 hoch) · Knöpfe in Zeilen 16 (32 hoch, 8 vom Rand). Nichts vergrößert sich beim Fokus.
 
-private val RowShape = RoundedCornerShape(24.dp)
-private val CtlShape = RoundedCornerShape(16.dp)
-private val OnText = Color(0xFF0D1220)
+internal val RowShape = RoundedCornerShape(24.dp)
+internal val CtlShape = RoundedCornerShape(16.dp)
+internal val OnText = Color(0xFF0D1220)
 
 /** Zeilenrahmen: 48 hoch, rund, Text 20 vom Rand, Knöpfe rechts 8 vom Rand. Fokus voll Ink. */
 @Composable
-private fun RowFrame(focused: Boolean, modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+internal fun RowFrame(focused: Boolean, modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     Row(
         modifier
             .fillMaxWidth()
@@ -350,14 +350,14 @@ private fun RowFrame(focused: Boolean, modifier: Modifier = Modifier, content: @
     )
 }
 
-private val RowLabel get() = LauncherType.Body.copy(fontSize = 15.sp)
+internal val RowLabel get() = LauncherType.Body.copy(fontSize = 15.sp)
 
 @Composable
-private fun rowInk(focused: Boolean) = if (focused) InkInverse else Ink
+internal fun rowInk(focused: Boolean) = if (focused) InkInverse else Ink
 
 /** Wertpille in einer Zeile (32 hoch, rund, Display Medium 14). Auf fokussierter Zeile Inv 16 %. */
 @Composable
-private fun RowValue(text: String, on: Boolean = false, rowFocused: Boolean = false, minWidth: androidx.compose.ui.unit.Dp = 0.dp) {
+internal fun RowValue(text: String, on: Boolean = false, rowFocused: Boolean = false, minWidth: androidx.compose.ui.unit.Dp = 0.dp) {
     val bg = when {
         on && rowFocused -> ToggleOnFocused
         on -> LauncherColors.Ok
@@ -384,11 +384,11 @@ private fun RowValue(text: String, on: Boolean = false, rowFocused: Boolean = fa
 
 /** Zeile, die ein Untermenü öffnet: Wert und Pfeil im Kreis. */
 @Composable
-private fun NavRow(label: String, value: String, onClick: () -> Unit) {
+internal fun NavRow(label: String, value: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val fg = rowInk(focused)
-    RowFrame(focused, Modifier.clickable(interactionSource = interaction, indication = null, onClick = onClick)) {
+    RowFrame(focused, modifier.clickable(interactionSource = interaction, indication = null, onClick = onClick)) {
         Text(label, style = RowLabel, color = fg, modifier = Modifier.weight(1f))
         Text(value, style = RowLabel, color = if (focused) fg.copy(alpha = .62f) else InkDim, maxLines = 1, modifier = Modifier.padding(end = 10.dp))
         Box(
@@ -400,12 +400,12 @@ private fun NavRow(label: String, value: String, onClick: () -> Unit) {
 
 /** Zeile mit Wert, der mit ‹ › verändert wird. */
 @Composable
-private fun StepperRow(label: String, value: String, onStep: (Int) -> Unit) {
+internal fun StepperRow(label: String, value: String, modifier: Modifier = Modifier, onStep: (Int) -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     RowFrame(
         focused,
-        Modifier
+        modifier
             .onPreviewKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (e.nativeKeyEvent.keyCode) {
@@ -423,10 +423,10 @@ private fun StepperRow(label: String, value: String, onStep: (Int) -> Unit) {
 
 /** Zeile mit An/Aus, umschalten mit OK. */
 @Composable
-private fun ToggleRow(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
+internal fun ToggleRow(label: String, on: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    RowFrame(focused, Modifier.clickable(interactionSource = interaction, indication = null) { onChange(!on) }) {
+    RowFrame(focused, modifier.clickable(interactionSource = interaction, indication = null) { onChange(!on) }) {
         Text(label, style = RowLabel, color = rowInk(focused), modifier = Modifier.weight(1f))
         RowValue(if (on) "An" else "Aus", on = on, rowFocused = focused, minWidth = 56.dp)
     }

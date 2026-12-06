@@ -61,7 +61,10 @@ object JellyfinApps {
         JellyfinApp("com.github.damontecres.wholphin", "Wholphin", canOpenTitle = false),
     )
 
-    fun installed(context: Context) = all.filter { Services.isInstalled(context, it.pkg) }
+    /** Eigener Player, immer vorhanden. */
+    val jellydroid = JellyfinApp("jellydroid", "Jellydroid", canOpenTitle = true)
+
+    fun installed(context: Context) = listOf(jellydroid) + all.filter { Services.isInstalled(context, it.pkg) }
 }
 
 /** Länder für „Dynamisch“ (Sonnenauf- und -untergang), je Landesmitte: einfacher, auf einige Minuten genau. */

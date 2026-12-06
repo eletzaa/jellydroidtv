@@ -10,6 +10,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.dp
 import kotlin.math.cos
 import kotlin.math.sin
@@ -200,4 +201,41 @@ fun ClockIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.siz
 @Composable
 fun ChevronLeftIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
     line24(color, 3.4f, 14.5f, 6f, 8.5f, 12f, 14.5f, 18f)
+}
+
+// ---- Player ----
+
+@Composable
+fun PauseIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
+    line24(color, 3.4f, 8.5f, 5.5f, 8.5f, 18.5f)
+    line24(color, 3.4f, 15.5f, 5.5f, 15.5f, 18.5f)
+}
+
+/** ▶| Nächste Folge. */
+@Composable
+fun NextIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
+    val k = size.minDimension / 24f
+    val p = androidx.compose.ui.graphics.Path().apply { moveTo(6.5f * k, 6f * k); lineTo(14.5f * k, 12f * k); lineTo(6.5f * k, 18f * k); close() }
+    drawPath(p, color)
+    drawPath(p, color, style = Stroke(1.6f * k, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+    line24(color, 2.6f, 18f, 6f, 18f, 18f)
+}
+
+/** 10 s zurück (forward = false) bzw. vor: Kreisbogen mit Pfeil und der Zahl 10. */
+@Composable
+fun Jump10Icon(color: Color, forward: Boolean, modifier: Modifier = Modifier) {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val font = DisplayFont
+    Canvas(modifier.size(16.dp)) {
+        val k = size.minDimension / 24f
+        val r = 7.4f * k
+        drawArc(
+            color, startAngle = -90f, sweepAngle = if (forward) -287f else 287f, useCenter = false,
+            topLeft = Offset(12f * k - r, 12f * k - r), size = Size(2 * r, 2 * r), style = Stroke(2.2f * k, cap = StrokeCap.Round),
+        )
+        if (forward) line24(color, 2.4f, 9.2f, 1.9f, 12f, 4.6f, 9.2f, 7.3f) else line24(color, 2.4f, 14.8f, 1.9f, 12f, 4.6f, 14.8f, 7.3f)
+        val style = androidx.compose.ui.text.TextStyle(fontFamily = font, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = androidx.compose.ui.unit.TextUnit(6.8f * k / density / fontScale, androidx.compose.ui.unit.TextUnitType.Sp), color = color)
+        val t = measurer.measure("10", style)
+        drawText(t, topLeft = Offset(12f * k - t.size.width / 2f, 13.2f * k - t.size.height / 2f))
+    }
 }

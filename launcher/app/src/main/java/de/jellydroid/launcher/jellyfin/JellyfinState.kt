@@ -139,7 +139,6 @@ class JellyfinState(val client: JellyfinClient, private val scope: CoroutineScop
     suspend fun techInfo(item: MediaItem): List<String> =
         runCatching { withContext(Dispatchers.IO) { client.techInfo(item) } }.getOrDefault(emptyList())
 
-    /** Startet Plezy; bei Folgen werden die Kennungen der Serie nachgeladen. */
     /** Konfiguration › Jellyfin: neue Adresse (meldet ab) bzw. neu per Quick Connect verbinden. */
     fun setUrl(url: String) {
         client.baseUrl = url
@@ -155,10 +154,17 @@ class JellyfinState(val client: JellyfinClient, private val scope: CoroutineScop
         startQuickConnect()
     }
 
-    /** Paket der App, mit der Mediathek-Titel geöffnet werden (Konfiguration › Jellyfin). */
-    var playerApp: String = "com.edde746.plezy"
+    /** Womit Mediathek-Titel abgespielt werden: eigener Player ("jellydroid") oder Paket einer App (Konfiguration › Abspielen mit). */
+    var playerApp: String = de.jellydroid.launcher.player.PlayerActivity.APP_KEY
 
     fun play(context: android.content.Context, item: MediaItem) {
+        if (playerApp == de.jellydroid.launcher.player.PlayerActivity.APP_KEY) {
+            // Eigener Player: Seerr-Titel nur, wenn sie schon in der Mediathek sind
+            val id = if (item.isSeerr) item.jellyfinId else item.id
+            if (id != null) { de.jellydroid.launcher.player.PlayerActivity.start(context, id); return }
+            android.widget.Toast.makeText(context, "„${item.title}“ ist noch nicht in der Mediathek", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
         if (playerApp != "com.edde746.plezy") {
             // Andere Jellyfin-Apps bieten keinen Link auf einen einzelnen Titel: App öffnen, Titel nennen
             val pm = context.packageManager
