@@ -1,6 +1,6 @@
 # Code-Karte Jellydroid (launcher/)
 
-Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.16.
+Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.17.
 
 ## Start und Systemdienste (app/src/main/java/de/jellydroid/launcher/)
 - `JellydroidApp.kt`: Application, führt SetupImport aus (nur im Hauptprozess), startet HA und AirPlay
@@ -11,10 +11,11 @@ Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.16.
 ## Oberfläche (ui/)
 - `LauncherApp.kt`: Wurzel. Tabs Startseite/Entdecken/Apps, Hintergrund, Hell/Dunkel (`Pal.light`), erzeugt JellyfinState/SeerrState/LauncherConfig
 - `Screens.kt`: Startseite (Favoriten) und Apps. `Tiles.kt`: App-Kacheln. `AppMenu.kt`: Langdruck-Menü
-- `Discover.kt`: Entdecken, Hero-Banner, Medienreihen, **DetailDialog** (Technik-Etiketten, Markierungen), StartHero, ContinueWatchingRow, PillButton
+- `Discover.kt`: Entdecken, Hero-Banner, Medienreihen, **DetailDialog** (Technik-Etiketten, Markierungen), StartHero, ContinueWatchingRow
 - `ConfigScreen.kt`: `ConfigDialog`, Launcher Konfiguration mit Unterseiten (Jellyfin, Seerr, Design, Dienste, Genres, AirPlay, HA, Menütaste)
 - `TopBar.kt`: obere Leiste (Tab-Kapsel, Systemkapsel), Lupe und Ausfahr-Animation der Suche
 - `Search.kt`: Suche (`SearchState`, Seerr-Suche mit Verzögerung, Dropdown mit 3 Treffern, Popup mit allen Treffern und Filter).
+- `Bausteine.kt`: einheitliche Bausteine (Textknopf `PillButton` mit Symbol im Kreis, Symbolknopf `IconButton`/`CloseButton`, Auswahl-Chip `SelectChip`, `StepperValue`, Eingabefeld `inputFrame`)
 - `Palette.kt`: Farben hell/dunkel. `Theme.kt`: Textstile (`DisplayFont`/`TextFont`), `appleSpring()`. `AppFonts.kt`: Inter oder eigene Schrift aus `filesDir/schrift/` (vom Installer, `config.font`)
 - `Icons.kt`: gezeichnete Symbole. `Avatar.kt`, `LongPress.kt` (`okKey`)
 

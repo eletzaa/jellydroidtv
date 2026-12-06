@@ -134,8 +134,20 @@ private fun StatusChip(status: HitStatus, onFocusedRow: Boolean, small: Boolean 
             else Color(0xFFFFC86E).copy(alpha = .2f) to (if (light) Color(0xFF7A4700) else Color(0xFFFFD08A))
         HitStatus.Missing -> if (onFocusedRow) InkInverse to Ink else Ink.copy(alpha = .12f) to Ink
     }
-    Box(Modifier.clip(RoundedCornerShape(50)).background(bg).padding(horizontal = if (small) 9.dp else 11.dp, vertical = if (small) 3.dp else 4.dp)) {
-        Text(status.label, style = LauncherType.Tile.copy(fontSize = if (small) 11.sp else 12.sp), color = fg)
+    val (glyph, label) = splitGlyph(status.label)
+    Row(
+        Modifier.clip(RoundedCornerShape(50)).background(bg)
+            .padding(start = if (glyph != null) (if (small) 3.dp else 4.dp) else (if (small) 9.dp else 11.dp), end = if (small) 9.dp else 11.dp, top = if (small) 3.dp else 4.dp, bottom = if (small) 3.dp else 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        if (glyph != null) {
+            val d = if (small) 14.dp else 16.dp
+            Box(Modifier.size(d).clip(CircleShape).background(fg.copy(alpha = .16f)), contentAlignment = Alignment.Center) {
+                PlusIcon(fg, Modifier.size(d - 6.dp))
+            }
+        }
+        Text(label, style = LauncherType.Tile.copy(fontSize = if (small) 11.sp else 12.sp), color = fg)
     }
 }
 
@@ -157,8 +169,8 @@ fun SearchDropdown(state: SearchState, modifier: Modifier = Modifier) {
         enter = fadeIn(tween(200)) + scaleIn(tween(260), initialScale = .97f, transformOrigin = TransformOrigin(0f, 0f)),
         exit = fadeOut(tween(150)) + scaleOut(tween(150), targetScale = .98f, transformOrigin = TransformOrigin(0f, 0f)),
     ) {
-        // Konzentrisch: außen 24 = innen 16 + Abstand 8
-        val shape = RoundedCornerShape(24.dp)
+        // Konzentrisch: außen 28 = Treffer 20 + Abstand 8
+        val shape = RoundedCornerShape(28.dp)
         val q = state.query.trim()
         val top = state.results.take(3)
         Column(
@@ -192,7 +204,7 @@ fun SearchDropdown(state: SearchState, modifier: Modifier = Modifier) {
                     if (state.results.size > 3) {
                         Spacer(Modifier.height(8.dp))
                         MoreButton(
-                            "Mehr anzeigen   ${state.results.size}",
+                            "Mehr anzeigen · ${state.results.size}",
                             onClick = { state.filter = 0; state.popup = true },
                             modifier = Modifier.focusRequester(state.more).focusProperties { down = FocusRequester.Cancel },
                         )
@@ -203,21 +215,10 @@ fun SearchDropdown(state: SearchState, modifier: Modifier = Modifier) {
     }
 }
 
+/** „Mehr anzeigen“: Textknopf über die ganze Breite. */
 @Composable
 private fun MoreButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    Box(
-        modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(if (focused) Ink else Ink.copy(alpha = .12f))
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(vertical = 12.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text, style = LauncherType.Tab.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), color = if (focused) InkInverse else Ink)
-    }
+    PillButton(text, primary = false, onClick = onClick, modifier = modifier.fillMaxWidth(), fill = true)
 }
 
 @Composable
@@ -229,7 +230,7 @@ private fun Info(text: String) {
 private fun HitRow(item: MediaItem, query: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(20.dp)
     Row(
         modifier
             .fillMaxWidth()
@@ -300,7 +301,8 @@ fun SearchField(state: SearchState, onFocused: (Boolean) -> Unit, modifier: Modi
                     .padding(end = 2.dp)
                     .size(26.dp)
                     .clip(CircleShape)
-                    .background(if (cf) Ink else Ink.copy(alpha = .16f))
+                    .background(if (cf) Ink else Ink.copy(alpha = .10f))
+                    .border(1.dp, Ink.copy(alpha = if (cf) 0f else .25f), CircleShape)
                     .clickable(interactionSource = ci, indication = null) { state.query = ""; runCatching { state.field.requestFocus() } },
                 contentAlignment = Alignment.Center,
             ) { CloseIcon(if (cf) InkInverse else Ink, Modifier.size(11.dp)) }
@@ -354,7 +356,7 @@ fun SearchPopup(state: SearchState) {
                         }
                     }
                 }
-                CloseButton({ state.popup = false }, Modifier.align(Alignment.TopEnd).padding(top = 24.dp, end = 24.dp))
+                CloseButton({ state.popup = false }, Modifier.align(Alignment.TopEnd).padding(top = 28.dp, end = 24.dp))
             }
         }
     }
@@ -365,15 +367,10 @@ private fun PopupField(state: SearchState, modifier: Modifier) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val keyboard = LocalSoftwareKeyboardController.current
-    val shape = RoundedCornerShape(50)
     Row(
         modifier
             .fillMaxWidth()
-            .height(40.dp)
-            .clip(shape)
-            .background(Ink.copy(alpha = if (focused) .13f else .08f))
-            .border(if (focused) 2.dp else 1.dp, Ink.copy(alpha = if (focused) .9f else .2f), shape)
-            .padding(horizontal = 16.dp),
+            .inputFrame(focused),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -383,7 +380,7 @@ private fun PopupField(state: SearchState, modifier: Modifier) {
             onValueChange = { state.query = it },
             singleLine = true,
             interactionSource = interaction,
-            textStyle = LauncherType.Tab.copy(fontSize = 17.sp, color = Ink),
+            textStyle = InputText.copy(color = Ink),
             cursorBrush = SolidColor(Ink),
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
@@ -393,20 +390,7 @@ private fun PopupField(state: SearchState, modifier: Modifier) {
 }
 
 @Composable
-private fun FilterChip(text: String, selected: Boolean, onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    val bg = when { focused -> Ink; selected -> Ink.copy(alpha = .24f); else -> Ink.copy(alpha = .08f) }
-    Box(
-        Modifier
-            .clip(RoundedCornerShape(50))
-            .background(bg)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 6.dp),
-    ) {
-        Text(text, style = LauncherType.Tile.copy(fontSize = 13.sp, fontWeight = FontWeight.Medium), color = if (focused) InkInverse else Ink)
-    }
-}
+private fun FilterChip(text: String, selected: Boolean, onClick: () -> Unit) = SelectChip(text, selected, onClick)
 
 @Composable
 private fun GridTile(item: MediaItem, onClick: () -> Unit, modifier: Modifier = Modifier) {

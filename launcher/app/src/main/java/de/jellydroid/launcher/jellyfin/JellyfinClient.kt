@@ -62,7 +62,7 @@ data class MediaItem(
     val subtitle: String?
         get() = when {
             type == "Episode" -> listOfNotNull(episodeLabel, name).joinToString(" · ")
-            else -> listOfNotNull(de.jellydroid.launcher.data.Services.byKey(service)?.name ?: seerrLabel, year?.toString(), runtimeMin?.let { "$it Min." }, genres.firstOrNull()).joinToString(" · ").ifBlank { null }
+            else -> listOfNotNull(de.jellydroid.launcher.data.Services.byKey(service)?.name ?: seerrLabel, year?.toString(), runtimeMin?.let { "$it Min" }, genres.firstOrNull()).joinToString(" · ").ifBlank { null }
         }
 }
 

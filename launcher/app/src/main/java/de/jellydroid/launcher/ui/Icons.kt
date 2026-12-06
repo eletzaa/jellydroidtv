@@ -102,17 +102,17 @@ fun AirPlayIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.s
 
 @Composable
 fun BackIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
-    line24(color, 2.2f, 14.5f, 6f, 8.5f, 12f, 14.5f, 18f)
+    line24(color, 3.4f, 14.5f, 6f, 8.5f, 12f, 14.5f, 18f)
 }
 
 @Composable
 fun ChevronRightIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
-    line24(color, 2.4f, 9.5f, 6f, 15.5f, 12f, 9.5f, 18f)
+    line24(color, 3.4f, 9.5f, 6f, 15.5f, 12f, 9.5f, 18f)
 }
 
 @Composable
 fun ChevronDownIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
-    line24(color, 2.4f, 6.5f, 9.5f, 12f, 15f, 17.5f, 9.5f)
+    line24(color, 3.4f, 6.5f, 9.5f, 12f, 15f, 17.5f, 9.5f)
 }
 
 @Composable
@@ -174,4 +174,30 @@ fun CheckIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.siz
 fun CloseIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
     line24(color, 2.4f, 6.5f, 6.5f, 17.5f, 17.5f)
     line24(color, 2.4f, 17.5f, 6.5f, 6.5f, 17.5f)
+}
+
+@Composable
+fun PlayIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
+    val k = size.minDimension / 24f
+    val p = androidx.compose.ui.graphics.Path().apply { moveTo(8f * k, 5.2f * k); lineTo(8f * k, 18.8f * k); lineTo(19f * k, 12f * k); close() }
+    drawPath(p, color)
+    drawPath(p, color, style = Stroke(1.6f * k, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+}
+
+@Composable
+fun PlusIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
+    line24(color, 2.6f, 12f, 6f, 12f, 18f)
+    line24(color, 2.6f, 6f, 12f, 18f, 12f)
+}
+
+@Composable
+fun ClockIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
+    circle24(color, 2.2f, 12f, 12f, 7.5f)
+    line24(color, 2.2f, 12f, 8f, 12f, 12f, 14.8f, 13.8f)
+}
+
+/** Pfeil nach links bzw. rechts für Stepper-Werte (fett, wie Zurück/Untermenü). */
+@Composable
+fun ChevronLeftIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
+    line24(color, 3.4f, 14.5f, 6f, 8.5f, 12f, 14.5f, 18f)
 }

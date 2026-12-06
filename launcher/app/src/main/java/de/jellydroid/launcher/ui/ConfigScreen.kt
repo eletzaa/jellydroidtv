@@ -333,10 +333,7 @@ private val RowShape = RoundedCornerShape(24.dp)
 private val CtlShape = RoundedCornerShape(16.dp)
 private val OnText = Color(0xFF0D1220)
 
-@Composable
-private fun rowBackground(focused: Boolean) = if (focused) Ink.copy(alpha = .14f) else Ink.copy(alpha = .04f)
-
-/** Zeilenrahmen: 48 hoch, Rundung 24, Text 20 vom Rand, Knöpfe rechts 8 vom Rand. */
+/** Zeilenrahmen: 48 hoch, rund, Text 20 vom Rand, Knöpfe rechts 8 vom Rand. Fokus voll Ink. */
 @Composable
 private fun RowFrame(focused: Boolean, modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     Row(
@@ -345,27 +342,43 @@ private fun RowFrame(focused: Boolean, modifier: Modifier = Modifier, content: @
             .padding(bottom = 8.dp)
             .height(48.dp)
             .clip(RowShape)
-            .background(rowBackground(focused))
-            .border(if (focused) 2.dp else 1.dp, Ink.copy(alpha = if (focused) .85f else .1f), RowShape)
+            .background(if (focused) Ink else Ink.copy(alpha = .04f))
+            .border(1.dp, Ink.copy(alpha = if (focused) 0f else .1f), RowShape)
             .padding(start = 20.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )
 }
 
-/** Wertkasten in einer Zeile (32 hoch, Rundung 16). */
+private val RowLabel get() = LauncherType.Body.copy(fontSize = 15.sp)
+
+@Composable
+private fun rowInk(focused: Boolean) = if (focused) InkInverse else Ink
+
+/** Wertpille in einer Zeile (32 hoch, rund, Display Medium 14). Auf fokussierter Zeile Inv 16 %. */
 @Composable
 private fun RowValue(text: String, on: Boolean = false, rowFocused: Boolean = false, minWidth: androidx.compose.ui.unit.Dp = 0.dp) {
+    val bg = when {
+        on && rowFocused -> ToggleOnFocused
+        on -> LauncherColors.Ok
+        rowFocused -> OnFocusCircle
+        else -> Ink.copy(alpha = .10f)
+    }
+    val fg = when {
+        on && rowFocused -> Color.White
+        on -> OnText
+        else -> rowInk(rowFocused)
+    }
     Box(
         Modifier
             .height(32.dp)
             .widthIn(min = minWidth)
             .clip(CtlShape)
-            .background(if (on) LauncherColors.Ok else Ink.copy(alpha = if (rowFocused) .18f else .10f))
+            .background(bg)
             .padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = LauncherType.Body.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), color = if (on) OnText else Ink, maxLines = 1)
+        Text(text, style = ChipText, color = fg, maxLines = 1)
     }
 }
 
@@ -374,13 +387,14 @@ private fun RowValue(text: String, on: Boolean = false, rowFocused: Boolean = fa
 private fun NavRow(label: String, value: String, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    val fg = rowInk(focused)
     RowFrame(focused, Modifier.clickable(interactionSource = interaction, indication = null, onClick = onClick)) {
-        Text(label, style = LauncherType.Body.copy(fontSize = 15.sp), color = Ink, modifier = Modifier.weight(1f))
-        Text(value, style = LauncherType.Body.copy(fontSize = 15.sp), color = InkDim, maxLines = 1, modifier = Modifier.padding(end = 10.dp))
+        Text(label, style = RowLabel, color = fg, modifier = Modifier.weight(1f))
+        Text(value, style = RowLabel, color = if (focused) fg.copy(alpha = .62f) else InkDim, maxLines = 1, modifier = Modifier.padding(end = 10.dp))
         Box(
-            Modifier.size(32.dp).clip(CircleShape).background(if (focused) Ink else Ink.copy(alpha = .12f)),
+            Modifier.size(32.dp).clip(CircleShape).background(if (focused) OnFocusCircle else Ink.copy(alpha = .12f)),
             contentAlignment = Alignment.Center,
-        ) { ChevronRightIcon(if (focused) InkInverse else Ink, Modifier.size(15.dp)) }
+        ) { ChevronRightIcon(fg, Modifier.size(15.dp)) }
     }
 }
 
@@ -402,8 +416,8 @@ private fun StepperRow(label: String, value: String, onStep: (Int) -> Unit) {
             }
             .focusable(interactionSource = interaction),
     ) {
-        Text(label, style = LauncherType.Body.copy(fontSize = 15.sp), color = Ink, modifier = Modifier.weight(1f))
-        RowValue("‹   $value   ›", rowFocused = focused, minWidth = 120.dp)
+        Text(label, style = RowLabel, color = rowInk(focused), modifier = Modifier.weight(1f))
+        StepperValue(value, rowFocused = focused, minWidth = 140.dp)
     }
 }
 
@@ -413,31 +427,15 @@ private fun ToggleRow(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     RowFrame(focused, Modifier.clickable(interactionSource = interaction, indication = null) { onChange(!on) }) {
-        Text(label, style = LauncherType.Body.copy(fontSize = 15.sp), color = Ink, modifier = Modifier.weight(1f))
+        Text(label, style = RowLabel, color = rowInk(focused), modifier = Modifier.weight(1f))
         RowValue(if (on) "An" else "Aus", on = on, rowFocused = focused, minWidth = 56.dp)
     }
 }
 
-/** Auswahlknopf (32 hoch, Rundung 16). Gewählt ist grün. */
+/** Auswahl-Chip (siehe [SelectChip]). */
 @Composable
-private fun Choice(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    val bg = when { selected -> LauncherColors.Ok; focused -> Ink; else -> Ink.copy(alpha = .10f) }
-    Box(
-        modifier
-            .height(32.dp)
-            .clip(CtlShape)
-            .background(bg)
-            .then(if (focused && selected) Modifier.border(2.dp, Ink, CtlShape) else Modifier)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 14.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text, style = LauncherType.Body.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), maxLines = 1,
-            color = when { selected -> OnText; focused -> InkInverse; else -> Ink })
-    }
-}
+private fun Choice(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) =
+    SelectChip(text, selected, onClick, modifier)
 
 /** Kasten für Auswahlknöpfe: Rundung 24, Abstand 8. */
 @Composable
@@ -454,39 +452,17 @@ private fun ChoiceBox(content: @Composable () -> Unit) {
     ) { content() }
 }
 
-/** Knopf für Aktionen (48 hoch, Rundung 24). */
+/** Knopf für Aktionen: Textknopf (40 hoch, rund). */
 @Composable
 private fun ConfigButton(text: String, primary: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    Box(
-        modifier
-            .padding(bottom = 8.dp)
-            .height(48.dp)
-            .clip(RowShape)
-            .background(when { focused -> Ink; primary -> Ink.copy(alpha = .22f); else -> Ink.copy(alpha = .10f) })
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 24.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text, style = LauncherType.Body.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), color = if (focused) InkInverse else Ink)
-    }
+    PillButton(text, primary, onClick, modifier.padding(bottom = 8.dp))
 }
 
-/** Kopf der Untermenüs: runder Zurück-Knopf, Titel, rechts der Verbindungsstatus. */
+/** Kopf der Untermenüs: runder Zurück-Knopf (Symbolknopf 48), Titel, rechts der Verbindungsstatus. */
 @Composable
 private fun PageHeader(title: String, onBack: () -> Unit, ok: Boolean?) {
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .background(if (focused) Ink else Ink.copy(alpha = .12f))
-                .clickable(interactionSource = interaction, indication = null, onClick = onBack),
-            contentAlignment = Alignment.Center,
-        ) { BackIcon(if (focused) InkInverse else Ink, Modifier.size(20.dp)) }
+        IconButton(onBack, size = 48.dp) { BackIcon(it, Modifier.size(20.dp)) }
         Spacer(Modifier.width(16.dp))
         Text(title, style = LauncherType.Headline.copy(fontSize = 28.sp), color = Ink, modifier = Modifier.weight(1f))
         if (ok != null) StatusPill(ok)
@@ -543,7 +519,7 @@ private fun TextInput(label: String, value: String, onChange: (String) -> Unit, 
         onValueChange = onChange,
         singleLine = true,
         interactionSource = interaction,
-        textStyle = LauncherType.Body.copy(color = Ink, fontSize = 17.sp),
+        textStyle = InputText.copy(color = Ink),
         cursorBrush = androidx.compose.ui.graphics.SolidColor(Ink),
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
             keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri,
@@ -553,11 +529,8 @@ private fun TextInput(label: String, value: String, onChange: (String) -> Unit, 
         modifier = modifier
             .padding(bottom = 8.dp)
             .fillMaxWidth()
-            .height(48.dp)
-            .clip(RowShape)
-            .background(Ink.copy(alpha = if (focused) .14f else .06f))
-            .border(if (focused) 2.dp else 1.dp, Ink.copy(alpha = if (focused) .9f else .2f), RowShape)
-            .padding(horizontal = 20.dp, vertical = 13.dp),
+            .inputFrame(focused),
+        decorationBox = { inner -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) { inner() } },
     )
 }
 

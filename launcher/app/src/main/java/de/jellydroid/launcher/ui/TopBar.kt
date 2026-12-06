@@ -153,7 +153,10 @@ private fun TabCapsule(
             .clip(capsuleShape)
             .then(if (fieldFocused) Modifier.border(2.dp, Ink.copy(alpha = .85f), capsuleShape) else Modifier)
             .padding(5.dp)
-            .onFocusChanged { rowFocused = it.hasFocus },
+            .onFocusChanged { rowFocused = it.hasFocus }
+            // Von unten (und von der Systemkapsel) immer auf den aktiven Tab, nie auf die Lupe
+            .focusProperties { enter = { if (search.open) FocusRequester.Default else tabFocus.getOrNull(selected) ?: FocusRequester.Default } }
+            .focusGroup(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Lupe(search, onFocused = { lupeFocused = it }, onOpen = { search.open = true })
@@ -179,7 +182,11 @@ private fun TabCapsule(
                         .width(with(density) { lensW.toDp() })
                         .height(34.dp)
                         .graphicsLayer { alpha = (1f - p * 2.5f).coerceIn(0f, 1f) }
-                        .glass(tint = if (tabFocused) 0.78f else 0.06f, alpha = (1f - p * 2.5f).coerceIn(0f, 1f)),
+                        .then(
+                            // Fokus auf einem Tab: Linse voll Ink. Sonst (auch bei Lupen-Fokus) grau mit hellem Rand.
+                            if (tabFocused) Modifier.background(Ink.copy(alpha = (1f - p * 2.5f).coerceIn(0f, 1f)), CircleShape)
+                            else Modifier.glass(tint = 0.06f, alpha = (1f - p * 2.5f).coerceIn(0f, 1f)),
+                        ),
                 )
             }
             if (p < 1f) Row(
@@ -321,7 +328,7 @@ private fun SystemCapsule(actions: SystemActions, modifier: Modifier = Modifier)
 private fun CircleButton(onClick: () -> Unit, content: @Composable (Color) -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val bg by animateColorAsState(if (focused) Ink.copy(alpha = .9f) else Color.Transparent, label = "btn")
+    val bg by animateColorAsState(if (focused) Ink else Color.Transparent, label = "btn")
     Box(
         Modifier
             .size(34.dp)
