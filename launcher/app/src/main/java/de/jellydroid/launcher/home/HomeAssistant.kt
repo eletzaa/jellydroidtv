@@ -302,6 +302,7 @@ object HomeAssistant {
 
     fun openDoor(context: Context): Boolean {
         val id = HaPrefs(context).doorButton.takeIf { it.isNotBlank() } ?: return false
+        if (ws == null || status != HaStatus.Ready) return false
         if (id.startsWith("lock.")) call("lock", "unlock", id) else call("button", "press", id)
         return true
     }
