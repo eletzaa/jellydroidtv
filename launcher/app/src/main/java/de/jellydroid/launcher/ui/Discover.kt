@@ -278,7 +278,6 @@ fun SeerrLoginDialog(seerr: SeerrState, onDismiss: () -> Unit) {
 private fun LoginField(label: String, value: String, onChange: (String) -> Unit, password: Boolean, modifier: Modifier = Modifier, onDone: () -> Unit = {}) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(16.dp)
     Column {
         Text(label, style = LauncherType.Body.copy(fontSize = 12.sp), color = Ink.copy(alpha = .7f))
         Spacer(Modifier.height(4.dp))
@@ -287,7 +286,7 @@ private fun LoginField(label: String, value: String, onChange: (String) -> Unit,
             onValueChange = onChange,
             singleLine = true,
             interactionSource = interaction,
-            textStyle = LauncherType.Body.copy(color = Ink, fontSize = 18.sp),
+            textStyle = InputText.copy(color = Ink),
             cursorBrush = androidx.compose.ui.graphics.SolidColor(Ink),
             visualTransformation = if (password) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
@@ -296,12 +295,10 @@ private fun LoginField(label: String, value: String, onChange: (String) -> Unit,
                 imeAction = if (password) androidx.compose.ui.text.input.ImeAction.Done else androidx.compose.ui.text.input.ImeAction.Next,
             ),
             keyboardActions = androidx.compose.foundation.text.KeyboardActions(onNext = { onDone() }, onDone = { onDone() }),
+            decorationBox = { inner -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) { inner() } },
             modifier = modifier
                 .fillMaxWidth()
-                .clip(shape)
-                .background(Ink.copy(alpha = if (focused) .16f else .08f))
-                .border(if (focused) 2.dp else 1.dp, Ink.copy(alpha = if (focused) .9f else .2f), shape)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .inputFrame(focused),
         )
     }
 }
@@ -593,50 +590,6 @@ private fun Badge(label: String, value: String, bg: Color, fg: Color) {
             Text(label, style = LauncherType.Tile.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold), color = fg)
         }
         Text(" $value", style = LauncherType.Body.copy(fontWeight = FontWeight.SemiBold), color = Ink)
-    }
-}
-
-/** Runder Schließen-Knopf mit Kreuz (Detail-Popup oben rechts). */
-@Composable
-fun CloseButton(onClick: () -> Unit, modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 38.dp) {
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    val scale by animateFloatAsState(if (focused) 1.1f else 1f, appleSpring(), label = "close")
-    Box(
-        modifier
-            .size(size)
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(CircleShape)
-            .background(if (focused) Ink else Color(0x66000000))
-            .border(1.dp, Ink.copy(alpha = if (focused) 0f else .3f), CircleShape)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        CloseIcon(if (focused) InkInverse else Ink, Modifier.size(16.dp))
-    }
-}
-
-@Composable
-fun PillButton(text: String, primary: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    val scale by animateFloatAsState(if (focused) 1.06f else 1f, appleSpring(), label = "pill")
-    val shape = RoundedCornerShape(50)
-    val bg = when {
-        focused -> Ink
-        primary -> Ink.copy(alpha = .22f)
-        else -> Ink.copy(alpha = .10f)
-    }
-    Box(
-        modifier
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(shape)
-            .background(bg)
-            .border(1.dp, Ink.copy(alpha = if (focused) 0f else .25f), shape)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 9.dp),
-    ) {
-        Text(text, style = LauncherType.Tab, color = if (focused) InkInverse else Ink)
     }
 }
 

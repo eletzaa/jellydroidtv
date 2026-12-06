@@ -43,6 +43,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
@@ -262,16 +265,35 @@ fun Sidebar(start: SideView, actions: SidebarActions, onClose: () -> Unit, visib
 
 // ---------- Bausteine ----------
 
-/** Fokus wie auf dem TV: leicht größer, weißer Rand. */
+/** true, solange der umgebende Knopf/Chip/Zeile (volle Fläche) fokussiert ist. */
+private val LocalSideFocused = compositionLocalOf { false }
+
+/** Schrift auf Knöpfen, Chips und Zeilen: invertiert, wenn fokussiert. */
+private val sideInk: Color @Composable get() = if (LocalSideFocused.current) S.OnSelected else S.Text
+/** Nebentext und Symbole in Zeilen: auf Fokus invertiert mit 62 %. */
+private val sideDim: Color @Composable get() = if (LocalSideFocused.current) S.OnSelected.copy(alpha = .62f) else S.Dim
+
+/**
+ * Fokus der Kacheln (Schnell, Gerät, Szene, Heizung): die Farbe bleibt, darüber eine weiße
+ * Aufhellung (soft-light) und ein Rahmen 2,5 innen. Kein Vergrößern, so bleiben alle Abstände gleich.
+ */
 @Composable
 private fun Modifier.sideFocus(interaction: MutableInteractionSource, shape: Shape): Modifier {
     val focused by interaction.collectIsFocusedAsState()
-    // Kein Vergrößern: der Rahmen liegt innen, so bleiben alle Abstände gleich
+    val veil = if (Pal.light) Color(0x8CFFFFFF) else Color(0x38FFFFFF)
     return this
         .zIndex(if (focused) 1f else 0f)
-        .border(if (focused) 2.dp else 0.dp, if (focused) S.Focus else Color.Transparent, shape)
+        .drawWithContent {
+            drawContent()
+            if (focused) drawRect(veil, blendMode = androidx.compose.ui.graphics.BlendMode.Softlight)
+        }
+        .border(if (focused) 2.5.dp else 0.dp, if (focused) S.Focus else Color.Transparent, shape)
 }
 
+/**
+ * [fill] = Knopf, Chip oder Zeile: Fokus füllt die Fläche voll (wie im Launcher), Schrift invertiert,
+ * kein Rahmen. [outline] = Rand im Ruhezustand. Sonst Kachel-Fokus ([sideFocus]).
+ */
 @Composable
 private fun Pressable(
     shape: Shape,
@@ -280,6 +302,9 @@ private fun Pressable(
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     onFocus: (() -> Unit)? = null,
+    fill: Boolean = false,
+    outline: Color? = null,
+    focusBorder: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -287,20 +312,33 @@ private fun Pressable(
     LaunchedEffect(focused) { if (focused) onFocus?.invoke() }
     Box(
         modifier
-            .sideFocus(interaction, shape)
+            .then(if (fill) Modifier.zIndex(if (focused) 1f else 0f) else Modifier.sideFocus(interaction, shape))
             .clip(shape)
-            .background(background)
+            .background(if (fill && focused && !focusBorder) S.Selected else background)
+            .then(
+                when {
+                    fill && focused && focusBorder -> Modifier.border(2.dp, S.Focus, shape)
+                    outline != null && !(fill && focused) -> Modifier.border(1.dp, outline, shape)
+                    else -> Modifier
+                },
+            )
             .then(if (onLongClick != null) Modifier.okKey(onClick, onLongClick) else Modifier)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
-        content = content,
-    )
+    ) {
+        CompositionLocalProvider(LocalSideFocused provides (fill && focused && !focusBorder)) { content() }
+    }
 }
+
+/** Symbolknopf der Sidebar: rund, Text 10 % + Rand 25 %, Fokus voll. */
+@Composable
+private fun SideIconButton(onClick: () -> Unit, modifier: Modifier, onFocus: (() -> Unit)? = null, content: @Composable BoxScope.() -> Unit) =
+    Pressable(CircleShape, S.Text.copy(alpha = .10f), onClick, modifier, onFocus = onFocus, fill = true, outline = S.Text.copy(alpha = .25f), content = content)
 
 @Composable
 private fun BackHeader(title: String, sub: String? = null, onBack: () -> Unit, focus: FocusRequester? = null) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Pressable(CircleShape, S.Button, onBack, Modifier.size(31.dp).then(focus?.let { Modifier.focusRequester(it) } ?: Modifier)) {
-            BackIcon(S.Text, Modifier.align(Alignment.Center).size(16.dp))
+        SideIconButton(onBack, Modifier.size(32.dp).then(focus?.let { Modifier.focusRequester(it) } ?: Modifier)) {
+            BackIcon(sideInk, Modifier.align(Alignment.Center).size(16.dp))
         }
         Column {
             Text(title, style = disp(19f, FontWeight.Bold).copy(letterSpacing = (-0.02).em), color = S.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -341,8 +379,8 @@ private fun MainView(actions: SidebarActions, lastFocus: Int, onFocusIndex: (Int
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Pressable(CircleShape, S.Button, { go(SideView.Settings) }, Modifier.size(40.dp).focusRequester(focus[0]), onFocus = { onFocusIndex(0) }) {
-                        GearIcon(S.Text, Modifier.align(Alignment.Center).size(20.dp))
+                    SideIconButton({ go(SideView.Settings) }, Modifier.size(40.dp).focusRequester(focus[0]), onFocus = { onFocusIndex(0) }) {
+                        GearIcon(sideInk, Modifier.align(Alignment.Center).size(20.dp))
                     }
                     Text("Einstellungen", style = txt(10.5f), color = S.Dim)
                 }
@@ -437,11 +475,11 @@ private fun SettingsView(actions: SidebarActions, onBack: () -> Unit) {
 
 @Composable
 private fun ListRow(label: String, icon: (@Composable (Color) -> Unit)?, modifier: Modifier = Modifier, meta: String? = null, onClick: () -> Unit) {
-    Pressable(RoundedCornerShape(16.dp), S.Tile, onClick, modifier.fillMaxWidth()) {
+    Pressable(RoundedCornerShape(16.dp), S.Tile, onClick, modifier.fillMaxWidth(), fill = true, outline = S.Edge) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-            icon?.invoke(S.Dim)
-            Text(label, style = disp(13.5f), color = S.Text, modifier = Modifier.weight(1f))
-            if (meta != null) Text(meta, style = txt(11f, FontWeight.Medium), color = S.Dim)
+            icon?.invoke(sideDim)
+            Text(label, style = disp(13.5f), color = sideInk, modifier = Modifier.weight(1f))
+            if (meta != null) Text(meta, style = txt(11f, FontWeight.Medium), color = sideDim)
         }
     }
 }
@@ -537,9 +575,11 @@ private fun HaView(
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     HaFilter.entries.forEach { f ->
                         val sel = f == filter
-                        Pressable(RoundedCornerShape(50), if (sel) S.Selected else S.Tile, { filter = f }) {
-                            Text(f.label, style = disp(11f, FontWeight.Medium), color = if (sel) S.OnSelected else S.Text,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp))
+                        // Auswahl-Chip wie im Launcher: gewählt grün, Fokus voll, gewählt + Fokus grün mit Rand
+                        Pressable(RoundedCornerShape(50), if (sel) de.jellydroid.launcher.ui.ChoiceGreen else S.Text.copy(alpha = .10f), { filter = f },
+                            Modifier.height(32.dp), fill = true, focusBorder = sel) {
+                            Text(f.label, style = disp(14f, FontWeight.Medium), color = if (sel) Color(0xFF0D1220) else sideInk,
+                                modifier = Modifier.align(Alignment.Center).padding(horizontal = 14.dp))
                         }
                     }
                 }
@@ -576,8 +616,8 @@ private fun HaView(
 private fun RoomHeader(name: String, open: Boolean, onBack: () -> Unit, back: FocusRequester, chevron: FocusRequester, onToggle: () -> Unit) {
     val turn by animateFloatAsState(if (open) 180f else 0f, appleSpring(), label = "chev")
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Pressable(CircleShape, S.Button, onBack, Modifier.size(31.dp).focusRequester(back)) {
-            BackIcon(S.Text, Modifier.align(Alignment.Center).size(16.dp))
+        SideIconButton(onBack, Modifier.size(32.dp).focusRequester(back)) {
+            BackIcon(sideInk, Modifier.align(Alignment.Center).size(16.dp))
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.weight(1f, fill = false)) {
             Box(
@@ -590,8 +630,8 @@ private fun RoomHeader(name: String, open: Boolean, onBack: () -> Unit, back: Fo
             ) {
                 Text(name, style = disp(19f, FontWeight.Bold).copy(letterSpacing = (-0.02).em), color = S.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Pressable(CircleShape, S.Button, onToggle, Modifier.size(24.dp).focusRequester(chevron)) {
-                ChevronDownIcon(S.Text, Modifier.align(Alignment.Center).size(13.dp).graphicsLayer { rotationZ = turn })
+            SideIconButton(onToggle, Modifier.size(24.dp).focusRequester(chevron)) {
+                ChevronDownIcon(sideInk, Modifier.align(Alignment.Center).size(13.dp).graphicsLayer { rotationZ = turn })
             }
         }
     }
@@ -609,11 +649,11 @@ private fun RoomList(rooms: List<Pair<String, String>>, current: String?, home: 
         rooms.forEachIndexed { i, (id, label) ->
             val sel = id == current
             Pressable(RoundedCornerShape(16.dp), if (sel) S.QTileOn else Color.Transparent, { onPick(id) },
-                Modifier.fillMaxWidth().then(if (sel || (current !in rooms.map { it.first } && i == 0)) Modifier.focusRequester(first) else Modifier)) {
+                Modifier.fillMaxWidth().then(if (sel || (current !in rooms.map { it.first } && i == 0)) Modifier.focusRequester(first) else Modifier), fill = true) {
                 Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(label, style = disp(13f, if (sel) FontWeight.SemiBold else FontWeight.Medium), color = S.Text,
+                    Text(label, style = disp(13f, if (sel) FontWeight.SemiBold else FontWeight.Medium), color = sideInk,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    if (id == home) TvIcon(S.Dim, Modifier.size(14.dp))
+                    if (id == home) TvIcon(sideDim, Modifier.size(14.dp))
                 }
             }
         }
@@ -835,8 +875,8 @@ private fun SetupCard(onDone: () -> Unit) {
         } else {
             Text("Kein Netzwerk", style = txt(12f), color = S.Dim)
         }
-        Pressable(RoundedCornerShape(50), S.Tile, onDone, Modifier.focusRequester(close)) {
-            Text("Schließen", style = disp(11.5f, FontWeight.Medium), color = S.Text, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
+        Pressable(RoundedCornerShape(50), S.Text.copy(alpha = .10f), onDone, Modifier.height(40.dp).focusRequester(close), fill = true, outline = S.Text.copy(alpha = .25f)) {
+            Text("Schließen", style = disp(15f, FontWeight.Medium), color = sideInk, modifier = Modifier.align(Alignment.Center).padding(horizontal = 20.dp))
         }
     }
 }
