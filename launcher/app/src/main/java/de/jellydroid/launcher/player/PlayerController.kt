@@ -81,6 +81,9 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
 
     // Nächste Folge
     var nextShownAt by mutableLongStateOf(0L); private set
+    /** Abgelaufene Zeit des Countdowns; zählt nur, solange abgespielt wird. */
+    var nextElapsedMs by mutableLongStateOf(0L); private set
+    private var lastTickAt = 0L
     private var nextOff = false
 
     // Leistungsanzeige
@@ -160,7 +163,7 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
 
     private suspend fun start(it: PlayItem, posMs: Long) {
         item = it; durationMs = it.durationMs; positionMs = posMs
-        intro = null; outro = null; nextShownAt = 0L; nextOff = false; started = false; droppedFrames = 0; audioDecoded = false
+        intro = null; outro = null; nextShownAt = 0L; nextElapsedMs = 0L; nextOff = false; started = false; droppedFrames = 0; audioDecoded = false
         subLines = emptyList(); subText = null; exoCues = null
         audioIndex = -1; subIndex = -1
         val src = withContext(Dispatchers.IO) { api.playbackInfo(it, DeviceProfile.build(context, maxChannels()), qualities().getOrNull(quality)?.bitrate, null, null, false) }
@@ -278,7 +281,7 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
     fun seekTo(ms: Long) {
         exo.seekTo(ms.coerceIn(0, (durationMs - 1000).coerceAtLeast(0)))
         positionMs = exo.currentPosition
-        if (nextShownAt > 0 && ms < nextAtMs()) { nextShownAt = 0L }
+        if (nextShownAt > 0 && ms < nextAtMs()) { nextShownAt = 0L; nextElapsedMs = 0L }
         reportSoon()
     }
     fun jump(deltaMs: Long) = seekTo(exo.currentPosition + deltaMs)
@@ -291,7 +294,7 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
     }
 
     fun playNext() { nextEpisode()?.let { playEpisode(it.id) } }
-    fun dismissNext() { nextOff = true; nextShownAt = 0L }
+    fun dismissNext() { nextOff = true; nextShownAt = 0L; nextElapsedMs = 0L }
 
     fun playEpisode(id: String) {
         val old = item; val oldSrc = source; val pos = exo.currentPosition
@@ -336,9 +339,12 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
         } else if (subText != null) subText = null
         // Nächste Folge
         if (nextShownAt == 0L && !nextOff && sleep != Sleep.EndOfMedium && durationMs > 60_000 && positionMs >= nextAtMs() && nextEpisode() != null && playing) {
-            nextShownAt = System.currentTimeMillis()
+            nextShownAt = System.currentTimeMillis(); nextElapsedMs = 0L
         }
-        if (nextShownAt > 0 && System.currentTimeMillis() - nextShownAt >= 10_000) { nextShownAt = 0L; playNext() }
+        val t = System.currentTimeMillis()
+        if (nextShownAt > 0 && exo.isPlaying) nextElapsedMs += (t - lastTickAt).coerceIn(0, 500)
+        lastTickAt = t
+        if (nextShownAt > 0 && nextElapsedMs >= 10_000) { nextShownAt = 0L; nextElapsedMs = 0L; playNext() }
         // Sleeptimer
         (sleep as? Sleep.At)?.let { if (System.currentTimeMillis() >= it.atMillis) { sleep = Sleep.Off; exo.pause(); exit(); return } }
         // Fortschritt alle 10 s

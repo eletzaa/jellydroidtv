@@ -101,7 +101,7 @@ private val Dim = Color(0xC7FFFFFF)
 private val PanelSurface = Color(0xF0161A24)
 
 /** Ziele, auf die der Fokus gezielt gesetzt wird. */
-private enum class F { HIDDEN, PLAY, TIMELINE, SKIP, NEXT_GO, PANEL, SETTINGS_BTN, EPISODES_BTN }
+private enum class F { HIDDEN, PLAY, TIMELINE, SKIP, NEXT_GO, PANEL, SETTINGS_BTN, EPISODES_BTN, BACK }
 
 fun fmt(ms: Long): String {
     val s = (ms / 1000).coerceAtLeast(0)
@@ -123,14 +123,19 @@ fun PlayerScreen(c: PlayerController) {
     var focusedOverlay by remember { mutableStateOf<F?>(null) }
 
     val fr = remember { F.entries.associateWith { FocusRequester() } }
+    val focusedNow = remember { androidx.compose.runtime.mutableStateMapOf<F, Boolean>() }
+    fun Modifier.track(t: F) = this.onFocusChanged { focusedNow[t] = it.isFocused }
     var want by remember { mutableStateOf<Pair<F, Int>?>(null) }
     var wantN by remember { mutableIntStateOf(0) }
     fun focus(t: F) { wantN++; want = t to wantN }
     LaunchedEffect(want) {
         val w = want ?: return@LaunchedEffect
-        withFrameNanos { }
-        withFrameNanos { }
-        runCatching { fr.getValue(w.first).requestFocus() }
+        // Ziel kann gerade erst erscheinen: einige Frames lang versuchen, bis es den Fokus meldet
+        repeat(12) {
+            withFrameNanos { }
+            runCatching { fr.getValue(w.first).requestFocus() }
+            if (focusedNow[w.first] == true) return@LaunchedEffect
+        }
     }
 
     val item = c.item
@@ -158,8 +163,8 @@ fun PlayerScreen(c: PlayerController) {
         if (ui && panel == null && seek == null && c.playing) { delay(4000); hideUi() }
     }
     // Intro-Pille und Nächste-Folge-Karte bekommen den Fokus, wenn die Leiste weg ist
-    LaunchedEffect(introOn) { if (introOn && !ui && panel == null) focus(F.SKIP) else if (!introOn && focusedOverlay == F.SKIP) focus(if (ui) F.PLAY else F.HIDDEN) }
-    LaunchedEffect(nextOn) { if (nextOn && !ui) focus(F.NEXT_GO) else if (!nextOn && focusedOverlay == F.NEXT_GO) focus(if (ui) F.PLAY else F.HIDDEN) }
+    LaunchedEffect(introOn) { if (introOn && panel == null && seek == null) focus(F.SKIP) else if (!introOn && focusedOverlay == F.SKIP) focus(if (ui) F.PLAY else F.HIDDEN) }
+    LaunchedEffect(nextOn) { if (nextOn && seek == null) focus(F.NEXT_GO) else if (!nextOn && focusedOverlay == F.NEXT_GO) focus(if (ui) F.PLAY else F.HIDDEN) }
     LaunchedEffect(Unit) { focus(F.PLAY) }
     LaunchedEffect(c.error) { if (c.error != null) { ui = true; panel = null } }
 
@@ -233,7 +238,7 @@ fun PlayerScreen(c: PlayerController) {
 
         // Fokushalter, solange keine Leiste zu sehen ist
         Box(
-            Modifier.size(1.dp).focusRequester(fr.getValue(F.HIDDEN))
+            Modifier.size(1.dp).track(F.HIDDEN).focusRequester(fr.getValue(F.HIDDEN))
                 .focusProperties { canFocus = !ui && panel == null }
                 .onFocusChanged { if (it.isFocused) focusedOverlay = null }
                 .focusable(),
@@ -246,7 +251,7 @@ fun PlayerScreen(c: PlayerController) {
 
         val showBars = ui && panel == null
         AnimatedVisibility(showBars, enter = fadeIn(tween(300)) + slideInVertically(tween(300)) { -it / 8 }, exit = fadeOut(tween(300)) + slideOutVertically(tween(300)) { -it / 8 }, modifier = Modifier.align(Alignment.TopStart)) {
-            TopBar(c, fr.getValue(F.HIDDEN)) { c.exit() }
+            TopBar(c, Modifier.track(F.BACK).focusRequester(fr.getValue(F.BACK)).focusProperties { down = fr.getValue(F.TIMELINE) }) { c.exit() }
         }
         AnimatedVisibility(showBars, enter = fadeIn(tween(300)) + slideInVertically(tween(300)) { it / 8 }, exit = fadeOut(tween(300)) + slideOutVertically(tween(300)) { it / 8 }, modifier = Modifier.align(Alignment.BottomStart)) {
             BottomBar(
@@ -257,6 +262,8 @@ fun PlayerScreen(c: PlayerController) {
                 onEpisodes = { openPanel("eps") },
                 onSettings = { openPanel("set") },
                 onOverlay = { focusedOverlay = null },
+                onTimelineUp = { focus(when { introOn -> F.SKIP; nextOn -> F.NEXT_GO; else -> F.BACK }) },
+                track = { m, t -> m.track(t) },
             )
         }
 
@@ -265,11 +272,12 @@ fun PlayerScreen(c: PlayerController) {
             PillButton(
                 "Intro überspringen", primary = true, onClick = { c.skipIntro(); activity++ },
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = overlayBottom)
-                    .focusRequester(fr.getValue(F.SKIP)).onFocusChanged { if (it.isFocused) focusedOverlay = F.SKIP },
+                    .track(F.SKIP).focusRequester(fr.getValue(F.SKIP)).onFocusChanged { if (it.isFocused) focusedOverlay = F.SKIP }
+                    .focusProperties { up = fr.getValue(F.BACK); down = fr.getValue(F.TIMELINE) },
             )
         }
         if (nextOn && next != null) {
-            NextCard(c, next, Modifier.align(Alignment.BottomEnd).padding(end = 32.dp, bottom = if (ui) 184.dp else 32.dp), fr.getValue(F.NEXT_GO), onFocus = { focusedOverlay = it }) {
+            NextCard(c, next, Modifier.align(Alignment.BottomEnd).padding(end = 32.dp, bottom = if (ui) 184.dp else 32.dp), fr.getValue(F.NEXT_GO), fr.getValue(F.BACK), fr.getValue(F.TIMELINE), onFocus = { focusedOverlay = it; focusedNow[F.NEXT_GO] = it == F.NEXT_GO }) {
                 c.dismissNext(); showUi(F.PLAY)
             }
         }
@@ -344,13 +352,13 @@ private fun Subtitles(c: PlayerController, bottom: androidx.compose.ui.unit.Dp, 
 }
 
 @Composable
-private fun TopBar(c: PlayerController, @Suppress("UNUSED_PARAMETER") hidden: FocusRequester, onBack: () -> Unit) {
+private fun TopBar(c: PlayerController, backModifier: Modifier, onBack: () -> Unit) {
     val item = c.item
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(10_000) } }
     Row(Modifier.fillMaxWidth().padding(start = 48.dp, end = 48.dp, top = 32.dp), verticalAlignment = Alignment.Top) {
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            IconButton(onBack, size = 48.dp) { BackIcon(it, Modifier.size(20.dp)) }
+            IconButton(onBack, backModifier, size = 48.dp) { BackIcon(it, Modifier.size(20.dp)) }
             Column {
                 Text(item?.title ?: "", style = LauncherType.Headline.copy(fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-0.02).sp * 28), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (!item?.line.isNullOrBlank()) Text(item!!.line, style = LauncherType.Body.copy(fontSize = 14.sp), color = Dim, modifier = Modifier.padding(top = 2.dp))
@@ -371,6 +379,8 @@ private fun BottomBar(
     onEpisodes: () -> Unit,
     onSettings: () -> Unit,
     onOverlay: () -> Unit,
+    onTimelineUp: () -> Unit,
+    track: (Modifier, F) -> Modifier,
 ) {
     val src = c.source
     val next = c.nextEpisode()
@@ -385,7 +395,7 @@ private fun BottomBar(
                 }
             }
         }
-        Timeline(c, seek, fr.getValue(F.TIMELINE), onSeek, onCommit, onCancelSeek, down = fr.getValue(F.PLAY))
+        Timeline(c, seek, fr.getValue(F.TIMELINE), onSeek, onCommit, onCancelSeek, down = fr.getValue(F.PLAY), onUp = onTimelineUp, track = { track(it, F.TIMELINE) })
         val pos = seek ?: c.positionMs
         val rest = (c.durationMs - pos).coerceAtLeast(0)
         val timeStyle = androidx.compose.ui.text.TextStyle(fontFamily = DisplayFont, fontWeight = FontWeight.Medium, fontSize = 13.sp)
@@ -397,7 +407,7 @@ private fun BottomBar(
         }
         Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconButton({ c.jump(-10_000) }, size = 48.dp) { Jump10Icon(it, false, Modifier.size(22.dp)) }
-            IconButton({ c.togglePlay() }, Modifier.focusRequester(fr.getValue(F.PLAY)), size = 48.dp) {
+            IconButton({ c.togglePlay() }, track(Modifier, F.PLAY).focusRequester(fr.getValue(F.PLAY)), size = 48.dp) {
                 if (c.playing) PauseIcon(it, Modifier.size(22.dp)) else PlayIcon(it, Modifier.size(22.dp))
             }
             IconButton({ c.jump(10_000) }, size = 48.dp) { Jump10Icon(it, true, Modifier.size(22.dp)) }
@@ -412,7 +422,7 @@ private fun BottomBar(
 
 /** Zeitleiste: Ruhe 4 dp, Fokus 8 dp mit Knopf 16; links/rechts spult mit Vorschau, OK springt hin. */
 @Composable
-private fun Timeline(c: PlayerController, seek: Long?, fr: FocusRequester, onSeek: (Boolean, Int) -> Unit, onCommit: () -> Unit, onCancelSeek: () -> Unit, down: FocusRequester) {
+private fun Timeline(c: PlayerController, seek: Long?, fr: FocusRequester, onSeek: (Boolean, Int) -> Unit, onCommit: () -> Unit, onCancelSeek: () -> Unit, down: FocusRequester, onUp: () -> Unit, track: (Modifier) -> Modifier) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val dur = c.durationMs.coerceAtLeast(1)
@@ -421,7 +431,7 @@ private fun Timeline(c: PlayerController, seek: Long?, fr: FocusRequester, onSee
     val played = (c.positionMs.toFloat() / dur).coerceIn(0f, 1f)
     val track by animateDpAsState(if (focused) 8.dp else 4.dp, tween(150), label = "tr")
     BoxWithConstraints(
-        Modifier.fillMaxWidth().height(24.dp)
+        track(Modifier.fillMaxWidth().height(24.dp))
             .focusRequester(fr)
             .focusProperties { this.down = down }
             .onKeyEvent { e ->
@@ -430,7 +440,7 @@ private fun Timeline(c: PlayerController, seek: Long?, fr: FocusRequester, onSee
                     AKey.KEYCODE_DPAD_LEFT -> { onSeek(false, e.nativeKeyEvent.repeatCount); true }
                     AKey.KEYCODE_DPAD_RIGHT -> { onSeek(true, e.nativeKeyEvent.repeatCount); true }
                     AKey.KEYCODE_DPAD_CENTER, AKey.KEYCODE_ENTER -> { onCommit(); true }
-                    AKey.KEYCODE_DPAD_UP -> true
+                    AKey.KEYCODE_DPAD_UP -> { if (seek != null) onCancelSeek(); onUp(); true }
                     AKey.KEYCODE_DPAD_DOWN -> { if (seek != null) onCancelSeek(); false }
                     else -> false
                 }
@@ -453,7 +463,11 @@ private fun Timeline(c: PlayerController, seek: Long?, fr: FocusRequester, onSee
         }
         if (seek != null) {
             val x = (w * f).coerceIn(80.dp, (w - 80.dp).coerceAtLeast(80.dp))
-            Preview(c, seek, Modifier.offset(x = x - 80.dp, y = (-118).dp))
+            Preview(c, seek, Modifier.layout { m, _ ->
+                // eigene Messung ohne die 24-dp-Höhe der Zeitleiste, sonst wird das Bild zum Schlitz
+                val p = m.measure(Constraints())
+                layout(0, 0) { p.place(x.roundToPx() - p.width / 2, -12.dp.roundToPx() - 6.dp.roundToPx() - p.height) }
+            })
         }
     }
 }
@@ -488,10 +502,10 @@ private fun Preview(c: PlayerController, posMs: Long, modifier: Modifier) {
 
 /** Karte „Nächste Folge“ (wie Klingel: Rundung 32, Innen 16), läuft 10 s und spielt dann weiter. */
 @Composable
-private fun NextCard(c: PlayerController, ep: Episode, modifier: Modifier, goFr: FocusRequester, onFocus: (F?) -> Unit, onCredits: () -> Unit) {
+private fun NextCard(c: PlayerController, ep: Episode, modifier: Modifier, goFr: FocusRequester, upFr: FocusRequester, downFr: FocusRequester, onFocus: (F?) -> Unit, onCredits: () -> Unit) {
     val shape = RoundedCornerShape(32.dp)
-    var p by remember(c.nextShownAt) { mutableStateOf(((System.currentTimeMillis() - c.nextShownAt) / 10_000f).coerceIn(0f, 1f)) }
-    LaunchedEffect(c.nextShownAt) { while (true) { p = ((System.currentTimeMillis() - c.nextShownAt) / 10_000f).coerceIn(0f, 1f); delay(50) } }
+    // Countdown hält an, solange pausiert ist
+    val p = (c.nextElapsedMs / 10_000f).coerceIn(0f, 1f)
     Column(
         modifier.width(300.dp).clip(shape).background(PanelSurface).border(1.dp, Color.White.copy(alpha = .16f), shape).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -504,8 +518,8 @@ private fun NextCard(c: PlayerController, ep: Episode, modifier: Modifier, goFr:
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PillButton("Jetzt ansehen", primary = true, fill = true, onClick = { c.playNext() }, modifier = Modifier.weight(1f).focusRequester(goFr).onFocusChanged { if (it.isFocused) onFocus(F.NEXT_GO) })
-            PillButton("Abspann", primary = false, fill = true, onClick = onCredits, modifier = Modifier.weight(1f).onFocusChanged { if (it.isFocused) onFocus(F.NEXT_GO) })
+            PillButton("Jetzt ansehen", primary = true, fill = true, onClick = { c.playNext() }, modifier = Modifier.weight(1f).focusRequester(goFr).onFocusChanged { if (it.isFocused) onFocus(F.NEXT_GO) }.focusProperties { up = upFr; down = downFr })
+            PillButton("Abspann", primary = false, fill = true, onClick = onCredits, modifier = Modifier.weight(1f).onFocusChanged { if (it.isFocused) onFocus(F.NEXT_GO) }.focusProperties { up = upFr; down = downFr })
         }
         Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = .2f))) {
             Box(Modifier.fillMaxHeight().fillMaxWidth(p).background(Color.White))
