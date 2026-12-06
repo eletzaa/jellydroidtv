@@ -29,8 +29,8 @@ Alle Felder sind optional. Fehlt ein Feld, bleibt der bisherige Wert.
   "seerr":    { "cookie": "connect.sid=…", "user_id": 3 },
   "homeassistant": {                      // ab V1.3
     "url": "http://…:8123",
-    "client_id": "http://localhost:18234/", "refresh_token": "…",   // nach Anmeldung im Browser (Windows)
-    "token": "…",                                                    // ODER langlebiger Token (Linux)
+    "client_id": "http://127.0.0.1:18234/", "refresh_token": "…",   // nach Anmeldung im Browser
+    "token": "…",                                                    // ODER langlebiger Token
     "media_player": "media_player.fernseher",  // sein Bereich bestimmt den Raum der Sidebar
     "doorbell_popup": true,
     "doorbell_event": "event.haustuer_ding",   // Klingel-Ereignis (z. B. Ring Intercom)
@@ -48,9 +48,9 @@ Alle Felder sind optional. Fehlt ein Feld, bleibt der bisherige Wert.
 - AirPlay: Damit der Empfänger das Vollbild auch aus dem Hintergrund öffnen darf, setzt der Installer nach
   der Installation `appops set de.jellydroid.launcher SYSTEM_ALERT_WINDOW allow`.
 
-- `homeassistant`: Windows meldet sich wie eine App an (Browser öffnet die HA-Anmeldung, Antwort an
-  `http://localhost:<Port>/cb`), übergeben werden `client_id` und `refresh_token`; der Launcher holt sich damit
-  selbst neue Zugriffstokens. Linux übergibt einen langlebigen Token. Ohne Anmeldung werden nur die Auswahlen
+- `homeassistant`: Der Installer meldet sich wie eine App an (Browser öffnet die HA-Anmeldung, Antwort an
+  `http://127.0.0.1:<Port>/cb` des Installers), übergeben werden `client_id` und `refresh_token`; der Launcher holt sich damit
+  selbst neue Zugriffstokens. Alternativ übergibt er einen langlebigen Token. Ohne Anmeldung werden nur die Auswahlen
   übernommen, angemeldet wird dann am Fernseher per QR-Code. Die Adresse steht nur in dieser Datei, die der
   Launcher nach dem Lesen löscht. Die Sidebar braucht für den WLAN-Namen `pm grant de.jellydroid.launcher android.permission.ACCESS_FINE_LOCATION`.
 

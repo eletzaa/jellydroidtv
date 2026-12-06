@@ -30,7 +30,7 @@ Write-Output "Launcher-APK: $apk ($((Get-Item $apk).LastWriteTime))"
 
 # Was nicht ins Paket gehoert: persoenliche Laufzeitdateien und Entwickler-Unterlagen
 $ohne = @('sicherungen', 'platform-tools', 'installer-einstellungen.*', 'installer-protokoll.txt',
-          'launcher.apk', 'Jellydroid-V*.apk', 'setup.json', 'avatar.*', 'launcher-schnittstelle')
+          'launcher.apk', 'Jellydroid-V*.apk', 'setup.json', 'avatar.*', 'launcher-schnittstelle', 'eigene-dateien')
 
 if (Test-Path $ziel) { Remove-Item $ziel -Recurse -Force }
 New-Item -ItemType Directory -Path $ziel | Out-Null
