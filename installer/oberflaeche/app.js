@@ -114,6 +114,8 @@ const normUrl = (u, def = 'https') => { u = (u || '').trim().replace(/\/+$/, '')
 const P = {
   back: '<path d="M14.5 6.5L9 12L14.5 17.5" stroke-width="3.4"/>',
   chevR: '<path d="M9.5 6.5L15 12L9.5 17.5" stroke-width="3.4"/>',
+  plus: '<path d="M12 6V18M6 12H18" stroke-width="2.6"/>',
+  close: '<path d="M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5" stroke-width="2.4"/>',
   chevD: '<path d="M6.5 9.5L12 15L17.5 9.5" stroke-width="3.4"/>',
   house: '<path d="M3 11L12 3.5L21 11M5.5 9.5V20H18.5V9.5M10 20V14H14V20" stroke-width="1.9"/>',
   source: '<rect x="1.92" y="3.36" width="20.16" height="13.44" rx="2.16" stroke-width="2.16"/><path d="M12 16.8V20.64M7.68 21.12H16.32M10.56 7.68L13.92 10.08L10.56 12.48" stroke-width="2.16"/>',
@@ -193,19 +195,16 @@ function page(n) {
     case 'schrift': return `<h1 class="ih">Schrift</h1>${iChips('font', ['Inter (Standard)', 'Eigene Schrift'], IN.font)}
       ${IN.font === 1 ? `${iSec('Dateien (TTF oder OTF)')}<div class="icol">${IN.fontFiles.length ? IN.fontFiles.map(f => iRow('', ie(f.split('/').pop()), '<span class="v">wird übertragen</span>')).join('') : '<div class="imuted">Noch keine Datei gewählt</div>'}</div><div class="irow">${iBtn('pickFont', 'Dateien wählen')}${IN.fontFiles.length ? iBtn('clrFont', 'Leeren') : ''}</div>` : ''}`;
     case 'sidebar': {
-      const zl = z => z === 'off' ? 'Aus' : z.replace('x', ' × ');
-      const last = IN.sbOrder.length - 1;
-      const zeilen = IN.sbOrder.map((id, i) => iRow('', `<span class="rv stp isbmv"><i class="ia${i ? '' : ' dis'}" data-a="sbMv:${id}:-1">${ic('chevD', 12, ' style="transform:rotate(180deg)"')}</i><i class="ia${i < last ? '' : ' dis'}" data-a="sbMv:${id}:1">${ic('chevD', 12)}</i></span>${ie(SB_NAMEN[id])}`,
-        `<span class="rv stp" style="min-width:120px"><i class="ia" data-a="sbSz:${id}:-1">${ic('back', 12)}</i><span class="sv">${zl(IN.sbSize[id])}</span><i class="ia" data-a="sbSz:${id}:1">${ic('chevR', 12)}</i></span>`)).join('');
-      const sub = { ha: 'Wohnzimmer · 2 an', src: 'Eingang wählen', net: 'Zuhause', audio: 'TV', air: 'An' };
-      const sym = { ha: 'house', src: 'source', net: 'wifi', audio: 'speaker', air: 'airplay' };
-      const vorschau = IN.sbOrder.filter(id => IN.sbSize[id] !== 'off').map(id => { const z = IN.sbSize[id];
-        return `<div class="qw z${z.replace('x', '')}"><div class="qt${z === '1x2' ? ' h' : ''}" style="background:${id === 'air' ? 'var(--sQOn)' : 'var(--sQ)'}">${ic(sym[id], z === '1x2' ? 17 : 21)}<div style="min-width:0"><div class="n">${SB_NAMEN[id]}</div><div class="s">${sub[id]}</div></div></div></div>`; }).join('');
-      return `<h1 class="ih">Sidebar</h1><div class="isb"><div><div class="icol">${zeilen}</div>
+      // Raster wie im Bearbeiten-Modus der Sidebar, mit der Maus bedienbar (sbBind nach dem Zeichnen)
+      const dl = (-(performance.now() / 1000 % 1.4)).toFixed(3);
+      const tiles = IN.sbOrder.filter(id => IN.sbSize[id] !== 'off').map(id => sbTile(id, dl)).join('');
+      const hid = IN.sbOrder.filter(id => IN.sbSize[id] === 'off');
+      return `<h1 class="ih">Sidebar</h1><div class="isb"><div class="isbprev isbed"><div class="qgrid edit" id="isbg">${tiles}</div>
+        ${hid.length ? `<div class="isbadd">${hid.map(id => iBtn('sbAdd:' + id, `<span class="pic l">${ic('plus', 14)}</span>${ie(SB_NAMEN[id])}`)).join('')}</div>` : ''}</div>
+        <div><div class="isbhint">Kachel ziehen zum Verschieben, Ecke ziehen für die Größe, X blendet aus.</div>
         ${iSec('Taste')}<div class="icol">${iInfo('Sidebar öffnen mit', sbText())}</div>
         <div class="irow">${S.launcherDa ? busyBtn('sbLearn', 'Taste anlernen', 'Warte auf Taste …', true) : ''}${iBtn('sbStd', 'Standard')}</div>
-        ${iNote(S.launcherDa ? IN.sbLearn : 'Anlernen geht, sobald der Launcher installiert ist. Bis dahin öffnen Menü- und Einstellungstaste die Sidebar.', IN.sbOk ? 'ok' : '')}</div>
-        <div class="isbprev"><div class="qgrid">${vorschau}</div></div></div>`;
+        ${iNote(S.launcherDa ? IN.sbLearn : 'Anlernen geht, sobald der Launcher installiert ist. Bis dahin öffnen Menü- und Einstellungstaste die Sidebar.', IN.sbOk ? 'ok' : '')}</div></div>`;
     }
     case 'dienste': {
       const da = IN.services.filter(s => s.inst);
@@ -333,6 +332,7 @@ function render() {
   // Fokus nach dem Neuzeichnen zurück (Tastaturbedienung)
   let el = fid ? document.getElementById(fid) : fsel ? document.querySelector(`#app [data-a="${CSS.escape(fsel)}"]`) : null;
   if (el) { el.focus({ preventScroll: true }); if (fid && caret != null) try { el.setSelectionRange(caret, caret); } catch { } }
+  if (pg === 'sidebar') sbBind();
 }
 let renderPending = false;
 const rerender = () => { if (renderPending) return; renderPending = true; requestAnimationFrame(() => { renderPending = false; render(); }); };
@@ -388,12 +388,7 @@ function dienstPaket(d) { for (const pk of d.pakete.split(',')) if (S.pakete.inc
 /* ---------- Bedienung ---------- */
 async function act(a) {
   const [k, v] = a.split(':'), n = v != null ? +v : null;
-  if (k === 'sbSz' || k === 'sbMv') {
-    const id = v, d = +a.split(':')[2];
-    if (k === 'sbSz') IN.sbSize[id] = SB_GROESSEN[Math.max(0, Math.min(3, SB_GROESSEN.indexOf(IN.sbSize[id]) + d))];
-    else { const o = IN.sbOrder, i = o.indexOf(id), j = i + d; if (j >= 0 && j < o.length) [o[i], o[j]] = [o[j], o[i]]; }
-    return rerender();
-  }
+  if (k === 'sbAdd') { IN.sbSize[v] = SB_STANDARD[v]; return rerender(); }
   switch (k) {
     case 'mode': {
       const m = MODES.find(x => x[0] === v);
@@ -1099,6 +1094,105 @@ async function runAll() {
   } catch (e) {
     logErr('Fehler: ' + e.message);
   } finally { IN.running = false; IN.done = true; render(); }
+}
+
+/* ---------- Seite Sidebar: Raster wie im Launcher-Bearbeiten-Modus ---------- */
+const SB_SYM = { ha: 'house', src: 'source', net: 'wifi', audio: 'speaker', air: 'airplay' };
+const SB_SUB = { ha: 'Wohnzimmer · 2 an', src: 'Eingang wählen', net: 'Zuhause', audio: 'TV', air: 'An' };
+const sbBogen = z => z === '1x2' ? 'M16 6V10A6 6 0 0 1 10 16H6' : 'M16 2V6A10 10 0 0 1 6 16H2';
+function sbTile(id, dl) {
+  const z = IN.sbSize[id], gr = z === '1x2' ? 17 : 21;
+  return `<div class="qw z${z.replace('x', '')}" data-id="${id}"><div class="qt${z === '1x2' ? ' h' : ''}" tabindex="0" aria-label="${ie(SB_NAMEN[id])}" style="background:${id === 'air' ? 'var(--sQOn)' : 'var(--sQ)'};animation-delay:${dl}s">${ic(SB_SYM[id], gr)}<div style="min-width:0"><div class="n">${ie(SB_NAMEN[id])}</div><div class="s">${SB_SUB[id]}</div></div>
+    <svg class="qrs" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="11" stroke="none"/><path d="${sbBogen(z)}"/></svg></div><span class="qdel">${ic('close', 11)}</span></div>`;
+}
+function sbBind() {
+  const g = document.getElementById('isbg'); if (!g) return;
+  // Andere Kacheln rutschen weich an ihren neuen Platz (FLIP)
+  const flip = (mutate, skip) => {
+    const ws = [...g.children], a = new Map(ws.map(w => [w, w.getBoundingClientRect()]));
+    mutate();
+    ws.forEach(w => {
+      if (w === skip || !w.isConnected) return;
+      const r = a.get(w), b = w.getBoundingClientRect(), dx = r.left - b.left, dy = r.top - b.top;
+      if (Math.abs(dx) < .5 && Math.abs(dy) < .5) return;
+      w.style.transition = 'none'; w.style.transform = `translate(${dx}px,${dy}px)`; void w.offsetWidth;
+      w.style.transition = 'transform .3s cubic-bezier(.2,.8,.2,1)'; w.style.transform = '';
+    });
+  };
+  const setZ = (w, z) => {
+    IN.sbSize[w.dataset.id] = z; w.className = 'qw z' + z.replace('x', '') + (w.classList.contains('drag') ? ' drag' : '') + (w.dataset.sub ? ' sub' + w.dataset.sub : '');
+    const t = w.firstElementChild; t.classList.toggle('h', z === '1x2');
+    t.querySelector('.qrs path').setAttribute('d', sbBogen(z));
+    const svg = t.querySelector('svg.i'); if (svg) { const gr = z === '1x2' ? 17 : 21; svg.setAttribute('width', gr); svg.setAttribute('height', gr); }
+  };
+  const hide = w => {
+    IN.sbSize[w.dataset.id] = 'off'; w.style.transition = 'opacity .18s, transform .18s'; w.style.opacity = '0'; w.style.transform = 'scale(.9)';
+    setTimeout(() => { flip(() => w.remove()); setTimeout(render, 320); }, 180);
+  };
+  const order = () => { IN.sbOrder = [...[...g.children].map(q => q.dataset.id), ...IN.sbOrder.filter(id => IN.sbSize[id] === 'off')]; };
+  // Tastatur: Pfeile laufen X › Kachel › Griff (wie im Launcher), Enter auf X blendet aus, auf dem Griff nächste Größe
+  const mark = (w, sub) => { g.querySelectorAll('.qw').forEach(q => { q.classList.remove('sub1', 'sub2'); delete q.dataset.sub; }); if (w && sub) { w.classList.add('sub' + sub); w.dataset.sub = sub; } };
+  g.querySelectorAll('.qw').forEach(w => {
+    const t = w.firstElementChild, x = w.querySelector('.qdel'), hdl = t.querySelector('.qrs');
+    x.onpointerdown = e => e.stopPropagation();
+    x.onclick = () => hide(w);
+    t.onblur = () => mark(null);
+    t.onkeydown = e => {
+      const back = e.key === 'ArrowUp' || e.key === 'ArrowLeft', fwd = e.key === 'ArrowDown' || e.key === 'ArrowRight', sub = +(w.dataset.sub || 0);
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault(); e.stopPropagation();
+        if (sub === 1) hide(w);
+        else if (sub === 2) { const c = ['1x2', '2x2', '2x4'], z = c[(c.indexOf(IN.sbSize[w.dataset.id]) + 1) % 3]; flip(() => setZ(w, z), null); }
+        return;
+      }
+      if (!back && !fwd) return;
+      e.preventDefault();
+      if (!sub) return mark(w, back ? 1 : 2);
+      if ((sub === 1) !== back) return mark(w, 0);
+      const ws = [...g.children], nb = ws[ws.indexOf(w) + (back ? -1 : 1)];
+      if (nb) { nb.firstElementChild.focus(); mark(nb, back ? 2 : 1); }
+    };
+    // Größe: Bogen in der Ecke ziehen, die Kachel folgt der Maus und schnappt beim Loslassen ein
+    hdl.onpointerdown = e => {
+      e.stopPropagation(); e.preventDefault(); hdl.setPointerCapture(e.pointerId);
+      const sx = e.clientX, sy = e.clientY, W0 = t.offsetWidth, H0 = t.offsetHeight, gw = g.clientWidth, col = (gw - 24) / 4, two = col * 2 + 8;
+      t.classList.add('mv'); w.classList.add('drag');
+      hdl.onpointermove = ev => {
+        const wv = Math.max(two, Math.min(gw, W0 + ev.clientX - sx)), hv = Math.max(36, Math.min(80, H0 + ev.clientY - sy));
+        t.style.flex = 'none'; t.style.width = wv + 'px'; t.style.height = hv + 'px';
+        const z = wv > (two + gw) / 2 ? '2x4' : hv > 58 ? '2x2' : '1x2';
+        if (z !== IN.sbSize[w.dataset.id]) flip(() => setZ(w, z), w);
+      };
+      hdl.onpointerup = () => {
+        hdl.onpointermove = hdl.onpointerup = null;
+        t.style.transition = 'width .22s cubic-bezier(.2,.8,.2,1), height .22s cubic-bezier(.2,.8,.2,1)';
+        t.style.width = w.clientWidth + 'px'; t.style.height = w.clientHeight + 'px';
+        setTimeout(() => { ['flex', 'width', 'height', 'transition'].forEach(p => t.style.removeProperty(p)); t.classList.remove('mv'); w.classList.remove('drag'); }, 240);
+      };
+    };
+    // Verschieben: Kachel ziehen (ab 5 px), über einer anderen davor bzw. dahinter einsortieren
+    t.onpointerdown = e => {
+      if (e.button) return; e.preventDefault(); t.setPointerCapture(e.pointerId);
+      const sx = e.clientX, sy = e.clientY; let on = false, last = null;
+      const base = () => { const tr = w.style.transform; w.style.transform = ''; const r = w.getBoundingClientRect(); w.style.transform = tr; return r; };
+      const b0 = base(), ox = sx - b0.left, oy = sy - b0.top;
+      t.onpointermove = ev => {
+        if (!on && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return;
+        if (!on) { on = true; t.classList.add('mv'); w.classList.add('drag'); w.style.transition = 'none'; }
+        const tgt = document.elementsFromPoint(ev.clientX, ev.clientY).map(el => el.closest && el.closest('#isbg > .qw')).find(q => q && q !== w);
+        if (tgt && tgt !== last) { last = tgt; const ws = [...g.children]; flip(() => g.insertBefore(w, ws.indexOf(w) < ws.indexOf(tgt) ? tgt.nextSibling : tgt), w); }
+        if (!tgt) last = null;
+        const b = base();
+        w.style.transform = `translate(${ev.clientX - ox - b.left}px,${ev.clientY - oy - b.top}px)`;
+      };
+      t.onpointerup = () => {
+        t.onpointermove = t.onpointerup = null; if (!on) return;
+        order();
+        w.style.transition = 'transform .25s cubic-bezier(.2,.8,.2,1)'; w.style.transform = '';
+        setTimeout(() => { w.style.transition = ''; t.classList.remove('mv'); w.classList.remove('drag'); }, 260);
+      };
+    };
+  });
 }
 
 /* ---------- Vorbelegung aus gemerkten Eingaben ---------- */

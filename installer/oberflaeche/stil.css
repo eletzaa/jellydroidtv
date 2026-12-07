@@ -156,15 +156,24 @@ body.light { background: #E4E8EC; }
 .hidden { display: none !important; }
 .itoast { position: absolute; left: 50%; bottom: 88px; transform: translateX(-50%); max-width: 80%; padding: 12px 20px; border-radius: 22px; background: rgb(var(--ink)); color: var(--inv); font-family: Disp, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-weight: 500; font-size: 14px; box-shadow: 0 10px 30px -8px rgba(0,0,0,.5); z-index: 5; }
 
-/* Seite Sidebar (ab V1.20): Zeilen mit Reihenfolge und Größe, rechts die Vorschau des Rasters wie in der Sidebar */
-.isb { display: grid; grid-template-columns: minmax(0,1fr) 300px; gap: 24px; align-items: start; }
-.isb > div:first-child { display: flex; flex-direction: column; gap: 10px; }
+/* Seite Sidebar (ab V1.20): Raster wie im Bearbeiten-Modus der Sidebar, mit der Maus bedienbar */
+.isb { display: grid; grid-template-columns: 360px minmax(0,1fr); gap: 32px; align-items: start; }
+.isb > div:last-child { display: flex; flex-direction: column; gap: 10px; }
 .isb .sec { margin: 22px 0 0; }
 .isb .irow { margin-top: 14px; }
-.isb .crow .l { display: flex; align-items: center; }
-.isbmv { padding: 0 4px; gap: 4px; min-width: 0; height: 32px; margin-right: 12px; background: transparent !important; }
-.isbmv i.dis { opacity: .3; pointer-events: none; }
-.isbprev { background: var(--sPanel); border-radius: 28px; padding: 16px; box-shadow: inset 0 0 0 1px var(--sEdge); position: sticky; top: 0; color: var(--sT); }
+.isbprev { background: var(--sPanel); border-radius: 28px; box-shadow: inset 0 0 0 1px var(--sEdge); color: var(--sT); }
+.isbed { padding: 18px 16px 16px 18px; user-select: none; touch-action: none; }
+.isbed .qw.drag { z-index: 10; position: relative; }
+.isbed .qt { cursor: grab; outline: none; }
+.isbed .qw.drag .qt { cursor: grabbing; }
+.isbed .qrs { cursor: nwse-resize; }
+.isbed .qrs:hover { opacity: 1; }
+.isbed .qdel { cursor: pointer; }
+.isbed .qt:focus-visible { box-shadow: inset 0 0 0 2.5px var(--sFocus); }
+.isbed .qw:is(.sub1,.sub2) > .qt:focus-visible { box-shadow: none; }
+.isbadd { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.isbadd .pill { height: 36px; font-size: 14px; }
+.isbhint { font-size: 14px; color: var(--dim); }
 .qgrid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); grid-auto-rows: 36px; grid-auto-flow: row dense; gap: 8px; }
 .qw { position: relative; min-width: 0; display: flex; }
 .qw.z12 { grid-column: span 2; grid-row: span 1; }
@@ -176,3 +185,16 @@ body.light { background: #E4E8EC; }
 .qt.h { border-radius: 12px; flex-direction: row; align-items: center; gap: 8px; padding: 6px 10px; }
 .qt.h .n { font-size: 12.5px; line-height: 1.2; }
 .qt.h .s { font-size: 10px; line-height: 1.2; }
+.qt { position: relative; }
+.qgrid.edit .qt { animation: poch 1.4s ease-in-out infinite; }
+.qgrid.edit .qt.mv { animation: none; box-shadow: inset 0 0 0 2.5px #7AA7FF, 0 8px 22px rgba(0,0,0,.35) !important; }
+@keyframes poch { 0%, 100% { transform: scale(1); } 50% { transform: scale(.985); } }
+.qgrid.edit .qt .s { padding-right: 16px; }
+.qgrid.edit .qt.h { padding-right: 28px; }
+.qgrid.edit .qt.h .s { padding-right: 0; }
+.qrs { position: absolute; right: 2px; bottom: 2px; stroke-width: 2.4; opacity: .55; overflow: visible; }
+.qrs circle { fill: transparent; }
+.qw.sub2 .qrs { opacity: 1; color: var(--sOnSel); }
+.qw.sub2 .qrs circle { fill: var(--sSel); }
+.qdel { position: absolute; top: -7px; left: -7px; width: 22px; height: 22px; border-radius: 50%; background: #8E8E93; color: #fff; display: flex; align-items: center; justify-content: center; z-index: 3; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.qw.sub1 .qdel { background: var(--sSel); color: var(--sOnSel); box-shadow: 0 0 0 2px var(--sOnSel); }
