@@ -86,6 +86,7 @@ fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, onDi
                 "seerr" -> SeerrPage(cfg, seerr, fr, onLogin = { seerrLogin = true }, onBack = { page = "main" })
                 "airplay" -> AirPlayPage(cfg, fr, onBack = { page = "main" })
                 "ha" -> HomeAssistantPage(fr, onBack = { page = "main" })
+                "sidebar" -> SidebarTilesPage(fr, onBack = { page = "main" })
                 else -> {
                 Text("Launcher Konfiguration", style = LauncherType.Headline.copy(fontSize = 28.sp), color = Ink)
 
@@ -96,6 +97,8 @@ fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, onDi
                     de.jellydroid.launcher.home.HomeAssistant.roomName.isNotBlank() -> de.jellydroid.launcher.home.HomeAssistant.roomName
                     else -> "verbunden"
                 }) { page = "ha" }
+                val tilesNow = remember(page) { de.jellydroid.launcher.data.SidebarTiles.load(context) }
+                NavRow("Sidebar konfigurieren", "${tilesNow.visible.size} Kacheln") { page = "sidebar" }
                 MenuKeyRow()
 
                 Section("Design")
@@ -256,6 +259,30 @@ private fun MenuKeyRow() {
     if (!waiting && (prefs.getInt("sidebar_key", -1) > 0 || prefs.getString("sidebar_window", null) != null)) {
         ConfigButton("Standard wiederherstellen") {
             prefs.edit().remove("sidebar_key").remove("sidebar_window").apply(); label = current(); hint = null
+        }
+    }
+}
+
+/** Untermenü Sidebar: Größe je Kachel (Aus / 1 × 2 / 2 × 2 / 2 × 4). Die Reihenfolge ändert man in der Sidebar. */
+@Composable
+private fun SidebarTilesPage(fr: FocusRequester, onBack: () -> Unit) {
+    val context = LocalContext.current
+    var tiles by remember { mutableStateOf(de.jellydroid.launcher.data.SidebarTiles.load(context)) }
+    PageHeader("Sidebar konfigurieren", onBack, ok = null)
+    Section("Kacheln")
+    de.jellydroid.launcher.data.SidebarTiles.IDS.forEachIndexed { i, id ->
+        val sizes = de.jellydroid.launcher.data.SidebarTiles.SIZES
+        val z = tiles.size.getValue(id)
+        StepperRow(
+            de.jellydroid.launcher.data.SidebarTiles.NAMES.getValue(id),
+            de.jellydroid.launcher.data.SidebarTiles.sizeLabel(z),
+            if (i == 0) Modifier.focusRequester(fr) else Modifier,
+        ) { d ->
+            val n = sizes[(sizes.indexOf(z) + d).coerceIn(0, sizes.lastIndex)]
+            if (n != z) {
+                tiles = tiles.withSize(id, n)
+                de.jellydroid.launcher.data.SidebarTiles.save(context, tiles)
+            }
         }
     }
 }

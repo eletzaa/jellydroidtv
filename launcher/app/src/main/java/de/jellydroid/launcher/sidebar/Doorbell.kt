@@ -140,6 +140,7 @@ class DefaultSidebarActions(private val context: Context, private val close: () 
     override fun openTvSettings() { close(); quiet(); sys.openSettings() }
     override fun openSources() { close(); quiet(); sys.openSources() }
     override fun openWifiSettings() { close(); quiet(); sys.openWifiSettings() }
+    override fun openBluetoothPairing() { close(); quiet(); sys.openBluetoothPairing() }
     override fun airplayEnabled() = context.getSharedPreferences("config", Context.MODE_PRIVATE).getBoolean("airplay_enabled", true)
     override fun setAirplay(on: Boolean) {
         context.getSharedPreferences("config", Context.MODE_PRIVATE).edit().putBoolean("airplay_enabled", on).commit()

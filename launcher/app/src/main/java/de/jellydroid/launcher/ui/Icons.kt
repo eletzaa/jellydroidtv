@@ -239,3 +239,28 @@ fun Jump10Icon(color: Color, forward: Boolean, modifier: Modifier = Modifier) {
         drawText(t, topLeft = Offset(12f * k - t.size.width / 2f, 13.2f * k - t.size.height / 2f))
     }
 }
+
+// ---- Sidebar (V1.20) ----
+
+/** Lautsprecher (Audioausgang TV). */
+@Composable
+fun SpeakerIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
+    line24(color, 1.9f, 4f, 9.5f, 7.5f, 9.5f, 12.5f, 5.5f, 12.5f, 18.5f, 7.5f, 14.5f, 4f, 14.5f, 4f, 9.5f)
+    val k = size.minDimension / 24f
+    val s = Stroke(1.9f * k, cap = StrokeCap.Round)
+    drawArc(color, -50f, 100f, false, Offset((13.3f - 3.9f) * k, (12f - 3.9f) * k), Size(7.8f * k, 7.8f * k), style = s)
+    drawArc(color, -50f, 100f, false, Offset((13.3f - 7.6f) * k, (12f - 7.6f) * k), Size(15.2f * k, 15.2f * k), style = s)
+}
+
+/** Bluetooth-Rune. */
+@Composable
+fun BluetoothIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
+    line24(color, 1.9f, 7f, 7.5f, 17f, 16.5f, 12f, 21f, 12f, 3f, 17f, 7.5f, 7f, 16.5f)
+}
+
+/** Stift (Sidebar konfigurieren). */
+@Composable
+fun PenIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
+    line24(color, 2f, 4f, 20f, 8f, 20f, 19f, 9f, 15f, 5f, 4f, 16f, 4f, 20f)
+    line24(color, 2f, 13f, 7f, 17f, 11f)
+}

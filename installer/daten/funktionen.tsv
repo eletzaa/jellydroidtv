@@ -14,3 +14,4 @@ standardraum	1.8	Standardraum für Home Assistant in der Sidebar	-
 schrift	1.9	Eigene Schrift (Standard: Inter)	schrift
 suche	1.11	Suche nach Filmen und Serien (Lupe in der Leiste)	-
 player	1.18	Eigener Player (Wiedergabe direkt im Launcher)	-
+sidebarkacheln	1.20	Sidebar-Kacheln (Größe, Reihenfolge, Audioausgang)	sidebar

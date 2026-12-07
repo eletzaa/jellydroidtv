@@ -45,6 +45,14 @@ class SystemActions(private val context: Context) {
         failMessage = "WLAN-Einstellungen nicht gefunden",
     )
 
+    /** Bluetooth-Gerät koppeln (Android TV: Zubehör hinzufügen). */
+    fun openBluetoothPairing() = startFirst(
+        Intent().setClassName("com.android.tv.settings", "com.android.tv.settings.accessories.AddAccessoryActivity"),
+        Intent(Settings.ACTION_BLUETOOTH_SETTINGS),
+        Intent(Settings.ACTION_SETTINGS),
+        failMessage = "Bluetooth-Einstellungen nicht gefunden",
+    )
+
     private fun startFirst(vararg intents: Intent, failMessage: String) {
         for (intent in intents) {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
