@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -53,11 +54,11 @@ val ChipText get() = LauncherType.Tab.copy(fontSize = 14.sp)
 private fun LeadingGlyph(glyph: Char, color: Color, size: Dp) {
     val m = Modifier.size(size)
     when (glyph) {
-        '▶' -> PlayIcon(color, m)
+        '▶' -> PlayIcon(color, m.offset(x = 1.dp)) // Dreieck optisch mittig
         '＋' -> PlusIcon(color, m)
         '◷' -> ClockIcon(color, m)
         '✓' -> CheckIcon(color, m)
-        '⏭' -> NextIcon(color, m)
+        '⏭' -> NextIcon(color, m.offset(x = 1.dp))
     }
 }
 
@@ -71,8 +72,8 @@ fun splitGlyph(text: String): Pair<Char?, String> {
 
 /**
  * Textknopf: 40 hoch, rund, Innen 0/20, Display Medium 15, Füllung Ink 10 % (primär 22 %), Rand Ink 25 %.
- * Fokus voll Ink, Schrift invertiert, kein Rand. Ein führendes Symbol steht im eigenen Kreis 32
- * (Ink 14 %, auf Fokus Inv 16 %), Innen auf der Symbolseite 4.
+ * Fokus voll Ink, Schrift invertiert, kein Rand. Ein führendes Symbol steht im eigenen Kreis 30
+ * (Ink 14 %, auf Fokus Inv 16 %), Innen auf der Symbolseite 5.
  */
 @Composable
 fun PillButton(text: String, primary: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, fill: Boolean = false) {
@@ -93,13 +94,13 @@ fun PillButton(text: String, primary: Boolean, onClick: () -> Unit, modifier: Mo
             .background(bg)
             .border(1.dp, Ink.copy(alpha = if (focused) 0f else .25f), shape)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(if (glyph != null) PaddingValues(start = 4.dp, end = 22.dp) else PaddingValues(horizontal = if (fill) 0.dp else 20.dp)),
+            .padding(if (glyph != null) PaddingValues(start = 5.dp, end = 22.dp) else PaddingValues(horizontal = if (fill) 0.dp else 20.dp)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
     ) {
         if (glyph != null) {
             Box(
-                Modifier.size(32.dp).clip(CircleShape).background(if (focused) OnFocusCircle else Ink.copy(alpha = .14f)),
+                Modifier.size(30.dp).clip(CircleShape).background(if (focused) OnFocusCircle else Ink.copy(alpha = .14f)),
                 contentAlignment = Alignment.Center,
             ) { LeadingGlyph(glyph, fg, 14.dp) }
         }

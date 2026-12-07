@@ -58,9 +58,9 @@ button { font: inherit; color: inherit; }
 .rv.stp i { width: 24px; height: 24px; border-radius: 50%; background: rgba(var(--ink),.12); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; font-style: normal; }
 .crow.fo .rv.stp i { background: color-mix(in srgb,var(--inv) 16%,transparent); }
 .iwin .rv.stp i.ia { padding: 0px; }
-.pic { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; background: rgba(var(--ink),.14); }
+.pic { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; background: rgba(var(--ink),.14); }
 .pill:has(> .pic) { gap: 10px; }
-.pill:has(> .pic.r) { padding-right: 4px; padding-left: 22px; }
+.pill:has(> .pic.r) { padding-right: 5px; padding-left: 22px; }
 .pill.fo .pic, .iwin .pill:focus-visible .pic { background: color-mix(in srgb,var(--inv) 16%,transparent); }
 .iwin { width: 1040px; height: 720px; flex: 0 0 auto; transform-origin: center top; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; font-family: Txt, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; font-size: 15px; position: relative; box-shadow: rgb(42, 47, 57) 0px 0px 0px 1px, rgb(0, 0, 0) 0px 30px 80px -30px; background-image: radial-gradient(70% 60% at 0px 0px, rgba(122, 167, 255, 0.1), transparent 70%); }
 .iwin.light { box-shadow: rgb(201, 206, 214) 0px 0px 0px 1px, rgba(0, 0, 0, 0.4) 0px 30px 80px -30px; }
@@ -143,7 +143,7 @@ body, input, button { font-family: Txt, "Segoe UI Variable Text", "Segoe UI", sy
 body { background: #0D151D; overflow: hidden; -webkit-font-smoothing: antialiased; }
 body.light { background: #E4E8EC; }
 .iwin { width: 100vw; height: 100vh; min-width: 900px; min-height: 600px; border-radius: 0; box-shadow: none; }
-.pill:has(> .pic.l) { padding-left: 4px; padding-right: 22px; }
+.pill:has(> .pic.l) { padding-left: 5px; padding-right: 22px; }
 .inote.err { background: rgba(255,110,100,.14); color: var(--errfg); }
 .ilog .err .pd { background: #FF6E64; }
 .ilog > div { height: auto; min-height: 44px; padding: 10px 20px; }
@@ -155,3 +155,24 @@ body.light { background: #E4E8EC; }
 .iwin .pill.busy { opacity: .6; pointer-events: none; }
 .hidden { display: none !important; }
 .itoast { position: absolute; left: 50%; bottom: 88px; transform: translateX(-50%); max-width: 80%; padding: 12px 20px; border-radius: 22px; background: rgb(var(--ink)); color: var(--inv); font-family: Disp, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-weight: 500; font-size: 14px; box-shadow: 0 10px 30px -8px rgba(0,0,0,.5); z-index: 5; }
+
+/* Seite Sidebar (ab V1.20): Zeilen mit Reihenfolge und Größe, rechts die Vorschau des Rasters wie in der Sidebar */
+.isb { display: grid; grid-template-columns: minmax(0,1fr) 300px; gap: 24px; align-items: start; }
+.isb > div:first-child { display: flex; flex-direction: column; gap: 10px; }
+.isb .sec { margin: 22px 0 0; }
+.isb .irow { margin-top: 14px; }
+.isb .crow .l { display: flex; align-items: center; }
+.isbmv { padding: 0 4px; gap: 4px; min-width: 0; height: 32px; margin-right: 12px; background: transparent !important; }
+.isbmv i.dis { opacity: .3; pointer-events: none; }
+.isbprev { background: var(--sPanel); border-radius: 28px; padding: 16px; box-shadow: inset 0 0 0 1px var(--sEdge); position: sticky; top: 0; color: var(--sT); }
+.qgrid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); grid-auto-rows: 36px; grid-auto-flow: row dense; gap: 8px; }
+.qw { position: relative; min-width: 0; display: flex; }
+.qw.z12 { grid-column: span 2; grid-row: span 1; }
+.qw.z22 { grid-column: span 2; grid-row: span 2; }
+.qw.z24 { grid-column: span 4; grid-row: span 2; }
+.qt { flex: 1; min-width: 0; box-sizing: border-box; border-radius: 16px; padding: 13px; display: flex; flex-direction: column; gap: 8px; color: var(--sT); }
+.qt .n { font-family: Disp, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-weight: 600; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qt .s { font-size: 10.5px; color: var(--sD); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qt.h { border-radius: 12px; flex-direction: row; align-items: center; gap: 8px; padding: 6px 10px; }
+.qt.h .n { font-size: 12.5px; line-height: 1.2; }
+.qt.h .s { font-size: 10px; line-height: 1.2; }

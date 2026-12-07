@@ -123,7 +123,7 @@ import kotlin.math.roundToInt
 import android.view.KeyEvent as AKey
 
 /** Ansichten der Sidebar. */
-enum class SideView { Main, Settings, Wifi, Ha }
+enum class SideView { Main, Settings, Wifi, Ha, Audio }
 
 /** Was die Sidebar draußen auslöst (Launcher-Fenster, Android-Einstellungen …). */
 interface SidebarActions {
@@ -131,13 +131,14 @@ interface SidebarActions {
     fun openTvSettings()
     fun openSources()
     fun openWifiSettings()
+    fun openBluetoothPairing()
     fun airplayEnabled(): Boolean
     fun setAirplay(on: Boolean)
 }
 
 // Farben und Maße nach der abgenommenen Vorschau (1 cqw ≈ 9,6 dp auf dem 960-dp-Fernseher)
 // Hell/Dunkel folgt dem Launcher-Design (Pal.light, bei "Dynamisch" nach Sonnenstand).
-private object S {
+internal object S {
     private val l get() = Pal.light
     val Text get() = if (l) Color(0xFF14171C) else Color(0xFFF4F6FB)
     val Dim get() = if (l) Color(0x9914171C) else Color(0x9EFFFFFF)
@@ -181,8 +182,8 @@ private fun FollowLauncherTheme() {
     }
 }
 
-private fun disp(size: Float, w: FontWeight = FontWeight.SemiBold) = TextStyle(fontFamily = DisplayFont, fontWeight = w, fontSize = size.sp)
-private fun txt(size: Float, w: FontWeight = FontWeight.Normal) = TextStyle(fontFamily = TextFont, fontWeight = w, fontSize = size.sp)
+internal fun disp(size: Float, w: FontWeight = FontWeight.SemiBold) = TextStyle(fontFamily = DisplayFont, fontWeight = w, fontSize = size.sp)
+internal fun txt(size: Float, w: FontWeight = FontWeight.Normal) = TextStyle(fontFamily = TextFont, fontWeight = w, fontSize = size.sp)
 
 /**
  * Die Sidebar: Leiste von rechts mit Uhrzeit, Einstellungen und Kacheln.
@@ -194,7 +195,8 @@ fun Sidebar(start: SideView, actions: SidebarActions, onClose: () -> Unit, visib
     var detail by remember { mutableStateOf<String?>(null) }
     var lastDetail by remember { mutableStateOf<String?>(null) }
     var setup by remember { mutableStateOf(false) }
-    var lastMainFocus by remember { mutableIntStateOf(0) }
+    var lastMainFocus by remember { mutableStateOf("gear") }
+    val edit = remember { EditState() }
     var roomsOpen by remember { mutableStateOf(false) }
     FollowLauncherTheme()
     val slide by animateFloatAsState(if (visible) 0f else 1f, tween(380), label = "side")
@@ -211,6 +213,7 @@ fun Sidebar(start: SideView, actions: SidebarActions, onClose: () -> Unit, visib
                     detail != null -> detail = null
                     setup -> setup = false
                     roomsOpen -> roomsOpen = false
+                    view == SideView.Main && edit.back() -> Unit
                     view != SideView.Main -> view = SideView.Main
                     else -> onClose()
                 }
@@ -243,7 +246,8 @@ fun Sidebar(start: SideView, actions: SidebarActions, onClose: () -> Unit, visib
                 label = "view",
             ) { v ->
                 when (v) {
-                    SideView.Main -> MainView(actions, lastMainFocus, onFocusIndex = { lastMainFocus = it }, go = { view = it })
+                    SideView.Main -> MainView(actions, edit, lastMainFocus, onFocusKey = { lastMainFocus = it }, go = { view = it })
+                    SideView.Audio -> AudioView(actions, onBack = { view = SideView.Main })
                     SideView.Settings -> SettingsView(actions, onBack = { view = SideView.Main })
                     SideView.Wifi -> WifiView(actions, onBack = { view = SideView.Main })
                     SideView.Ha -> HaView(
@@ -266,19 +270,19 @@ fun Sidebar(start: SideView, actions: SidebarActions, onClose: () -> Unit, visib
 // ---------- Bausteine ----------
 
 /** true, solange der umgebende Knopf/Chip/Zeile (volle Fläche) fokussiert ist. */
-private val LocalSideFocused = compositionLocalOf { false }
+internal val LocalSideFocused = compositionLocalOf { false }
 
 /** Schrift auf Knöpfen, Chips und Zeilen: invertiert, wenn fokussiert. */
-private val sideInk: Color @Composable get() = if (LocalSideFocused.current) S.OnSelected else S.Text
+internal val sideInk: Color @Composable get() = if (LocalSideFocused.current) S.OnSelected else S.Text
 /** Nebentext und Symbole in Zeilen: auf Fokus invertiert mit 62 %. */
-private val sideDim: Color @Composable get() = if (LocalSideFocused.current) S.OnSelected.copy(alpha = .62f) else S.Dim
+internal val sideDim: Color @Composable get() = if (LocalSideFocused.current) S.OnSelected.copy(alpha = .62f) else S.Dim
 
 /**
  * Fokus der Kacheln (Schnell, Gerät, Szene, Heizung): die Farbe bleibt, darüber eine weiße
  * Aufhellung (soft-light) und ein Rahmen 2,5 innen. Kein Vergrößern, so bleiben alle Abstände gleich.
  */
 @Composable
-private fun Modifier.sideFocus(interaction: MutableInteractionSource, shape: Shape): Modifier {
+internal fun Modifier.sideFocus(interaction: MutableInteractionSource, shape: Shape): Modifier {
     val focused by interaction.collectIsFocusedAsState()
     val veil = if (Pal.light) Color(0x8CFFFFFF) else Color(0x38FFFFFF)
     return this
@@ -295,7 +299,7 @@ private fun Modifier.sideFocus(interaction: MutableInteractionSource, shape: Sha
  * kein Rahmen. [outline] = Rand im Ruhezustand. Sonst Kachel-Fokus ([sideFocus]).
  */
 @Composable
-private fun Pressable(
+internal fun Pressable(
     shape: Shape,
     background: Color,
     onClick: () -> Unit,
@@ -331,11 +335,11 @@ private fun Pressable(
 
 /** Symbolknopf der Sidebar: rund, Text 10 % + Rand 25 %, Fokus voll. */
 @Composable
-private fun SideIconButton(onClick: () -> Unit, modifier: Modifier, onFocus: (() -> Unit)? = null, content: @Composable BoxScope.() -> Unit) =
+internal fun SideIconButton(onClick: () -> Unit, modifier: Modifier, onFocus: (() -> Unit)? = null, content: @Composable BoxScope.() -> Unit) =
     Pressable(CircleShape, S.Text.copy(alpha = .10f), onClick, modifier, onFocus = onFocus, fill = true, outline = S.Text.copy(alpha = .25f), content = content)
 
 @Composable
-private fun BackHeader(title: String, sub: String? = null, onBack: () -> Unit, focus: FocusRequester? = null) {
+internal fun BackHeader(title: String, sub: String? = null, onBack: () -> Unit, focus: FocusRequester? = null) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         SideIconButton(onBack, Modifier.size(32.dp).then(focus?.let { Modifier.focusRequester(it) } ?: Modifier)) {
             BackIcon(sideInk, Modifier.align(Alignment.Center).size(16.dp))
@@ -348,7 +352,7 @@ private fun BackHeader(title: String, sub: String? = null, onBack: () -> Unit, f
 }
 
 @Composable
-private fun ViewColumn(scroll: Boolean = false, content: @Composable () -> Unit) {
+internal fun ViewColumn(scroll: Boolean = false, content: @Composable () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
@@ -358,105 +362,7 @@ private fun ViewColumn(scroll: Boolean = false, content: @Composable () -> Unit)
     ) { content() }
 }
 
-// ---------- Hauptansicht ----------
-
-@Composable
-private fun MainView(actions: SidebarActions, lastFocus: Int, onFocusIndex: (Int) -> Unit, go: (SideView) -> Unit) {
-    val context = LocalContext.current
-    val focus = remember { List(5) { FocusRequester() } }
-    LaunchedEffect(Unit) { runCatching { focus[lastFocus.coerceIn(0, 4)].requestFocus() } }
-    var now by remember { mutableStateOf(Date()) }
-    LaunchedEffect(Unit) { while (true) { now = Date(); delay(60_000L - System.currentTimeMillis() % 60_000L) } }
-    var net by remember { mutableStateOf(readNet(context)) }
-    LaunchedEffect(Unit) { while (true) { delay(5_000); net = readNet(context) } }
-    var airOn by remember { mutableStateOf(actions.airplayEnabled()) }
-
-    ViewColumn {
-        Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f)) {
-                Text(SimpleDateFormat("EE, d. MMM", Locale.GERMANY).format(now), style = disp(13f, FontWeight.Medium), color = S.Dim)
-                Text(SimpleDateFormat("HH:mm", Locale.GERMANY).format(now), style = disp(25f, FontWeight.Bold).copy(letterSpacing = (-0.03).em), color = S.Text)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    SideIconButton({ go(SideView.Settings) }, Modifier.size(40.dp).focusRequester(focus[0]), onFocus = { onFocusIndex(0) }) {
-                        GearIcon(sideInk, Modifier.align(Alignment.Center).size(20.dp))
-                    }
-                    Text("Einstellungen", style = txt(10.5f), color = S.Dim)
-                }
-                val avatar = rememberAvatar(context)
-                Box(Modifier.padding(top = 4.dp).size(33.dp).clip(CircleShape).background(Color(0xFF7A5AF5)), contentAlignment = Alignment.Center) {
-                    if (avatar != null) Image(avatar, null, contentScale = ContentScale.Crop, modifier = Modifier.size(33.dp))
-                }
-            }
-        }
-        val ha = HomeAssistant
-        val haSub = when {
-            !HaPrefs(context).configured -> "Verbinden"
-            ha.status == HaStatus.Ready && ha.roomName.isNotBlank() -> {
-                val n = ha.roomIds.count { it.startsWith("light.") && ha.states[it]?.on == true }
-                "${ha.roomName} · $n an"
-            }
-            ha.status == HaStatus.Ready -> "Raum wählen"
-            ha.status == HaStatus.AuthFailed -> "Neu anmelden"
-            else -> "Verbindet …"
-        }
-        val netName = when (net.kind) { NetInfo.Kind.Ethernet -> "Netzwerk"; else -> "WLAN" }
-        val netSub = when (net.kind) {
-            NetInfo.Kind.Ethernet -> "Kabel"
-            NetInfo.Kind.None -> "Nicht verbunden"
-            NetInfo.Kind.Wifi -> net.ssid ?: "Verbunden"
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                QuickTile("Home Assistant", haSub, { HouseIcon(it, Modifier.size(21.dp)) }, on = false, Modifier.weight(1f).focusRequester(focus[1]),
-                    onFocus = { onFocusIndex(1) }) { go(SideView.Ha) }
-                QuickTile(netName, netSub, { WifiIcon(it, Modifier.size(21.dp), level = if (net.kind == NetInfo.Kind.Wifi) net.level else 4) }, on = false,
-                    Modifier.weight(1f).focusRequester(focus[2]), onFocus = { onFocusIndex(2) }) { go(SideView.Wifi) }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                QuickTile("Quelle", "Eingang wählen", { SourceIcon(it, Modifier.size(21.dp)) }, on = false, Modifier.weight(1f).focusRequester(focus[3]),
-                    onFocus = { onFocusIndex(3) }) { actions.openSources() }
-                QuickTile("AirPlay", if (airOn) "An" else "Aus", { AirPlayIcon(it, Modifier.size(21.dp)) }, on = airOn, Modifier.weight(1f).focusRequester(focus[4]),
-                    onFocus = { onFocusIndex(4) }, offColor = S.Tile) {
-                    airOn = !airOn; actions.setAirplay(airOn)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun QuickTile(
-    name: String,
-    sub: String,
-    icon: @Composable (Color) -> Unit,
-    on: Boolean,
-    modifier: Modifier,
-    onFocus: () -> Unit,
-    offColor: Color = S.QTile,
-    onClick: () -> Unit,
-) {
-    // Umschalten: Blau weich einblenden, Kachel federt kurz
-    val bg by animateColorAsState(if (on) S.QTileOn else offColor, tween(420), label = "qt")
-    val bounce = remember { Animatable(1f) }
-    val scope = rememberCoroutineScope()
-    Pressable(RoundedCornerShape(16.dp), bg, {
-        scope.launch {
-            bounce.animateTo(.93f, tween(90))
-            bounce.animateTo(1f, spring(dampingRatio = .42f, stiffness = 380f))
-        }
-        onClick()
-    }, modifier.graphicsLayer { scaleX = bounce.value; scaleY = bounce.value }.heightIn(min = 77.dp), onFocus = onFocus) {
-        Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            icon(S.Text)
-            Column {
-                Text(name, style = disp(13.5f), color = S.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(sub, style = txt(10.5f), color = S.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
-}
+// Hauptansicht und Bearbeiten-Modus: SidebarMain.kt
 
 // ---------- Einstellungen ----------
 
@@ -474,7 +380,7 @@ private fun SettingsView(actions: SidebarActions, onBack: () -> Unit) {
 }
 
 @Composable
-private fun ListRow(label: String, icon: (@Composable (Color) -> Unit)?, modifier: Modifier = Modifier, meta: String? = null, onClick: () -> Unit) {
+internal fun ListRow(label: String, icon: (@Composable (Color) -> Unit)?, modifier: Modifier = Modifier, meta: String? = null, onClick: () -> Unit) {
     Pressable(RoundedCornerShape(16.dp), S.Tile, onClick, modifier.fillMaxWidth(), fill = true, outline = S.Edge) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
             icon?.invoke(sideDim)

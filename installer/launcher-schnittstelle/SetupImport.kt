@@ -13,19 +13,22 @@ import java.io.File
  * ab (für andere Apps nicht lesbar), beendet den Launcher und startet ihn neu.
  * Hier werden die Werte in die vorhandenen SharedPreferences geschrieben und die Datei gelöscht.
  *
- * Muss in MainActivity.onCreate VOR setContent laufen, damit LauncherConfig, JellyfinClient und
+ * Läuft in JellydroidApp.onCreate (jeder Prozessstart) und zur Sicherheit in MainActivity.onCreate VOR setContent, damit LauncherConfig, JellyfinClient und
  * SeerrClient die neuen Werte schon beim Erzeugen lesen:
  *     SetupImport.run(this)
  */
 object SetupImport {
     private const val TAG = "SetupImport"
 
+    @Synchronized
     fun run(context: Context) {
-        val file = File(context.getExternalFilesDir(null) ?: return, "setup.json")
+        val dir = context.getExternalFilesDir(null) ?: return
+        val file = File(dir, "setup.json")
         if (!file.exists()) return
+        var result = "ok"
         try {
             val o = JSONObject(file.readText())
-            if (o.optInt("version", 0) != 1) { Log.w(TAG, "Unbekannte Version"); return }
+            if (o.optInt("version", 0) != 1) { Log.w(TAG, "Unbekannte Version"); result = "fehler: unbekannte Version ${o.optInt("version", 0)}"; return }
 
             o.optJSONObject("config")?.let { c ->
                 val e = context.getSharedPreferences("config", Context.MODE_PRIVATE).edit()
@@ -38,7 +41,12 @@ object SetupImport {
                 c.optJSONArray("services_rows")?.let { a -> e.putStringSet("services_rows", (0 until a.length()).map { a.getString(it) }.toSet()) }
                 if (c.has("airplay_enabled")) e.putBoolean("airplay_enabled", c.optBoolean("airplay_enabled", true))
                 c.optString("airplay_name").takeIf { it.isNotBlank() }?.let { e.putString("airplay_name", it.trim()) }
+                if (c.has("sidebar_key")) e.putInt("sidebar_key", c.optInt("sidebar_key", -1))
+                // Kacheln der Sidebar (ab V1.20): "ha:2x2,src:2x2,net:1x2,audio:1x2,air:2x2", Reihenfolge = Liste
+                c.optString("sidebar_tiles").takeIf { it.isNotBlank() }?.let { e.putString(SidebarTiles.KEY, SidebarTiles.parse(it).format()) }
                 e.apply()
+                // Schrift: "standard" = Inter, "eigene" = Dateien, die der Installer vorher nach files/schrift-neu/ geschoben hat
+                c.optString("font").takeIf { it.isNotBlank() }?.let { font -> importFont(context, dir, font)?.let { result = it } }
             }
 
             o.optJSONArray("favorites")?.let { a ->
@@ -79,18 +87,48 @@ object SetupImport {
                     e.putString("url", url).putString("token", token)
                         .remove("refresh_token").remove("client_id").remove("access_token").remove("access_exp")
                 }
-                for (k in listOf("media_player", "doorbell_event", "door_button")) if (h.has(k)) e.putString(k, h.optString(k).trim())
+                for (k in listOf("media_player", "doorbell_event", "door_button", "default_room")) if (h.has(k)) e.putString(k, h.optString(k).trim())
                 if (h.has("doorbell_popup")) e.putBoolean("doorbell_popup", h.optBoolean("doorbell_popup", true))
                 e.apply()
             }
-            o.optJSONObject("config")?.let { c ->
-                if (c.has("sidebar_key")) context.getSharedPreferences("config", Context.MODE_PRIVATE).edit().putInt("sidebar_key", c.optInt("sidebar_key", -1)).apply()
-            }
+            // Läuft schon etwas mit den alten Werten (Home Assistant, AirPlay), neu starten.
+            if (o.has("homeassistant")) de.jellydroid.launcher.home.HomeAssistant.restart(context)
+            runCatching { de.jellydroid.launcher.data.syncAirPlay(context) }
             Log.i(TAG, "Vorkonfiguration übernommen")
         } catch (e: Exception) {
             Log.w(TAG, "setup.json nicht lesbar", e)
+            result = "fehler: " + (e.message ?: e.javaClass.simpleName).replace('\n', ' ')
         } finally {
             file.delete()
+            File(dir, "schrift-neu").deleteRecursively()
+            // Rückmeldung für den Installer (liest und löscht die Datei)
+            runCatching { File(dir, "setup-ergebnis.txt").writeText(result + "\n") }
         }
+    }
+
+    /** Übernimmt die Schriftwahl. Gibt bei Problemen eine Fehlermeldung für setup-ergebnis.txt zurück. */
+    private fun importFont(context: Context, dir: File, font: String): String? {
+        val target = de.jellydroid.launcher.ui.AppFonts.dir(context)
+        var error: String? = null
+        when (font) {
+            "standard" -> target.deleteRecursively()
+            "eigene" -> {
+                val files = File(dir, "schrift-neu").listFiles()
+                    ?.filter { de.jellydroid.launcher.ui.AppFonts.isFontFile(it) && it.length() in 1..40_000_000 }
+                    ?.take(24).orEmpty()
+                if (files.isEmpty()) error = "fehler: keine Schriftdatei gefunden"
+                else {
+                    target.deleteRecursively(); target.mkdirs()
+                    files.forEach { it.copyTo(File(target, it.name.replace(Regex("[^A-Za-z0-9._-]"), "_")), overwrite = true) }
+                }
+            }
+            else -> return null
+        }
+        de.jellydroid.launcher.ui.AppFonts.load(context)
+        if (error == null && font == "eigene" && !de.jellydroid.launcher.ui.AppFonts.custom) {
+            target.deleteRecursively(); de.jellydroid.launcher.ui.AppFonts.load(context)
+            error = "fehler: Schriftdatei nicht lesbar"
+        }
+        return error
     }
 }

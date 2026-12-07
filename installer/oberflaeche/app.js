@@ -27,15 +27,29 @@ const SYSTEM_PRAEFIXE = ['android', 'com.android.', 'com.google.android.gms', 'c
   'com.google.android.overlay.', 'com.google.android.modulemetadata', 'com.google.android.permissioncontroller',
   'com.google.android.packageinstaller', 'com.mediatek.', 'org.droidtv.ui.', 'org.droidtv.tv.', 'org.droidtv.common.'];
 
-const STEPS = { vorbereitung: 'Fernseher vorbereiten', verbindung: 'Verbinden', sicherung: 'Sicherung', bloatware: 'Apps entfernen', launcher: 'Launcher', airplay: 'AirPlay', schrift: 'Schrift', dienste: 'Streamingdienste', konten: 'Jellyfin und Seerr', homeassistant: 'Home Assistant', update: 'Update', sidebar: 'Sidebar-Taste', wiederherstellen: 'Wiederherstellen', ausfuehren: 'Ausführen' };
+const STEPS = { vorbereitung: 'Fernseher vorbereiten', verbindung: 'Verbinden', sicherung: 'Sicherung', bloatware: 'Apps entfernen', launcher: 'Launcher', airplay: 'AirPlay', schrift: 'Schrift', dienste: 'Streamingdienste', konten: 'Jellyfin und Seerr', homeassistant: 'Home Assistant', update: 'Update', sidebar: 'Sidebar', wiederherstellen: 'Wiederherstellen', ausfuehren: 'Ausführen' };
 const MODES = [
-  ['voll', 'Geführte Einrichtung', 'Empfohlen', ['vorbereitung', 'verbindung', 'sicherung', 'bloatware', 'launcher', 'airplay', 'schrift', 'dienste', 'konten', 'homeassistant', 'ausfuehren']],
+  ['voll', 'Geführte Einrichtung', 'Empfohlen', ['vorbereitung', 'verbindung', 'sicherung', 'bloatware', 'launcher', 'airplay', 'schrift', 'dienste', 'konten', 'homeassistant', 'sidebar', 'ausfuehren']],
   ['update', 'Launcher aktualisieren', '', ['verbindung', 'update', 'ausfuehren']],
   ['sicherung', 'Sicherung erstellen', '', ['verbindung', 'sicherung', 'ausfuehren']],
   ['restore', 'Wiederherstellen', '', ['verbindung', 'wiederherstellen', 'ausfuehren']],
 ];
 // Seiten, die eine Funktion aus daten/funktionen.tsv beim Update einrichten können
 const SEITEN = ['airplay', 'homeassistant', 'sidebar', 'schrift'];
+
+// Abspielen mit: eigener Player (Standard) oder App. Wert geht als config.jellyfin_app an den Launcher.
+const ABSPIELEN = [['jellydroid', 'Jellydroid'], ['com.edde746.plezy', 'Plezy'], ['org.jellyfin.androidtv', 'Jellyfin']];
+// Sidebar-Kacheln (ab V1.20): Reihenfolge und Größe (Reihen x Spalten im 4er-Raster), wie SidebarTiles.kt
+const SB_NAMEN = { ha: 'Home Assistant', src: 'Quelle', net: 'WLAN', audio: 'Audioausgang', air: 'AirPlay' };
+const SB_GROESSEN = ['off', '1x2', '2x2', '2x4'];
+const SB_STANDARD = { ha: '2x2', src: '2x2', net: '1x2', audio: '1x2', air: '2x2' };
+const sbFormat = () => IN.sbOrder.map(id => id + ':' + IN.sbSize[id]).join(',');
+function sbParse(t) {
+  const order = [], size = {};
+  String(t || '').split(',').forEach(x => { const [id, z] = x.split(':').map(v => (v || '').trim()); if (SB_NAMEN[id] && !order.includes(id)) { order.push(id); size[id] = SB_GROESSEN.includes(z) ? z : SB_STANDARD[id]; } });
+  Object.keys(SB_NAMEN).forEach(id => { if (!order.includes(id)) { order.push(id); size[id] = SB_STANDARD[id]; } });
+  return { order, size };
+}
 
 /* ---------- Daten vom Server, Zustand ---------- */
 let D = { apk: null, katalog: [], dienste: [], jfApps: [], funktionen: [], sicherDir: '', merk: {} };
@@ -56,7 +70,7 @@ const IN = {
   launcher: true, homeKey: true, avatar: '', avatarName: '', theme: 0, place: 0, jfApp: 0,
   airplay: true, airName: 'Jellydroid',
   font: 0, fontFiles: [],
-  sbLearn: '', sbOk: false,
+  sbLearn: '', sbOk: false, sbOrder: Object.keys(SB_STANDARD), sbSize: { ...SB_STANDARD },
   services: null, fav: true,
   jfUrl: '', jfMsg: '', jfKind: '', jfCode: '', jfLogin: 0, jfName: '', jfPw: '', qcRun: false, qcNew: false,
   seerrUrl: '', seerrMode: 0, seerrUser: '', seerrPw: '', seerrMsg: '', seerrKind: '',
@@ -100,8 +114,14 @@ const normUrl = (u, def = 'https') => { u = (u || '').trim().replace(/\/+$/, '')
 const P = {
   back: '<path d="M14.5 6.5L9 12L14.5 17.5" stroke-width="3.4"/>',
   chevR: '<path d="M9.5 6.5L15 12L9.5 17.5" stroke-width="3.4"/>',
+  chevD: '<path d="M6.5 9.5L12 15L17.5 9.5" stroke-width="3.4"/>',
+  house: '<path d="M3 11L12 3.5L21 11M5.5 9.5V20H18.5V9.5M10 20V14H14V20" stroke-width="1.9"/>',
+  source: '<rect x="1.92" y="3.36" width="20.16" height="13.44" rx="2.16" stroke-width="2.16"/><path d="M12 16.8V20.64M7.68 21.12H16.32M10.56 7.68L13.92 10.08L10.56 12.48" stroke-width="2.16"/>',
+  airplay: '<path d="M6 17H4L3 16V5L4 4H20L21 5V16L20 17H18M12 14L17 20H7Z" stroke-width="1.8"/>',
+  speaker: '<path d="M4 9.5H7.5L12.5 5.5V18.5L7.5 14.5H4Z" stroke-width="1.9"/><path d="M16 9C17.2 10.6 17.2 13.4 16 15M18.8 6.5C21.2 9.6 21.2 14.4 18.8 17.5" stroke-width="1.9"/>',
+  wifi: '<path d="M8.8 15.8A4.5 4.5 0 0 1 15.2 15.8M5.6 12.6A9 9 0 0 1 18.4 12.6M2.5 9.5A13.5 13.5 0 0 1 21.5 9.5" stroke-width="1.9"/><circle cx="12" cy="19" r="1.3" fill="currentColor" stroke="none"/>',
 };
-const ic = (n, s) => `<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${P[n]}</svg>`;
+const ic = (n, s, extra = '') => `<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"${extra}>${P[n]}</svg>`;
 const ie = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const iRow = (act, l, right, cls = '') => `<div class="crow ${cls}"${act ? ` data-a="${act}" tabindex="0"` : ''}><span class="l">${l}</span>${right}</div>`;
 const iVal = (on, a, b, w = 56) => `<span class="rv${on ? ' on' : ''}" style="min-width:${w}px">${on ? a : b}</span>`;
@@ -159,26 +179,34 @@ function page(n) {
     }
     case 'launcher': {
       const plezyDa = S.pakete.includes('com.edde746.plezy');
-      const jf = D.jfApps[IN.jfApp];
       return `<h1 class="ih">Eigener Launcher</h1>
       ${D.apk ? '' : iNote('Keine Jellydroid-APK beim Installer gefunden. Sie gehört als Jellydroid-V<Version>.apk neben den Installer.', 'err')}
-      <div class="icol">${iSw('launcher', 'Launcher installieren oder aktualisieren', IN.launcher && !!D.apk)}</div>
-      ${IN.launcher && D.apk ? `<div class="icol">${iInfo('Version', 'Jellydroid V' + D.apk.version)}${iSw('home', 'Home-Taste auf den Launcher legen', IN.homeKey)}</div>` : ''}
-      ${!(IN.launcher && D.apk) && !S.launcherDa ? iNote('Ohne Launcher werden die Einstellungen der nächsten Seiten nicht übertragen.', 'warn') : ''}
+      ${D.apk ? `<div class="icol">${iInfo('Version', 'Jellydroid V' + D.apk.version)}${iSw('home', 'Home-Taste auf den Launcher legen', IN.homeKey)}</div>` : ''}
       ${iField('iAvatar', 'Profilbild', IN.avatarName, 'Kein Bild', 'text', iBtn('pickAv', 'Bild wählen') + (IN.avatar ? iBtn('clrAv', 'Leeren') : ''), true)}
       ${iSec('Design')}${iChips('theme', ['Dunkel', 'Hell', 'Dynamisch'], IN.theme)}
       ${IN.theme === 2 ? `<div class="icol">${iStep('place', 'Standort für „Dynamisch“', ORTE[IN.place])}</div>` : ''}
-      ${iSec('Jellyfin-App')}${iChips('jfapp', D.jfApps.map(a => a.name), IN.jfApp)}
-      ${jf && jf.direkt !== 'ja' ? iNote('Nur Plezy öffnet Titel direkt. Die anderen Apps starten nur.') : ''}
-      ${plezyDa ? '' : `<div class="irow">${iBtn('plezy', 'Plezy im Play Store öffnen')}</div>`}`;
+      ${iSec('Abspielen mit')}${iChips('jfapp', ABSPIELEN.map(a => a[1]), IN.jfApp)}
+      ${ABSPIELEN[IN.jfApp][0] === 'com.edde746.plezy' && !plezyDa ? `<div class="irow">${iBtn('plezy', 'Plezy im Play Store öffnen')}</div>` : ''}`;
     }
     case 'airplay': return `<h1 class="ih">AirPlay</h1><div class="icol">${iSw('airplay', 'Bildschirmsynchronisierung vom iPhone, iPad oder Mac', IN.airplay)}</div>
       ${IN.airplay ? iField('iAir', 'Name auf dem iPhone', IN.airName) : ''}`;
     case 'schrift': return `<h1 class="ih">Schrift</h1>${iChips('font', ['Inter (Standard)', 'Eigene Schrift'], IN.font)}
       ${IN.font === 1 ? `${iSec('Dateien (TTF oder OTF)')}<div class="icol">${IN.fontFiles.length ? IN.fontFiles.map(f => iRow('', ie(f.split('/').pop()), '<span class="v">wird übertragen</span>')).join('') : '<div class="imuted">Noch keine Datei gewählt</div>'}</div><div class="irow">${iBtn('pickFont', 'Dateien wählen')}${IN.fontFiles.length ? iBtn('clrFont', 'Leeren') : ''}</div>` : ''}`;
-    case 'sidebar': return `<h1 class="ih">Sidebar-Taste</h1><div class="icol">${iInfo('Taste', sbText())}</div>
-      <div class="irow">${S.launcherDa ? busyBtn('sbLearn', 'Taste anlernen', 'Warte auf Taste …', true) : ''}${iBtn('sbStd', 'Standard')}</div>
-      ${iNote(S.launcherDa ? IN.sbLearn : 'Anlernen geht, sobald der Launcher installiert ist. Bis dahin öffnen Menü- und Einstellungstaste die Sidebar.', IN.sbOk ? 'ok' : '')}`;
+    case 'sidebar': {
+      const zl = z => z === 'off' ? 'Aus' : z.replace('x', ' × ');
+      const last = IN.sbOrder.length - 1;
+      const zeilen = IN.sbOrder.map((id, i) => iRow('', `<span class="rv stp isbmv"><i class="ia${i ? '' : ' dis'}" data-a="sbMv:${id}:-1">${ic('chevD', 12, ' style="transform:rotate(180deg)"')}</i><i class="ia${i < last ? '' : ' dis'}" data-a="sbMv:${id}:1">${ic('chevD', 12)}</i></span>${ie(SB_NAMEN[id])}`,
+        `<span class="rv stp" style="min-width:120px"><i class="ia" data-a="sbSz:${id}:-1">${ic('back', 12)}</i><span class="sv">${zl(IN.sbSize[id])}</span><i class="ia" data-a="sbSz:${id}:1">${ic('chevR', 12)}</i></span>`)).join('');
+      const sub = { ha: 'Wohnzimmer · 2 an', src: 'Eingang wählen', net: 'Zuhause', audio: 'TV', air: 'An' };
+      const sym = { ha: 'house', src: 'source', net: 'wifi', audio: 'speaker', air: 'airplay' };
+      const vorschau = IN.sbOrder.filter(id => IN.sbSize[id] !== 'off').map(id => { const z = IN.sbSize[id];
+        return `<div class="qw z${z.replace('x', '')}"><div class="qt${z === '1x2' ? ' h' : ''}" style="background:${id === 'air' ? 'var(--sQOn)' : 'var(--sQ)'}">${ic(sym[id], z === '1x2' ? 17 : 21)}<div style="min-width:0"><div class="n">${SB_NAMEN[id]}</div><div class="s">${sub[id]}</div></div></div></div>`; }).join('');
+      return `<h1 class="ih">Sidebar</h1><div class="isb"><div><div class="icol">${zeilen}</div>
+        ${iSec('Taste')}<div class="icol">${iInfo('Sidebar öffnen mit', sbText())}</div>
+        <div class="irow">${S.launcherDa ? busyBtn('sbLearn', 'Taste anlernen', 'Warte auf Taste …', true) : ''}${iBtn('sbStd', 'Standard')}</div>
+        ${iNote(S.launcherDa ? IN.sbLearn : 'Anlernen geht, sobald der Launcher installiert ist. Bis dahin öffnen Menü- und Einstellungstaste die Sidebar.', IN.sbOk ? 'ok' : '')}</div>
+        <div class="isbprev"><div class="qgrid">${vorschau}</div></div></div>`;
+    }
     case 'dienste': {
       const da = IN.services.filter(s => s.inst);
       return `<h1 class="ih">Streamingdienste</h1>${da.length ? `<div class="ithead"><span>Am Fernseher installiert</span><span>Nutze ich</span><span>Neu bei</span></div>
@@ -243,7 +271,8 @@ function plan() {
   if (IN.mode === 'update') out.push('Kurze Sicherung erstellen');
   else if (f.includes('sicherung')) out.push('Sicherung erstellen' + (IN.backupApk ? ', mit APKs' : ''));
   if (f.includes('bloatware')) { const n = auswahl().length; out.push(`${n} Apps ${IN.uninst ? 'entfernen' : 'deaktivieren'}` + (IN.anim ? ', Animationen verkürzen' : '')); }
-  if (f.includes('launcher') && IN.launcher && D.apk) out.push(apk + ' installieren' + (IN.homeKey ? ', Home-Taste umlegen' : ''));
+  if (f.includes('launcher') && D.apk) out.push(apk + ' installieren' + (IN.homeKey ? ', Home-Taste umlegen' : ''));
+  if (f.includes('launcher')) out.push('Abspielen mit ' + ABSPIELEN[IN.jfApp][1]);
   if (IN.mode === 'update') {
     out.push(`Launcher ${S.instVer ? 'von V' + S.instVer + ' ' : ''}auf V${D.apk ? D.apk.version : '?'} aktualisieren, Einstellungen bleiben`);
     const rest = S.updWahl.filter(k => !SEITEN.includes(D.funktionen.find(x => x.key === k)?.seite)).map(k => D.funktionen.find(x => x.key === k)?.name).filter(Boolean);
@@ -251,6 +280,7 @@ function plan() {
   }
   if (f.includes('airplay')) out.push(IN.airplay ? `AirPlay an als „${IN.airName || 'Jellydroid'}“` : 'AirPlay aus');
   if (f.includes('schrift')) out.push(IN.font ? `Eigene Schrift übertragen (${IN.fontFiles.length} Dateien)` : 'Schrift Inter');
+  if (f.includes('sidebar')) { const k = IN.sbOrder.filter(id => IN.sbSize[id] !== 'off'); out.push(k.length ? 'Sidebar-Kacheln: ' + k.map(id => SB_NAMEN[id]).join(', ') : 'Sidebar ohne Kacheln'); }
   if (f.includes('sidebar') && S.sbKey != null) out.push('Sidebar-Taste: ' + (S.sbKey <= 0 ? 'Standard' : S.sbName));
   if (f.includes('launcher')) out.push(IN.avatar ? 'Neues Profilbild' : 'Profilbild bleibt');
   if (f.includes('dienste')) out.push(`${gewaehlteDienste().length} Streamingdienste übernehmen`);
@@ -344,7 +374,8 @@ async function enter(n) {
 function leave(n) {
   const m = M();
   if (n === 'verbindung' && S.verbunden) m.ip = IN.ip;
-  if (n === 'launcher') { m.theme = ['DARK', 'LIGHT', 'AUTO'][IN.theme]; m.ort = IN.place; m.jellyfinApp = D.jfApps[IN.jfApp]?.paket || 'com.edde746.plezy'; }
+  if (n === 'launcher') { m.theme = ['DARK', 'LIGHT', 'AUTO'][IN.theme]; m.ort = IN.place; m.jellyfinApp = ABSPIELEN[IN.jfApp][0]; }
+  if (n === 'sidebar') m.sbKacheln = sbFormat();
   if (n === 'airplay') { m.airplay = IN.airplay; m.airplayName = (IN.airName || '').trim() || 'Jellydroid'; IN.airName = m.airplayName; }
   if (n === 'schrift') { m.schrift = IN.font ? 'eigene' : 'standard'; m.schriftDateien = IN.fontFiles.slice(); }
   if (n === 'dienste') { m.dienste = gewaehlteDienste().map(s => s.key); m.reihen = (IN.services || []).filter(s => s.use && s.neu).map(s => s.key); }
@@ -357,6 +388,12 @@ function dienstPaket(d) { for (const pk of d.pakete.split(',')) if (S.pakete.inc
 /* ---------- Bedienung ---------- */
 async function act(a) {
   const [k, v] = a.split(':'), n = v != null ? +v : null;
+  if (k === 'sbSz' || k === 'sbMv') {
+    const id = v, d = +a.split(':')[2];
+    if (k === 'sbSz') IN.sbSize[id] = SB_GROESSEN[Math.max(0, Math.min(3, SB_GROESSEN.indexOf(IN.sbSize[id]) + d))];
+    else { const o = IN.sbOrder, i = o.indexOf(id), j = i + d; if (j >= 0 && j < o.length) [o[i], o[j]] = [o[j], o[i]]; }
+    return rerender();
+  }
   switch (k) {
     case 'mode': {
       const m = MODES.find(x => x[0] === v);
@@ -387,7 +424,6 @@ async function act(a) {
     case 'anim': IN.anim = !IN.anim; break;
     case 'risk': IN.risk = !IN.risk; break;
     case 'expert': IN.expert = !IN.expert; break;
-    case 'launcher': if (D.apk) IN.launcher = !IN.launcher; break;
     case 'home': IN.homeKey = !IN.homeKey; break;
     case 'pickAv': return pickFiles('image/jpeg,image/png,image/webp', false, async files => {
       const f = files[0]; const ext = (f.name.split('.').pop() || 'jpg').toLowerCase();
@@ -733,6 +769,8 @@ function updateWeiter() {
   S.updWahl = IN.upd.feat.filter((f, i) => IN.updFeat[i]).map(f => f.key);
   const seiten = [];
   for (const k of S.updWahl) { const f = D.funktionen.find(x => x.key === k); if (f && !seiten.includes(f.seite)) seiten.push(f.seite); }
+  // Eine Seite richtet alle ihre Funktionen ein (Sidebar: Taste und Kacheln)
+  for (const f of funktionenBis(D.apk?.version)) if (seiten.includes(f.seite) && !S.updWahl.includes(f.key)) S.updWahl.push(f.key);
   IN.flow = ['verbindung', 'update', ...seiten, 'ausfuehren'];
   // Seiten mit den zuletzt gemerkten Werten vorbelegen
   vorbelegen();
@@ -856,7 +894,7 @@ async function removeAltLauncher() {
   S.altLauncherDa = false;
 }
 async function doLauncher() {
-  if (IN.launcher && D.apk) {
+  if (D.apk) {
     log('Jellydroid V' + D.apk.version + ' installieren');
     const r = (await adb('-s', S.geraet, 'install', '-r', '@apk')).trim();
     log('  ' + r.split('\n').pop());
@@ -883,7 +921,7 @@ async function doLauncher() {
   if (!S.launcherDa) { log('Launcher nicht installiert, Einrichtung übersprungen.'); return; }
 
   log('Launcher einrichten');
-  const m = M(), jfPkg = D.jfApps[IN.jfApp]?.paket || 'com.edde746.plezy';
+  const m = M(), jfPkg = ABSPIELEN[IN.jfApp][0];
   const favs = [];
   if (IN.fav) {
     if (S.pakete.includes(jfPkg)) favs.push(jfPkg);
@@ -915,6 +953,7 @@ async function addFunktionSetup(setup, key) {
   switch (key) {
     case 'airplay': setup.config.airplay_enabled = !!IN.airplay; setup.config.airplay_name = (IN.airName || '').trim() || 'Jellydroid'; break;
     case 'sidebartaste': if (S.sbKey != null) setup.config.sidebar_key = S.sbKey; break;
+    case 'sidebarkacheln': if (IN.flow.includes('sidebar')) setup.config.sidebar_tiles = sbFormat(); break;
     case 'schrift':
       // Dateien nach files/schrift-neu/, der Launcher übernimmt sie beim Lesen von setup.json
       setup.config.font = IN.font ? 'eigene' : 'standard';
@@ -1067,7 +1106,8 @@ function vorbelegen() {
   const m = M();
   IN.theme = Math.max(0, ['DARK', 'LIGHT', 'AUTO'].indexOf(m.theme || 'DARK'));
   IN.place = Math.min(+m.ort || 0, ORTE.length - 1);
-  IN.jfApp = Math.max(0, D.jfApps.findIndex(a => a.paket === (m.jellyfinApp || 'com.edde746.plezy')));
+  IN.jfApp = Math.max(0, ABSPIELEN.findIndex(a => a[0] === (m.jellyfinApp || 'jellydroid')));
+  const sb = sbParse(m.sbKacheln); IN.sbOrder = sb.order; IN.sbSize = sb.size;
   IN.airplay = m.airplay !== false; IN.airName = m.airplayName || 'Jellydroid';
   IN.font = m.schrift === 'eigene' ? 1 : 0; IN.fontFiles = (m.schriftDateien || []).filter(f => String(f).startsWith('@eigene/'));
   IN.ha = m.ha !== false; IN.haBell = m.haPopup !== false;

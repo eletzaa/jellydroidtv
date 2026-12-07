@@ -15,14 +15,15 @@ Alle Felder sind optional. Fehlt ein Feld, bleibt der bisherige Wert.
     "jellyfin_url": "https://jellyfin.example.org",
     "seerr_url": "https://jellyfin.example.org/requests",
     "theme": "DARK",                      // DARK | LIGHT | AUTO
-    "jellyfin_app": "com.edde746.plezy",
+    "jellyfin_app": "jellydroid",         // "jellydroid" = eigener Player (Standard) oder Paket einer App (Plezy, Jellyfin)
     "place": 0,                           // Index in Places.all (für AUTO)
     "services_used": ["netflix", "disney"],
     "services_rows": ["netflix"],
     "airplay_enabled": true,              // AirPlay-Bildschirmsynchronisierung an/aus (ab V1.2)
     "airplay_name": "Jellydroid",         // Name, unter dem der Fernseher auf dem iPhone erscheint
     "sidebar_key": 176,                   // Tastencode, der die Sidebar öffnet (ab V1.3, sonst Menu/Settings)
-    "font": "eigene"                      // ab V1.9: "standard" = Inter, "eigene" = Dateien aus files/schrift-neu/
+    "font": "eigene",                     // ab V1.9: "standard" = Inter, "eigene" = Dateien aus files/schrift-neu/
+    "sidebar_tiles": "ha:2x2,src:2x2,net:1x2,audio:1x2,air:2x2"  // ab V1.20: Kacheln der Sidebar
   },
   "favorites": ["com.edde746.plezy", "com.netflix.ninja"],
   "jellyfin": { "device_id": "jellydroid-…", "token": "…", "user_id": "…", "server_id": "…" },
@@ -63,6 +64,10 @@ Alle Felder sind optional. Fehlt ein Feld, bleibt der bisherige Wert.
   `ok` oder `fehler: <Meldung>`. Der Installer liest und löscht sie und meldet Fehler im Protokoll.
 - `config.sidebar_key`: Android-Tastencode der Sidebar-Taste (-1 = Standard: Menü/Einstellungen). Der Installer lernt
   ihn an, indem er `logcat -s JellydroidHome` mitliest („Taste code=<n> (KEYCODE_…) action=1“ aus HomeButtonService).
+- `config.sidebar_tiles` (ab V1.20): Kacheln der Sidebar in ihrer Reihenfolge, je `id:größe`, durch Komma getrennt.
+  Kacheln: `ha` (Home Assistant), `src` (Quelle), `net` (WLAN), `audio` (Audioausgang), `air` (AirPlay).
+  Größe als Reihen x Spalten im 4-Spalten-Raster: `1x2`, `2x2`, `2x4` oder `off` (ausgeblendet). Unbekannte Kacheln
+  ignoriert der Launcher, fehlende hängt er mit Standardgröße hinten an.
 - `config.font` (ab V1.9): Bei `"eigene"` schiebt der Installer vorher die TTF/OTF-Dateien einer Schriftfamilie
   nach `files/schrift-neu/` (Dateinamen nur `A-Za-z0-9._-`). Der Launcher kopiert sie nach `filesDir/schrift/`,
   liest die Stärke jeder Datei aus ihrer OS/2-Tabelle (kursive Schnitte werden übersprungen) und nutzt sie überall.

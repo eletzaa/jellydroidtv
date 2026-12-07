@@ -42,6 +42,8 @@ object SetupImport {
                 if (c.has("airplay_enabled")) e.putBoolean("airplay_enabled", c.optBoolean("airplay_enabled", true))
                 c.optString("airplay_name").takeIf { it.isNotBlank() }?.let { e.putString("airplay_name", it.trim()) }
                 if (c.has("sidebar_key")) e.putInt("sidebar_key", c.optInt("sidebar_key", -1))
+                // Kacheln der Sidebar (ab V1.20): "ha:2x2,src:2x2,net:1x2,audio:1x2,air:2x2", Reihenfolge = Liste
+                c.optString("sidebar_tiles").takeIf { it.isNotBlank() }?.let { e.putString(SidebarTiles.KEY, SidebarTiles.parse(it).format()) }
                 e.apply()
                 // Schrift: "standard" = Inter, "eigene" = Dateien, die der Installer vorher nach files/schrift-neu/ geschoben hat
                 c.optString("font").takeIf { it.isNotBlank() }?.let { font -> importFont(context, dir, font)?.let { result = it } }

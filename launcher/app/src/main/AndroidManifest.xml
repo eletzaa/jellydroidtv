@@ -17,6 +17,10 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- Apps deinstallieren (Android fragt jedes Mal selbst noch einmal nach) -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- Sidebar › Audioausgang: Bluetooth-Audiogeräte verbinden (Android 11: BLUETOOTH_ADMIN genügt) -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
 
     <!-- Android 11+: ohne diese Abfrage sieht der Launcher die installierten Apps nicht -->
     <queries>
@@ -112,6 +116,14 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <!-- Merkt sich, wann ein Bluetooth-Audiogerät zuletzt verbunden war (Sidebar › Audioausgang) -->
+        <receiver
+            android:name=".data.BtAudio$SeenReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
             </intent-filter>
         </receiver>
     </application>

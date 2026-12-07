@@ -1,6 +1,6 @@
 # Code-Karte Jellydroid (launcher/)
 
-Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.19.
+Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.20.
 
 ## Start und Systemdienste (app/src/main/java/de/jellydroid/launcher/)
 - `JellydroidApp.kt`: Application, führt SetupImport aus (nur im Hauptprozess), startet HA und AirPlay
@@ -12,7 +12,7 @@ Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.19.
 - `LauncherApp.kt`: Wurzel. Tabs Startseite/Entdecken/Apps, Hintergrund, Hell/Dunkel (`Pal.light`), erzeugt JellyfinState/SeerrState/LauncherConfig
 - `Screens.kt`: Startseite (Favoriten) und Apps. `Tiles.kt`: App-Kacheln. `AppMenu.kt`: Langdruck-Menü
 - `Discover.kt`: Entdecken, Hero-Banner, Medienreihen, **DetailDialog** (Technik-Etiketten, Markierungen), StartHero, ContinueWatchingRow
-- `ConfigScreen.kt`: `ConfigDialog`, Launcher Konfiguration mit Unterseiten (Jellyfin, Seerr, Design, Dienste, Genres, AirPlay, HA, Menütaste). Zeilen `NavRow`/`StepperRow`/`ToggleRow` nutzt auch der Player
+- `ConfigScreen.kt`: `ConfigDialog`, Launcher Konfiguration mit Unterseiten (Jellyfin, Seerr, Design, Dienste, Genres, AirPlay, HA, Menütaste, Sidebar konfigurieren). Zeilen `NavRow`/`StepperRow`/`ToggleRow` nutzt auch der Player
 - `TopBar.kt`: obere Leiste (Tab-Kapsel, Systemkapsel), Lupe und Ausfahr-Animation der Suche
 - `Search.kt`: Suche (`SearchState`, Seerr-Suche mit Verzögerung, Dropdown mit 3 Treffern, Popup mit allen Treffern und Filter).
 - `Bausteine.kt`: einheitliche Bausteine (Textknopf `PillButton` mit Symbol im Kreis, Symbolknopf `IconButton`/`CloseButton`, Auswahl-Chip `SelectChip`, `StepperValue`, Eingabefeld `inputFrame`)
@@ -24,7 +24,8 @@ Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.19.
 - `Backdrop.kt`: `paintGlow`/`paintGlowLight`, Standard-Hintergrund dunkel/hell
 
 ## Sidebar (sidebar/)
-- `Sidebar.kt`: alle Ansichten (Haupt, Einstellungen, WLAN, Home Assistant inkl. Raumauswahl, Szenen, Lampen, Heizung, QR-Anmeldung). Farben in `object S` (folgen `Pal.light`)
+- `Sidebar.kt`: Rahmen und Ansichten Einstellungen, WLAN, Home Assistant inkl. Raumauswahl, Szenen, Lampen, Heizung, QR-Anmeldung. Farben in `object S` (folgen `Pal.light`), gemeinsame Bausteine (`Pressable`, `BackHeader` …)
+- `SidebarMain.kt` (V1.20): Hauptansicht mit Kachel-Raster (4 Spalten, dichtes Auffüllen, `TileGrid`), Bearbeiten-Modus (`EditState`: X, Größen-Griff, Verschieben, + Kachel), Textknopf `SidePill`, Ansicht Audioausgang
 - `Overlay.kt`: Overlay-Fenster + `SidebarController`. `Doorbell.kt`: Klingel-Popup (Fokus startet auf „Schließen“), `DefaultSidebarActions`
 
 ## Home Assistant (home/)
@@ -47,7 +48,7 @@ Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.19.
 - `Subtitles.kt`: SRT lesen; Text-Untertitel zeichnet der Player selbst (Größe, Sync ±100 ms), Bild-Untertitel über Exo
 
 ## Daten (data/)
-- `LauncherConfig.kt` (Prefs "config", ThemeMode), `SetupImport.kt` (setup.json vom Installer, ein Block je Abschnitt), `Services.kt` (Streamingdienste), `Sun.kt` (Dynamisch), `AppRepository.kt`, `SystemActions.kt`, `WifiInfo.kt`
+- `LauncherConfig.kt` (Prefs "config", ThemeMode), `SidebarTiles.kt` (Reihenfolge und Größe der Sidebar-Kacheln, Prefs "config" › `sidebar_tiles`), `BtAudio.kt` (Bluetooth-Audio: verbinden per A2DP, zuletzt verbunden in Prefs "bt_seen"), `SetupImport.kt` (setup.json vom Installer, ein Block je Abschnitt), `Services.kt` (Streamingdienste), `Sun.kt` (Dynamisch), `AppRepository.kt`, `SystemActions.kt`, `WifiInfo.kt`
 
 ## AirPlay (airplay/, eigenes Modul, Prozess :airplay)
 - `AirPlayService.kt`: Start, Featurebits, Callbacks. `AirPlayActivity.kt`: Vollbild. `VideoPipeline.kt`/`VideoRenderer.kt`/`DecoderSelector.kt`: Bild. `AudioRenderer.kt`: Ton
