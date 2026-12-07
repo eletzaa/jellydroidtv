@@ -892,7 +892,7 @@ async function doLauncher() {
   if (D.apk) {
     log('Jellydroid V' + D.apk.version + ' installieren');
     const r = (await adb('-s', S.geraet, 'install', '-r', '@apk')).trim();
-    log('  ' + r.split('\n').pop());
+    log('  ' + installZeile(r));
     if (/INSTALL_FAILED_UPDATE_INCOMPATIBLE/.test(r)) { logErr('  Die APK ist anders signiert als der installierte Launcher. Erst über „Wiederherstellen“ den Launcher deinstallieren, dann erneut.'); return; }
     if (!/Success/.test(r)) { logErr('  Installation fehlgeschlagen.'); return; }
     S.launcherDa = true;
@@ -1002,11 +1002,13 @@ async function writeStand(keys) {
   log('  Eingerichtete Funktionen gespeichert: ' + (f || 'keine'));
 }
 // Update: neue APK über die alte (adb install -r behält alle Einstellungen), dann nur die gewählten Funktionen übertragen.
+// Wichtigste Zeile der adb-Ausgabe beim Installieren: Success bzw. die Fehlerzeile, nicht einfach die letzte
+const installZeile = r => { const z = r.split('\n').map(x => x.trim()).filter(x => x && !/RemoteException/.test(x)); return z.find(x => /Failure|INSTALL_|error/i.test(x)) || z.pop() || 'keine Ausgabe von adb'; };
 async function doUpdate() {
   log(`Launcher auf V${D.apk.version} aktualisieren`);
   const vorher = await instVer();
   const r = (await adb('-s', S.geraet, 'install', '-r', '@apk')).trim();
-  log('  ' + r.split('\n').pop());
+  log('  ' + installZeile(r));
   if (/INSTALL_FAILED_VERSION_DOWNGRADE/.test(r)) { logErr('  Die APK ist älter als die installierte Version. Zum Zurückgehen erst über „Wiederherstellen“ deinstallieren.'); return; }
   if (/INSTALL_FAILED_UPDATE_INCOMPATIBLE/.test(r)) { logErr('  Die APK ist anders signiert als der installierte Launcher. Erst über „Wiederherstellen“ den Launcher deinstallieren, dann erneut.'); return; }
   if (!/Success/.test(r)) { logErr('  Installation fehlgeschlagen.'); return; }

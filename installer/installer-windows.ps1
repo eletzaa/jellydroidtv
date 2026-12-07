@@ -118,7 +118,9 @@ function Ensure-Adb {
 function Run-Adb($liste) {
     if (-not $script:Adb -and -not (Ensure-Adb).ok) { throw 'adb fehlt' }
     $a = @(@($liste) | ForEach-Object { $s = [string]$_; if ($s.StartsWith('@')) { Resolve-Pfad $s } else { $s } })
-    $out = & $script:Adb @a 2>&1 | ForEach-Object { "$_" }
+    # PowerShell 5.1 macht aus stderr-Zeilen ErrorRecords; leere Zeilen heißen dann nur "RemoteException" und verdecken den Text
+    $out = & $script:Adb @a 2>&1 | ForEach-Object { if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.Exception.Message } else { "$_" } } |
+        Where-Object { $_ -and $_ -ne 'System.Management.Automation.RemoteException' }
     return ((($out -join "`n") -replace "`r", '').Trim())
 }
 
