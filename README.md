@@ -123,7 +123,9 @@ Alternativ in Android Studio den Ordner `launcher` öffnen, oder unter Windows `
 
 Der Launcher bringt Inter mit. Eine andere Schrift lädt jeder selbst herunter und wählt sie im Installer auf der Seite „Schrift“ aus. Sie wird nicht mit ausgeliefert. Versionen vor V1.9 enthielten eine nicht weitergebbare Schrift und sind deshalb nicht veröffentlicht.
 
-## Installieren unter Windows
+## Installieren
+
+### Windows
 
 PowerShell öffnen, den Block einfügen und mit Enter starten. Er lädt den Installer und die aktuelle APK nach `Downloads\Jellydroid`, prüft die Dateien und startet den Installer. Dort geht es mit „Geführte Einrichtung“ weiter.
 
@@ -142,6 +144,27 @@ foreach ($f in @($teile) + $apk) {
   if ((Get-Item $datei).Length -ne $f.size) { throw "Unvollständig: $($f.path). Bitte noch einmal starten." }
 }
 Start-Process (Join-Path $ziel 'Installer starten (Windows).cmd')
+```
+
+### Linux
+
+Terminal öffnen, den Block einfügen und mit Enter starten. Er braucht nur python3, lädt den Installer und die aktuelle APK nach `~/Downloads/Jellydroid`, prüft die Dateien und startet den Installer.
+
+```bash
+python3 - <<'PY' && bash ~/Downloads/Jellydroid/installer-linux.sh
+import json, os, re, time, urllib.parse, urllib.request
+repo = 'eletzaa/jellydroidtv'; raw = f'https://raw.githubusercontent.com/{repo}/main'
+ziel = os.path.expanduser('~/Downloads/Jellydroid')
+baum = json.load(urllib.request.urlopen(f'https://api.github.com/repos/{repo}/git/trees/main?recursive=1'))['tree']
+teile = [f for f in baum if f['type'] == 'blob' and f['path'].startswith('installer/') and not f['path'].startswith('installer/launcher-schnittstelle/')]
+teile += [f for f in baum if re.fullmatch(r'launcher/ausgabe/Jellydroid-V[\d.]+\.apk', f['path'])][:1]
+for f in teile:
+    datei = os.path.join(ziel, os.path.basename(f['path']) if f['path'].endswith('.apk') else f['path'][10:])
+    os.makedirs(os.path.dirname(datei), exist_ok=True)
+    print('Lade', f['path'])
+    urllib.request.urlretrieve(f"{raw}/{urllib.parse.quote(f['path'])}?v={int(time.time())}", datei)
+    if os.path.getsize(datei) != f['size']: raise SystemExit(f"Unvollständig: {f['path']}. Bitte noch einmal starten.")
+PY
 ```
 
 ## Lizenz
