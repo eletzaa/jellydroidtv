@@ -27,18 +27,19 @@ const SYSTEM_PRAEFIXE = ['android', 'com.android.', 'com.google.android.gms', 'c
   'com.google.android.overlay.', 'com.google.android.modulemetadata', 'com.google.android.permissioncontroller',
   'com.google.android.packageinstaller', 'com.mediatek.', 'org.droidtv.ui.', 'org.droidtv.tv.', 'org.droidtv.common.'];
 
-const STEPS = { vorbereitung: 'Fernseher vorbereiten', verbindung: 'Verbinden', sicherung: 'Sicherung', bloatware: 'Apps entfernen', launcher: 'Launcher', airplay: 'AirPlay', schrift: 'Schrift', dienste: 'Streamingdienste', konten: 'Jellyfin und Seerr', homeassistant: 'Home Assistant', update: 'Update', sidebar: 'Sidebar', wiederherstellen: 'Wiederherstellen', ausfuehren: 'Ausführen' };
+const STEPS = { vorbereitung: 'Fernseher vorbereiten', verbindung: 'Verbinden', sicherung: 'Sicherung', bloatware: 'Apps entfernen', launcher: 'Launcher', airplay: 'AirPlay', konten: 'Jellyfin und Seerr', homeassistant: 'Home Assistant', update: 'Update', sidebar: 'Sidebar', wiederherstellen: 'Wiederherstellen', ausfuehren: 'Ausführen' };
+// Vor dem Hauptmenü: Vorbereitung (überspringbar) und Verbinden. Die Unterpunkte verbinden nicht mehr selbst.
+const PRE = ['vorbereitung', 'verbindung'];
 const MODES = [
-  ['voll', 'Geführte Einrichtung', 'Empfohlen', ['vorbereitung', 'verbindung', 'sicherung', 'bloatware', 'launcher', 'airplay', 'schrift', 'dienste', 'konten', 'homeassistant', 'sidebar', 'ausfuehren']],
-  ['update', 'Launcher aktualisieren', '', ['verbindung', 'update', 'ausfuehren']],
-  ['sicherung', 'Sicherung erstellen', '', ['verbindung', 'sicherung', 'ausfuehren']],
-  ['restore', 'Wiederherstellen', '', ['verbindung', 'wiederherstellen', 'ausfuehren']],
+  ['voll', 'Geführte Einrichtung', ['launcher', 'airplay', 'konten', 'homeassistant', 'sidebar', 'bloatware', 'sicherung', 'ausfuehren']],
+  ['update', 'Launcher aktualisieren', ['update', 'ausfuehren']],
+  ['sicherung', 'Sicherung erstellen', ['sicherung', 'ausfuehren']],
+  ['restore', 'Wiederherstellen', ['wiederherstellen', 'ausfuehren']],
 ];
 // Seiten, die eine Funktion aus daten/funktionen.tsv beim Update einrichten können
-const SEITEN = ['airplay', 'homeassistant', 'sidebar', 'schrift'];
-
-// Abspielen mit: eigener Player (Standard) oder App. Wert geht als config.jellyfin_app an den Launcher.
-const ABSPIELEN = [['jellydroid', 'Jellydroid'], ['com.edde746.plezy', 'Plezy'], ['org.jellyfin.androidtv', 'Jellyfin']];
+const SEITEN = ['airplay', 'homeassistant', 'sidebar'];
+// Abspielen: immer der eigene Player (config.jellyfin_app)
+const PLAYER = 'jellydroid';
 // Sidebar-Kacheln (ab V1.20): Reihenfolge und Größe (Reihen x Spalten im 4er-Raster), wie SidebarTiles.kt
 const SB_NAMEN = { ha: 'Home Assistant', src: 'Quelle', net: 'WLAN', audio: 'Audioausgang', air: 'AirPlay' };
 const SB_GROESSEN = ['off', '1x2', '2x2', '2x4'];
@@ -62,19 +63,16 @@ const S = {               // Fernseher und Anmeldungen
   sbKey: null, sbName: '', konfiguriert: [], updWahl: [], sicherOrdner: '', sicherungen: [],
 };
 const IN = {
-  light: false, mode: null, flow: [], pos: -1, done: false, running: false, log: [], busy: '',
+  light: false, mode: 'pre', flow: PRE.slice(), pos: 0, done: false, running: false, log: [], busy: '', hint: '', ask: '', dd: '', ok: false,
   prep: [false, false, false, false],
   ip: '', found: [], pair: false, pairHost: '', pairCode: '', conn: 'idle', connMsg: '',
-  backupApk: false,
-  apps: null, expert: false, uninst: true, anim: true, risk: false,
-  launcher: true, homeKey: true, avatar: '', avatarName: '', theme: 0, place: 0, jfApp: 0,
+  apps: null, expert: false, risk: false,
+  launcher: true, homeKey: true, avatar: '', avatarName: '', theme: 0, place: 0,
   airplay: true, airName: 'Jellydroid',
-  font: 0, fontFiles: [],
   sbLearn: '', sbOk: false, sbOrder: Object.keys(SB_STANDARD), sbSize: { ...SB_STANDARD },
-  services: null, fav: true,
   jfUrl: '', jfMsg: '', jfKind: '', jfCode: '', jfLogin: 0, jfName: '', jfPw: '', qcRun: false, qcNew: false,
   seerrUrl: '', seerrMode: 0, seerrUser: '', seerrPw: '', seerrMsg: '', seerrKind: '',
-  ha: true, haUrl: '', haFound: [], haTok: '', haMsg: '', haKind: '', haOk: false, haTv: 0, haBell: true, haBellEnt: 0, haDoor: 0,
+  ha: true, haUrl: '', haFound: [], haScanned: false, haMsg: '', haKind: '', haOk: false, haTv: 0, haBell: true, haBellEnt: 0, haDoor: 0,
   upd: null, updFeat: [], backup: 0, rApps: true, rSet: true, rHome: false, rDel: false, rApk: false,
   note: '', noteKind: '',
 };
@@ -121,6 +119,12 @@ const P = {
   source: '<rect x="1.92" y="3.36" width="20.16" height="13.44" rx="2.16" stroke-width="2.16"/><path d="M12 16.8V20.64M7.68 21.12H16.32M10.56 7.68L13.92 10.08L10.56 12.48" stroke-width="2.16"/>',
   airplay: '<path d="M6 17H4L3 16V5L4 4H20L21 5V16L20 17H18M12 14L17 20H7Z" stroke-width="1.8"/>',
   speaker: '<path d="M4 9.5H7.5L12.5 5.5V18.5L7.5 14.5H4Z" stroke-width="1.9"/><path d="M16 9C17.2 10.6 17.2 13.4 16 15M18.8 6.5C21.2 9.6 21.2 14.4 18.8 17.5" stroke-width="1.9"/>',
+  check: '<path d="M6 12.5L10 16.5L18 8" stroke-width="2.6"/>',
+  trash: '<path d="M4 7H20M9.5 7V4.5H14.5V7M6.5 7L7.5 20H16.5L17.5 7M10.2 11V16M13.8 11V16" stroke-width="2"/>',
+  info: '<circle cx="12" cy="12" r="9" stroke-width="2"/><path d="M12 11V16.5" stroke-width="2.4"/><circle cx="12" cy="7.6" r="1.3" fill="currentColor" stroke="none"/>',
+  install: '<path d="M12 3.5V14.5M7.5 10L12 14.5L16.5 10" stroke-width="2.4"/><path d="M4.5 15.5V19.5H19.5V15.5" stroke-width="2.4"/>',
+  party: '<path d="M4 20.5L9 6L18.5 15.5Z" stroke-width="2"/><path d="M6.4 13.5L11.5 18.6M7.9 9.3L15 16.3" stroke-width="1.6"/><path d="M14 4.5V2.5M18.5 9H20.5M17 6L18.5 4.5" stroke-width="2"/><circle cx="20" cy="13.5" r="1" fill="currentColor" stroke="none"/><circle cx="11" cy="2.8" r="1" fill="currentColor" stroke="none"/>',
+  search: '<circle cx="10.8" cy="10.8" r="7.2" stroke-width="2.64"/><path d="M16.08 16.08L21.12 21.12" stroke-width="2.64"/>',
   wifi: '<path d="M8.8 15.8A4.5 4.5 0 0 1 15.2 15.8M5.6 12.6A9 9 0 0 1 18.4 12.6M2.5 9.5A13.5 13.5 0 0 1 21.5 9.5" stroke-width="1.9"/><circle cx="12" cy="19" r="1.3" fill="currentColor" stroke="none"/>',
 };
 const ic = (n, s, extra = '') => `<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"${extra}>${P[n]}</svg>`;
@@ -132,9 +136,19 @@ const iInfo = (l, v) => iRow('', ie(l), `<span class="v">${ie(v)}</span>`);
 const iStep = (act, l, v) => iRow(act, ie(l), `<span class="rv stp" style="min-width:150px;max-width:360px"><i class="ia" data-a="${act}:-1">${ic('back', 12)}</i><span class="sv" style="overflow:hidden;text-overflow:ellipsis">${ie(v)}</span><i class="ia" data-a="${act}:1">${ic('chevR', 12)}</i></span>`);
 const iBtn = (act, t, p, extra = '') => `<div class="pill${p ? ' p' : ''}${extra}" data-a="${act}" tabindex="0">${t}</div>`;
 const iChips = (act, items, sel) => `<div class="cbox"><div class="r" style="flex-wrap:wrap">${items.map((t, i) => `<div class="choice${i === sel ? ' sel' : ''}" data-a="${act}:${i}" tabindex="0">${ie(t)}</div>`).join('')}</div></div>`;
-const iField = (id, lab, val, ph = '', type = 'text', btn = '', ro = false) => `<div class="ifl"><div class="tlab">${ie(lab)}</div><div class="ifr"><div class="tin" style="margin:0;flex:1"><input id="${id}" type="${type}" value="${ie(val)}" placeholder="${ie(ph)}" autocomplete="off" spellcheck="false"${ro ? ' readonly tabindex="-1"' : ''}></div>${btn}</div></div>`;
+const iField = (id, lab, val, ph = '', type = 'text', btn = '', ro = false, inner = '') => `<div class="ifl"><div class="tlab">${ie(lab)}</div><div class="ifr"><div class="tin" style="margin:0;flex:1"><input id="${id}" type="${type}" value="${ie(val)}" placeholder="${ie(ph)}" autocomplete="off" spellcheck="false"${ro ? ' readonly tabindex="-1"' : ''}>${inner}</div>${btn}</div></div>`;
 const iNote = (t, kind = '') => t ? `<div class="inote ${kind}">${ie(t)}</div>` : '';
 const iSec = t => `<div class="sec">${ie(t)}</div>`;
+// Häkchen-Kreis (Bestätigung statt An/Aus), Aufklapp-Pfeil im Kreis, Mülleimer-Knopf (markiert = wird entfernt)
+const iChk = (act, l, on, cls = '') => iRow(act, l, `<span class="ichk${on ? ' on' : ''}">${ic('check', 15)}</span>`, 'ichkrow ' + cls);
+const iMore = (act, l, open) => iRow(act, ie(l), `<span class="nav imore${open ? ' up' : ''}">${ic('chevD', 15)}</span>`);
+const iTrash = on => `<span class="itrash${on ? ' on' : ''}" title="${on ? 'Wird entfernt' : 'Entfernen'}">${ic('trash', 17)}</span>`;
+// Aufklappliste (Home-Assistant-Entitäten): key = Feld in IN, list = Einträge, leer = Text für ''
+function iDrop(key, l, list, leer) {
+  const v = IN[key], open = IN.dd === key, t = x => x ? x : leer;
+  return `<div class="idd${open ? ' open' : ''}">${iRow('dd:' + key, ie(l), `<span class="iddv">${ie(t(list[v]))}<i>${ic('chevD', 12)}</i></span>`)}
+    ${open ? `<div class="iddl">${list.map((x, i) => `<div class="iddo${i === v ? ' sel' : ''}" data-a="ddSel:${key}:${i}" tabindex="0">${ie(t(x))}${i === v ? ic('check', 14) : ''}</div>`).join('')}</div>` : ''}</div>`;
+}
 const busyBtn = (act, t, tBusy, p) => iBtn(act, IN.busy === act ? tBusy : t, p, IN.busy && IN.busy !== act ? '' : IN.busy === act ? ' busy' : '');
 
 /* ---------- Seiten ---------- */
@@ -146,14 +160,22 @@ function katalogApps() {
   return { gruppen, weitere };
 }
 const auswahl = () => Object.keys(IN.apps || {}).filter(pk => IN.apps[pk] && !D.katalog.some(a => a.paket === pk && a.gruppe === 'geschuetzt'));
-const gewaehlteDienste = () => (IN.services || []).filter(s => s.use);
 
 function page(n) {
   switch (n) {
-    case 'menue': return `<h1 class="ih">Was möchtest du tun?</h1><div class="icol">${MODES.map(m => iRow('mode:' + m[0], ie(m[1]), `${m[2] ? `<span class="v">${ie(m[2])}</span>` : ''}<span class="nav">${ic('chevR', 15)}</span>`)).join('')}</div>`;
+    case 'menue': {
+      // Installiert: Aktualisieren hervorgehoben, Einrichtung heißt „erneut einrichten“. Nicht installiert: Einrichtung hervorgehoben, kein Wiederherstellen.
+      const neu = D.apk ? 'neu: V' + D.apk.version : 'keine neue APK gefunden';
+      const hero = S.launcherDa ? ['update', 'Launcher aktualisieren', `Jellydroid ${S.instVer ? 'V' + S.instVer + ' ' : ''}ist installiert · ${neu}`]
+        : ['voll', 'Geführte Einrichtung', S.altLauncherDa ? 'Ältere Jellydroid-Version wird ersetzt' : 'Jellydroid ist noch nicht installiert'];
+      const rest = S.launcherDa ? [['voll', 'Jellydroid erneut einrichten'], ['sicherung', 'Sicherung erstellen'], ['restore', 'Wiederherstellen']] : [['sicherung', 'Sicherung erstellen']];
+      return `<h1 class="ih">Was möchtest du tun?</h1>
+      <div class="iupd crow" data-a="mode:${hero[0]}" tabindex="0"><span class="l">${ie(hero[1])}<small>${ie(hero[2])}</small></span><span class="nav">${ic('chevR', 15)}</span></div>${iSec('Weitere Möglichkeiten')}
+      <div class="icol">${rest.map(m => iRow('mode:' + m[0], ie(m[1]), `<span class="nav">${ic('chevR', 15)}</span>`)).join('')}</div>`;
+    }
     case 'vorbereitung': {
-      const t = ['Fernseher und PC im selben Heimnetz', 'Entwickleroptionen aktiv (7-mal auf „Build“ drücken)', 'USB- oder Netzwerk-Debugging eingeschaltet', 'IP-Adresse des Fernsehers bekannt'];
-      return `<h1 class="ih">Fernseher vorbereiten</h1><div class="icol">${t.map((x, i) => iRow('prep:' + i, ie(x), iVal(IN.prep[i], 'Erledigt', 'Offen', 76))).join('')}</div>`;
+      const t = ['Fernseher und PC im selben Heimnetz', 'Entwickleroptionen aktiv', 'USB- oder Netzwerk-Debugging eingeschaltet', 'IP-Adresse des Fernsehers bekannt'];
+      return `<h1 class="ih">Fernseher vorbereiten</h1><div class="icol">${t.map((x, i) => iChk('prep:' + i, ie(x), IN.prep[i])).join('')}</div>`;
     }
     case 'verbindung': return `<h1 class="ih">Mit dem Fernseher verbinden</h1>
       ${iField('iIp', 'IP-Adresse und Port', IN.ip, '192.168.1.50:5555', 'text', busyBtn('scan', 'Im Netzwerk suchen', 'Suche …'))}
@@ -162,38 +184,30 @@ function page(n) {
       ${IN.pair ? `<div class="igrid2">${iField('iPairHost', 'Kopplung: IP-Adresse und Port', IN.pairHost, '192.168.1.50:37123')}${iField('iPairCode', 'Code', IN.pairCode, '6 Ziffern', 'text', busyBtn('pairgo', 'Koppeln', 'Kopple …'))}</div>` : ''}
       <div class="irow">${busyBtn('connect', 'Verbinden', 'Verbinde …', true)}</div>
       ${iNote(IN.connMsg, IN.conn === 'ok' ? 'ok' : IN.conn === 'err' ? 'err' : '')}
-      ${S.verbunden ? `<div class="idev"><b>${ie((S.hersteller + ' ' + S.modell).trim())}</b><span>Android ${ie(S.android)} · ${S.pakete.length} Apps installiert${S.launcherDa ? ` · Jellydroid ${S.instVer ? 'V' + S.instVer : ''} installiert` : S.altLauncherDa ? ' · ältere Jellydroid-Version (wird beim Einrichten ersetzt)' : ''}</span></div>` : ''}`;
+      ${S.verbunden ? `<div class="idev"><b>${ie((S.hersteller + ' ' + S.modell).trim())}</b><span>Android ${ie(S.android)} · ${S.pakete.length} Apps installiert · ${S.launcherDa ? `Jellydroid ${S.instVer ? 'V' + ie(S.instVer) + ' ' : ''}installiert` : S.altLauncherDa ? 'ältere Jellydroid-Version (wird beim Einrichten ersetzt)' : 'Jellydroid nicht installiert'}</span></div>` : ''}`;
     case 'sicherung': return `<h1 class="ih">Sicherung</h1>${iSec('Gesichert wird')}
-      <div class="ilist"><div>Liste aller installierten, deaktivierten und System-Apps</div><div>Einstellungen: Privates DNS, Animationen, Bedienungshilfen</div><div>Aktiver Startbildschirm</div><div>Modell und Firmware-Stand</div></div>
-      <div class="icol">${iSw('bapk', 'Play-Store-Apps zusätzlich als APK sichern', IN.backupApk)}</div><div class="imuted">Speicherort: ${ie(D.sicherDir)}</div>`;
+      <div class="ilist"><div>Liste aller installierten, deaktivierten und System-Apps</div><div>Play-Store-Apps als APK</div><div>Einstellungen: Privates DNS, Animationen, Bedienungshilfen</div><div>Aktiver Startbildschirm</div><div>Modell und Firmware-Stand</div></div>
+      <div class="imuted">Speicherort: ${ie(D.sicherDir)}</div>`;
     case 'bloatware': {
       const { gruppen, weitere } = katalogApps();
-      const zeile = a => a.gruppe === 'geschuetzt'
+      const zeile = (pk, l) => iRow('app:' + pk, l, iTrash(IN.apps[pk]), IN.apps[pk] ? 'marked' : '');
+      const app = a => a.gruppe === 'geschuetzt'
         ? iRow('', `${ie(a.name)}<small>${ie(a.info)}</small>`, `<span class="rv" style="min-width:96px;opacity:.55">Gesperrt</span>`, 'locked')
-        : iRow('app:' + a.paket, `${ie(a.name)}<small>${ie(a.info)}</small>`, iVal(IN.apps[a.paket], 'Entfernen', 'Bleibt', 96));
+        : zeile(a.paket, `${ie(a.name)}<small>${ie(a.info)}</small>`);
       return `<h1 class="ih">Vorinstallierte Apps entfernen</h1>${iNote('Auf eigene Gefahr: Das Entfernen kann Funktionen des Fernsehers beeinträchtigen. Über „Wiederherstellen“ kommt alles zurück.', 'warn')}
-      <div class="irow">${iBtn('appsRec', 'Empfohlene auswählen')}${iBtn('appsNone', 'Keine')}</div>
-      ${gruppen.map(([g, l]) => iSec(GRUPPEN[g]) + `<div class="icol">${l.map(zeile).join('')}</div>`).join('')}
-      <div class="icol">${iSw('expert', 'Weitere Pakete anzeigen (Experten)', IN.expert)}</div>
-      ${IN.expert ? iSec('Weitere Pakete') + (weitere.length ? `<div class="icol">${weitere.map(pk => iRow('app:' + pk, `${ie(pk)}<small>Keine Beschreibung bekannt</small>`, iVal(IN.apps[pk], 'Entfernen', 'Bleibt', 96))).join('')}</div>` : '<div class="imuted">Keine weiteren Pakete</div>') : ''}
-      ${iSec('Vorgehen')}${iChips('uninst', ['Für meinen Benutzer entfernen', 'Nur deaktivieren'], IN.uninst ? 0 : 1)}
-      <div class="icol">${iSw('anim', 'Animationen verkürzen', IN.anim)}${iSw('risk', 'Hinweis gelesen, ich entferne auf eigene Gefahr', IN.risk)}</div>`;
+      <div class="icol">${iChk('risk', 'Hinweis gelesen, ich entferne auf eigene Gefahr', IN.risk, IN.hint ? 'need' : '')}</div>
+      ${gruppen.map(([g, l]) => iSec(GRUPPEN[g]) + `<div class="icol">${l.map(app).join('')}</div>`).join('')}
+      <div class="icol">${iMore('expert', 'Weitere Pakete anzeigen (Experten)', IN.expert)}
+      ${IN.expert ? (weitere.length ? weitere.map(pk => zeile(pk, `${ie(pk)}<small>Keine Beschreibung bekannt</small>`)).join('') : '<div class="imuted">Keine weiteren Pakete</div>') : ''}</div>`;
     }
-    case 'launcher': {
-      const plezyDa = S.pakete.includes('com.edde746.plezy');
-      return `<h1 class="ih">Eigener Launcher</h1>
+    case 'launcher': return `<h1 class="ih">Eigener Launcher</h1>
       ${D.apk ? '' : iNote('Keine Jellydroid-APK beim Installer gefunden. Sie gehört als Jellydroid-V<Version>.apk neben den Installer.', 'err')}
       ${D.apk ? `<div class="icol">${iInfo('Version', 'Jellydroid V' + D.apk.version)}${iSw('home', 'Home-Taste auf den Launcher legen', IN.homeKey)}</div>` : ''}
-      ${iField('iAvatar', 'Profilbild', IN.avatarName, 'Kein Bild', 'text', iBtn('pickAv', 'Bild wählen') + (IN.avatar ? iBtn('clrAv', 'Leeren') : ''), true)}
+      ${iField('iAvatar', 'Profilbild', IN.avatarName, 'Kein Bild', 'text', iBtn('pickAv', 'Bild wählen'), true, IN.avatar ? `<span class="sclr" data-a="clrAv" tabindex="0" title="Bild entfernen">${ic('close', 13)}</span>` : '')}
       ${iSec('Design')}${iChips('theme', ['Dunkel', 'Hell', 'Dynamisch'], IN.theme)}
-      ${IN.theme === 2 ? `<div class="icol">${iStep('place', 'Standort für „Dynamisch“', ORTE[IN.place])}</div>` : ''}
-      ${iSec('Abspielen mit')}${iChips('jfapp', ABSPIELEN.map(a => a[1]), IN.jfApp)}
-      ${ABSPIELEN[IN.jfApp][0] === 'com.edde746.plezy' && !plezyDa ? `<div class="irow">${iBtn('plezy', 'Plezy im Play Store öffnen')}</div>` : ''}`;
-    }
+      ${IN.theme === 2 ? `<div class="icol">${iStep('place', 'Standort für „Dynamisch“', ORTE[IN.place])}</div>` : ''}`;
     case 'airplay': return `<h1 class="ih">AirPlay</h1><div class="icol">${iSw('airplay', 'Bildschirmsynchronisierung vom iPhone, iPad oder Mac', IN.airplay)}</div>
-      ${IN.airplay ? iField('iAir', 'Name auf dem iPhone', IN.airName) : ''}`;
-    case 'schrift': return `<h1 class="ih">Schrift</h1>${iChips('font', ['Inter (Standard)', 'Eigene Schrift'], IN.font)}
-      ${IN.font === 1 ? `${iSec('Dateien (TTF oder OTF)')}<div class="icol">${IN.fontFiles.length ? IN.fontFiles.map(f => iRow('', ie(f.split('/').pop()), '<span class="v">wird übertragen</span>')).join('') : '<div class="imuted">Noch keine Datei gewählt</div>'}</div><div class="irow">${iBtn('pickFont', 'Dateien wählen')}${IN.fontFiles.length ? iBtn('clrFont', 'Leeren') : ''}</div>` : ''}`;
+      ${IN.airplay ? iField('iAir', 'Name, unter dem der Fernseher erscheinen soll', IN.airName) : ''}`;
     case 'sidebar': {
       // Raster wie im Bearbeiten-Modus der Sidebar, mit der Maus bedienbar (sbBind nach dem Zeichnen)
       const dl = (-(performance.now() / 1000 % 1.4)).toFixed(3);
@@ -206,13 +220,6 @@ function page(n) {
         <div class="irow">${S.launcherDa ? busyBtn('sbLearn', 'Taste anlernen', 'Warte auf Taste …', true) : ''}${iBtn('sbStd', 'Standard')}</div>
         ${iNote(S.launcherDa ? IN.sbLearn : 'Anlernen geht, sobald der Launcher installiert ist. Bis dahin öffnen Menü- und Einstellungstaste die Sidebar.', IN.sbOk ? 'ok' : '')}</div></div>`;
     }
-    case 'dienste': {
-      const da = IN.services.filter(s => s.inst);
-      return `<h1 class="ih">Streamingdienste</h1>${da.length ? `<div class="ithead"><span>Am Fernseher installiert</span><span>Nutze ich</span><span>Neu bei</span></div>
-      <div class="icol">${IN.services.map((s, i) => s.inst ? `<div class="crow isv" data-a="svc:${i}" tabindex="0"><span class="l">${ie(s.n)}${s.direct ? '<small>öffnet Titel direkt</small>' : ''}</span><span class="rv${s.use ? ' on' : ''}" data-a="svc:${i}" style="min-width:56px">${s.use ? 'An' : 'Aus'}</span><span class="rv${s.neu ? ' on' : ''}" data-a="neu:${i}" style="min-width:56px">${s.neu ? 'An' : 'Aus'}</span></div>` : '').join('')}</div>`
-        : '<div class="imuted">Am Fernseher ist keiner der bekannten Streamingdienste installiert.</div>'}
-      <div class="icol">${iSw('fav', 'Favoritenleiste aus Jellyfin-App und Diensten zusammenstellen', IN.fav)}</div>`;
-    }
     case 'konten': return `<h1 class="ih">Jellyfin und Seerr</h1>${iSec('Jellyfin')}
       ${iField('iJf', 'Server-Adresse', IN.jfUrl, 'https://…', 'text', busyBtn('jfTest', 'Server prüfen', 'Prüfe …'))}
       ${iChips('jfLogin', ['Quick Connect', 'Benutzer und Passwort'], IN.jfLogin)}
@@ -223,14 +230,12 @@ function page(n) {
       ${iSec('Seerr')}${iField('iSeerr', 'Adresse', IN.seerrUrl, 'https://…')}
       ${iChips('seerrMode', ['Mit Jellyfin-Konto', 'Mit Seerr-Konto (E-Mail)'], IN.seerrMode)}
       <div class="igrid2">${iField('iSu', 'Benutzer', IN.seerrUser)}${iField('iSp', 'Passwort', IN.seerrPw, '', 'password', busyBtn('seerrGo', 'Anmelden', 'Melde an …'))}</div>${iNote(IN.seerrMsg, IN.seerrKind)}`;
-    case 'homeassistant': {
-      const nm = (id, leer) => id ? id : leer;
-      return `<h1 class="ih">Home Assistant</h1><div class="icol">${iSw('ha', 'Home Assistant in der Sidebar', IN.ha)}</div>
-      ${IN.ha ? `${iField('iHa', 'Adresse', IN.haUrl, 'http://…:8123', 'text', busyBtn('haScan', 'Im Netzwerk suchen', 'Suche …') + busyBtn('haLogin', 'Im Browser anmelden', 'Warte auf Anmeldung …', true))}
+    case 'homeassistant': return `<h1 class="ih">Home Assistant</h1><div class="icol">${iSw('ha', 'Home Assistant in der Sidebar', IN.ha)}</div>
+      ${IN.ha ? `${iField('iHa', 'Adresse', IN.haUrl, 'http://…:8123', 'text', busyBtn('haScan', `<span class="pic l">${ic('search', 14)}</span>Netzwerksuche`, 'Suche …'))}
       ${IN.haFound.length > 1 ? iChips('haPick', IN.haFound, IN.haFound.indexOf(IN.haUrl)) : ''}
-      ${iField('iHaTok', 'Oder langlebiger Token', IN.haTok, '', 'password', busyBtn('haTokGo', 'Token prüfen', 'Prüfe …'))}${iNote(IN.haMsg, IN.haKind)}
-      ${IN.haOk ? `${iSec('Fernseher und Klingel')}<div class="icol">${S.haTv.length ? iStep('haTv', 'Fernseher', S.haTv[IN.haTv]) : iInfo('Fernseher', 'keiner gefunden')}${iSw('haBell', 'Hinweis am Fernseher, wenn es klingelt', IN.haBell)}${IN.haBell ? iStep('haBellEnt', 'Klingel', nm(S.haBell[IN.haBellEnt], 'Keine')) + iStep('haDoor', 'Türöffner', nm(S.haDoor[IN.haDoor], 'Keiner')) : ''}</div>` : ''}` : ''}`;
-    }
+      <div class="irow" id="haLoginRow"${IN.haScanned || IN.haUrl ? '' : ' hidden'}>${busyBtn('haLogin', IN.haOk ? 'Erneut anmelden' : 'Im Browser anmelden', 'Warte auf Anmeldung …', !IN.haOk)}</div>
+      ${iNote(IN.haMsg, IN.haKind)}
+      ${IN.haOk ? `${iSec('Fernseher und Klingel')}<div class="icol">${S.haTv.length ? iDrop('haTv', 'Fernseher', S.haTv, 'Keiner') : iInfo('Fernseher', 'keiner gefunden')}${iSw('haBell', 'Hinweis am Fernseher, wenn es klingelt', IN.haBell)}${IN.haBell ? iDrop('haBellEnt', 'Klingel', S.haBell, 'Keine') + iDrop('haDoor', 'Türöffner', S.haDoor, 'Keiner') : ''}</div>` : ''}` : ''}`;
     case 'update': {
       const u = IN.upd;
       if (!u) return `<h1 class="ih">Launcher aktualisieren</h1><div class="imuted">Lese den Stand am Fernseher …</div>`;
@@ -247,10 +252,15 @@ function page(n) {
       ${b && b.diff ? `<div class="imuted">${ie(b.diff)}</div>` : ''}
       ${iSec('Zurückholen')}<div class="icol">${L.length ? iSw('rApps', 'Entfernte und deaktivierte Apps zurückholen', IN.rApps) + iSw('rSet', 'Einstellungen zurücksetzen (Animationen)', IN.rSet) : ''}${lDa ? iSw('rHome', 'Startbildschirm zurück auf Android TV', IN.rHome) + iSw('rDel', 'Eigenen Launcher deinstallieren', IN.rDel) : ''}${b && b.apks ? iSw('rApk', 'Fehlende Play-Store-Apps aus APKs neu installieren', IN.rApk) : ''}</div>`;
     }
-    case 'ausfuehren': return `<h1 class="ih">${IN.done ? 'Fertig' : IN.running ? 'Wird ausgeführt' : 'Zusammenfassung'}</h1>
-      ${!IN.running && !IN.done ? `<div class="ilist">${plan().map(x => `<div>${ie(x)}</div>`).join('')}</div><div class="irow">${iBtn('run', 'Jetzt ausführen', true)}${iBtn('folder', 'Sicherungsordner öffnen')}</div>` : ''}
+    case 'ausfuehren': {
+      const fehler = IN.log.some(l => l.k === 'err');
+      const titel = { voll: 'Einrichtung erfolgreich', update: 'Aktualisierung erfolgreich', sicherung: 'Sicherung erstellt', restore: 'Wiederherstellung abgeschlossen' }[IN.mode];
+      return `<h1 class="ih">${IN.done ? 'Fertig' : IN.running ? 'Wird ausgeführt' : 'Zusammenfassung'}</h1>
+      ${!IN.running && !IN.done ? `<div class="ilist">${plan().map(x => `<div>${ie(x)}</div>`).join('')}</div><div class="irow">${iBtn('folder', 'Sicherungsordner öffnen')}</div>` : ''}
       ${IN.log.length ? `<div class="ilog">${IN.log.map(l => `<div class="${l.k}"><span class="pd"></span><span class="lt">${ie(l.t)}${l.d ? `<small>${ie(l.d)}</small>` : ''}</span></div>`).join('')}</div>` : ''}
+      ${IN.done && !fehler ? `<div class="iupd crow iwin-ok"><span class="l">${titel}${IN.ok ? '<small>Der Launcher meldet: alles eingerichtet</small>' : ''}</span><span class="nav">${ic('party', 22)}</span></div>` : ''}
       ${IN.done ? `<div class="irow">${iBtn('folder', 'Sicherungsordner öffnen')}${iBtn('menu', 'Zum Hauptmenü', true)}</div><div class="imuted">Protokoll: installer-protokoll.txt</div>` : ''}`;
+    }
   }
   return '';
 }
@@ -261,33 +271,31 @@ function sbText() {
 }
 function haText() {
   if (!IN.ha) return 'Home Assistant aus';
-  if (!S.haUrl) return 'Home Assistant später am Fernseher anmelden';
-  return 'Home Assistant angemeldet' + (IN.haBell && S.haBell[IN.haBellEnt] ? ', mit Türklingel' : '');
+  if (!IN.haOk) return 'Home Assistant später am Fernseher anmelden';
+  return 'Home Assistant wird eingerichtet';
 }
+// Zusammenfassung in der Reihenfolge der Schritte. Ausgeführt wird trotzdem zuerst die Sicherung.
 function plan() {
   const f = IN.flow, out = [];
   const apk = D.apk ? 'Jellydroid V' + D.apk.version : '';
-  if (IN.mode === 'update') out.push('Kurze Sicherung erstellen');
-  else if (f.includes('sicherung')) out.push('Sicherung erstellen' + (IN.backupApk ? ', mit APKs' : ''));
-  if (f.includes('bloatware')) { const n = auswahl().length; out.push(`${n} Apps ${IN.uninst ? 'entfernen' : 'deaktivieren'}` + (IN.anim ? ', Animationen verkürzen' : '')); }
-  if (f.includes('launcher') && D.apk) out.push(apk + ' installieren' + (IN.homeKey ? ', Home-Taste umlegen' : ''));
-  if (f.includes('launcher')) out.push('Abspielen mit ' + ABSPIELEN[IN.jfApp][1]);
   if (IN.mode === 'update') {
+    out.push('Kurze Sicherung erstellen');
     out.push(`Launcher ${S.instVer ? 'von V' + S.instVer + ' ' : ''}auf V${D.apk ? D.apk.version : '?'} aktualisieren, Einstellungen bleiben`);
     const rest = S.updWahl.filter(k => !SEITEN.includes(D.funktionen.find(x => x.key === k)?.seite)).map(k => D.funktionen.find(x => x.key === k)?.name).filter(Boolean);
     if (rest.length) out.push('Einrichten: ' + rest.join(', '));
   }
-  if (f.includes('airplay')) out.push(IN.airplay ? `AirPlay an als „${IN.airName || 'Jellydroid'}“` : 'AirPlay aus');
-  if (f.includes('schrift')) out.push(IN.font ? `Eigene Schrift übertragen (${IN.fontFiles.length} Dateien)` : 'Schrift Inter');
-  if (f.includes('sidebar')) { const k = IN.sbOrder.filter(id => IN.sbSize[id] !== 'off'); out.push(k.length ? 'Sidebar-Kacheln: ' + k.map(id => SB_NAMEN[id]).join(', ') : 'Sidebar ohne Kacheln'); }
-  if (f.includes('sidebar') && S.sbKey != null) out.push('Sidebar-Taste: ' + (S.sbKey <= 0 ? 'Standard' : S.sbName));
-  if (f.includes('launcher')) out.push(IN.avatar ? 'Neues Profilbild' : 'Profilbild bleibt');
-  if (f.includes('dienste')) out.push(`${gewaehlteDienste().length} Streamingdienste übernehmen`);
+  if (f.includes('launcher') && D.apk) out.push(apk + ' installieren' + (IN.homeKey ? ', Home-Taste umlegen' : ''));
+  if (f.includes('launcher') && IN.avatar) out.push('Neues Profilbild');
+  if (f.includes('airplay')) out.push(IN.airplay ? `AirPlay wird eingerichtet - sichtbar unter dem Namen „${(IN.airName || '').trim() || 'Jellydroid'}“` : 'AirPlay aus');
   if (f.includes('konten')) {
-    out.push(S.jfToken ? `Jellyfin als ${S.jfUserName}` : IN.jfUrl ? 'Jellyfin-Adresse ohne Anmeldung' : 'Jellyfin später im Launcher anmelden');
-    out.push(S.seerrCookie ? `Seerr als ${S.seerrName}` : IN.seerrUrl ? 'Seerr-Adresse ohne Anmeldung' : 'Ohne Seerr');
+    out.push(S.jfToken ? `Jellyfin - Angemeldet als ${S.jfUserName}` : 'Jellyfin später im Launcher anmelden');
+    out.push(S.seerrCookie ? `Seerr - Angemeldet als ${S.seerrName}` : 'Seerr später im Launcher anmelden');
   }
   if (f.includes('homeassistant')) out.push(haText());
+  if (f.includes('sidebar')) { const k = IN.sbOrder.filter(id => IN.sbSize[id] !== 'off'); out.push(k.length ? 'Sidebar mit ' + k.map(id => SB_NAMEN[id]).join(', ') : 'Sidebar ohne Kacheln'); }
+  if (f.includes('sidebar') && S.sbKey != null) out.push('Sidebar-Taste: ' + (S.sbKey <= 0 ? 'Standard' : S.sbName));
+  if (f.includes('bloatware')) { const n = auswahl().length; if (n) out.push(`${n} Apps entfernen, Animationen verkürzen`); else out.push('Animationen verkürzen'); }
+  if (f.includes('sicherung')) out.push('Sicherung erstellen, mit APKs');
   if (['voll', 'update'].includes(IN.mode)) out.push('Uhrzeit und Privates DNS automatisch');
   if (f.includes('wiederherstellen')) {
     const b = S.sicherungen[IN.backup];
@@ -300,11 +308,10 @@ function plan() {
   }
   return out.length ? out : ['Nichts zu tun'];
 }
+// Weiter ist frei; Apps entfernen, Jellyfin/Seerr und Home Assistant fragen dafür in next() nach
 function canNext(n) {
-  if (n === 'vorbereitung') return IN.prep.every(Boolean);
+  if (n === 'vorbereitung') return true;
   if (n === 'verbindung') return S.verbunden && !IN.busy;
-  if (n === 'bloatware') return auswahl().length === 0 || IN.risk;
-  if (n === 'schrift') return IN.font === 0 || IN.fontFiles.length > 0;
   if (n === 'update') return !!IN.upd && !IN.upd.fehler;
   if (n === 'wiederherstellen') return S.sicherungen.length > 0 || IN.rHome || IN.rDel;
   return !IN.busy;
@@ -313,37 +320,47 @@ function canNext(n) {
 /* ---------- Darstellung ---------- */
 function render() {
   const pg = IN.pos < 0 ? 'menue' : IN.flow[IN.pos];
-  const nav = IN.pos < 0 ? '' : IN.flow.map((n, i) => i < IN.pos && !IN.running && !IN.done
-    ? `<div class="istep done" data-a="jump:${i}" tabindex="0"><span class="pd"></span>${STEPS[n]}</div>`
-    : `<div class="istep ${i < IN.pos || (IN.done && i === IN.pos) ? 'done' : i === IN.pos ? 'cur' : ''}"><span class="pd"></span>${STEPS[n]}</div>`).join('');
-  const last = IN.pos === IN.flow.length - 1;
+  const inFlow = IN.mode && IN.mode !== 'pre';
+  const nav = IN.pos < 0 ? PRE.map(n => `<div class="istep done"><span class="pd"></span>${STEPS[n]}</div>`).join('')
+    : IN.flow.map((n, i) => i < IN.pos && !IN.running && !IN.done
+      ? `<div class="istep done" data-a="jump:${i}" tabindex="0"><span class="pd"></span>${STEPS[n]}</div>`
+      : `<div class="istep ${i < IN.pos || (IN.done && i === IN.pos) ? 'done' : i === IN.pos ? 'cur' : ''}"><span class="pd"></span>${STEPS[n]}</div>`).join('');
+  const last = inFlow && IN.pos === IN.flow.length - 1;
   const fa = document.activeElement, fid = fa && fa.id, fsel = fa && fa.dataset && fa.dataset.a, caret = fa && fa.selectionStart;
   const sc = document.getElementById('imain')?.scrollTop || 0;
   document.getElementById('app').innerHTML = `<div class="iwin${IN.light ? ' light' : ''}" id="iwin">
     <div class="ibody"><aside class="iside"><div class="ilogo">Jellydroid</div>${nav}</aside>
       <main class="imain" id="imain">${page(pg)}</main></div>
-    <footer class="ifoot">${IN.pos >= 0 && !IN.running ? iBtn('menu', 'Hauptmenü') : '<span></span>'}<div class="irow" style="margin:0">
-      ${IN.pos > 0 && !IN.done && !IN.running ? iBtn('back', `<span class="pic l">${ic('back', 14)}</span>Zurück`) : ''}
-      ${IN.pos >= 0 && !last ? iBtn('next', `Weiter<span class="pic r">${ic('chevR', 14)}</span>`, true, canNext(pg) ? '' : ' off') : ''}</div></footer>
+    <footer class="ifoot">${inFlow && !IN.running ? iBtn('menu', 'Hauptmenü') : '<span></span>'}
+      ${IN.hint ? `<div class="ifhint">${ic('info', 16)}${ie(IN.hint)}</div>` : ''}<div class="irow" style="margin:0">
+      ${(IN.pos > 0 || IN.pos < 0) && !IN.done && !IN.running ? iBtn('back', `<span class="pic l">${ic('back', 14)}</span>Zurück`) : ''}
+      ${IN.pos >= 0 && !last ? iBtn('next', `Weiter<span class="pic r">${ic('chevR', 14)}</span>`, true, canNext(pg) ? '' : ' off') : ''}
+      ${last && !IN.running && !IN.done ? iBtn('run', `<span class="pic l">${ic('install', 14)}</span>Jetzt ausführen`, true) : ''}</div></footer>
+    ${IN.ask ? `<div class="iscrim"><div class="iask" role="dialog"><p>Sie haben sich mit ${ie(IN.ask)} nicht verbunden, möchten Sie fortfahren?</p><div class="irow">${iBtn('askNo', 'Nein')}${iBtn('askYes', 'Ja', true)}</div></div></div>` : ''}
   </div>`;
   document.body.classList.toggle('light', IN.light);
   document.querySelectorAll('#app input').forEach(inp => inp.addEventListener('input', () => onInput(inp.id, inp.value)));
   document.getElementById('imain').scrollTop = sc;
   // Fokus nach dem Neuzeichnen zurück (Tastaturbedienung)
   let el = fid ? document.getElementById(fid) : fsel ? document.querySelector(`#app [data-a="${CSS.escape(fsel)}"]`) : null;
+  if (!el && fsel && fsel.startsWith('ddSel:')) el = document.querySelector(`#app [data-a="dd:${CSS.escape(fsel.split(':')[1])}"]`);
+  if (IN.ask) el = document.querySelector('#app [data-a="askNo"]');
   if (el) { el.focus({ preventScroll: true }); if (fid && caret != null) try { el.setSelectionRange(caret, caret); } catch { } }
+  if (IN.dd) { const l = document.querySelector('#app .iddl'); if (l) l.scrollIntoView({ block: 'nearest' }); }
   if (pg === 'sidebar') sbBind();
 }
 let renderPending = false;
 const rerender = () => { if (renderPending) return; renderPending = true; requestAnimationFrame(() => { renderPending = false; render(); }); };
 function onInput(id, v) {
-  const map = { iIp: 'ip', iPairHost: 'pairHost', iPairCode: 'pairCode', iJn: 'jfName', iJp: 'jfPw', iAir: 'airName', iJf: 'jfUrl', iSeerr: 'seerrUrl', iSu: 'seerrUser', iSp: 'seerrPw', iHa: 'haUrl', iHaTok: 'haTok' };
+  const map = { iIp: 'ip', iPairHost: 'pairHost', iPairCode: 'pairCode', iJn: 'jfName', iJp: 'jfPw', iAir: 'airName', iJf: 'jfUrl', iSeerr: 'seerrUrl', iSu: 'seerrUser', iSp: 'seerrPw', iHa: 'haUrl' };
   if (map[id]) IN[map[id]] = v;
+  // „Im Browser anmelden“ erscheint, sobald eine Adresse drinsteht (ohne Neuzeichnen, der Cursor bleibt)
+  if (id === 'iHa') { const r = document.getElementById('haLoginRow'); if (r) r.hidden = !(IN.haScanned || v.trim()); }
 }
 function go(pos) {
   const vorher = IN.flow[IN.pos];
   if (vorher && pos !== IN.pos) leave(vorher);
-  IN.pos = pos; const n = IN.flow[IN.pos]; if (n) prepare(n);
+  IN.pos = pos; IN.hint = ''; IN.dd = ''; IN.ask = ''; const n = IN.flow[IN.pos]; if (n) prepare(n);
   render(); const m = document.getElementById('imain'); if (m) m.scrollTop = 0;
   if (n) enter(n);
 }
@@ -354,14 +371,6 @@ function prepare(n) {
   if (n === 'bloatware' && !IN.apps) {
     IN.apps = {};
     for (const a of D.katalog) if (a.empfohlen === 'ja' && a.gruppe !== 'geschuetzt' && S.pakete.includes(a.paket)) IN.apps[a.paket] = true;
-    IN.anim = IN.mode === 'voll';
-  }
-  if (n === 'dienste' && !IN.services) {
-    const gm = M().dienste || [], gr = M().reihen || [];
-    IN.services = D.dienste.map(d => {
-      const inst = !!dienstPaket(d), use = inst && (gm.length ? gm.includes(d.key) : true);
-      return { key: d.key, n: d.name, inst, use, neu: use && (gr.length ? gr.includes(d.key) : d.key === 'netflix'), direct: d.direkt === 'ja' };
-    });
   }
 }
 // Danach: Daten vom Fernseher oder aus dem Sicherungsordner nachladen
@@ -374,11 +383,9 @@ async function enter(n) {
 function leave(n) {
   const m = M();
   if (n === 'verbindung' && S.verbunden) m.ip = IN.ip;
-  if (n === 'launcher') { m.theme = ['DARK', 'LIGHT', 'AUTO'][IN.theme]; m.ort = IN.place; m.jellyfinApp = ABSPIELEN[IN.jfApp][0]; }
+  if (n === 'launcher') { m.theme = ['DARK', 'LIGHT', 'AUTO'][IN.theme]; m.ort = IN.place; }
   if (n === 'sidebar') m.sbKacheln = sbFormat();
   if (n === 'airplay') { m.airplay = IN.airplay; m.airplayName = (IN.airName || '').trim() || 'Jellydroid'; IN.airName = m.airplayName; }
-  if (n === 'schrift') { m.schrift = IN.font ? 'eigene' : 'standard'; m.schriftDateien = IN.fontFiles.slice(); }
-  if (n === 'dienste') { m.dienste = gewaehlteDienste().map(s => s.key); m.reihen = (IN.services || []).filter(s => s.use && s.neu).map(s => s.key); }
   if (n === 'konten') { IN.jfUrl = normUrl(IN.jfUrl); IN.seerrUrl = normUrl(IN.seerrUrl); m.seerrUser = IN.seerrUser; m.seerrArt = IN.seerrMode ? 'lokal' : 'jellyfin'; IN.qcRun = false; IN.jfCode = ''; }
   if (n === 'homeassistant') { m.ha = IN.ha; m.haPopup = IN.haBell; if (S.haTv.length) m.haTv = S.haTv[IN.haTv] || ''; m.haBell = S.haBell[IN.haBellEnt] || ''; m.haDoor = S.haDoor[IN.haDoor] || ''; }
   saveMerk();
@@ -389,21 +396,24 @@ function dienstPaket(d) { for (const pk of d.pakete.split(',')) if (S.pakete.inc
 async function act(a) {
   const [k, v] = a.split(':'), n = v != null ? +v : null;
   if (k === 'sbAdd') { IN.sbSize[v] = SB_STANDARD[v]; return rerender(); }
+  if (k !== 'dd' && k !== 'ddSel') IN.dd = '';
   switch (k) {
     case 'mode': {
       const m = MODES.find(x => x[0] === v);
-      Object.assign(IN, { mode: v, flow: m[3].slice(), done: false, running: false, log: [], apps: null, services: null, upd: null, risk: false });
+      Object.assign(IN, { mode: v, flow: m[2].slice(), done: false, running: false, log: [], ok: false, apps: null, upd: null, risk: false });
       S.updWahl = []; S.sbKey = null;
       return go(0);
     }
-    case 'menu': if (IN.flow[IN.pos]) leave(IN.flow[IN.pos]); IN.pos = -1; IN.done = false; IN.running = false; IN.log = []; break;
-    case 'back': return go(Math.max(0, IN.pos - 1));
-    case 'next': {
-      const pg = IN.flow[IN.pos];
-      if (!canNext(pg)) return;
-      if (pg === 'update') updateWeiter();
-      return go(IN.pos + 1);
-    }
+    case 'menu': return zumMenue();
+    case 'back':
+      // Zurück im Hauptmenü führt zu Verbinden
+      if (IN.pos < 0) { IN.mode = 'pre'; IN.flow = PRE.slice(); return go(PRE.length - 1); }
+      return go(Math.max(0, IN.pos - 1));
+    case 'next': return next();
+    case 'askYes': IN.ask = ''; return go(IN.pos + 1);
+    case 'askNo': IN.ask = ''; break;
+    case 'dd': IN.dd = IN.dd === v ? '' : v; break;
+    case 'ddSel': IN[v] = +a.split(':')[2]; IN.dd = ''; break;
     case 'jump': if (n < IN.pos && !IN.running && !IN.done) return go(n); return;
     case 'prep': IN.prep[n] = !IN.prep[n]; break;
     case 'scan': return job(k, doScan);
@@ -411,13 +421,8 @@ async function act(a) {
     case 'pair': IN.pair = !IN.pair; if (IN.pair && !IN.pairHost) job('pairfind', findPairing); break;
     case 'pairgo': return job(k, doPair);
     case 'connect': return job(k, doConnect);
-    case 'bapk': IN.backupApk = !IN.backupApk; break;
-    case 'appsRec': IN.apps = {}; D.katalog.forEach(x => { if (x.empfohlen === 'ja' && x.gruppe !== 'geschuetzt') IN.apps[x.paket] = true; }); break;
-    case 'appsNone': IN.apps = {}; break;
-    case 'app': IN.apps[v] = !IN.apps[v]; break;
-    case 'uninst': IN.uninst = n === 0; break;
-    case 'anim': IN.anim = !IN.anim; break;
-    case 'risk': IN.risk = !IN.risk; break;
+    case 'app': IN.apps[v] = !IN.apps[v]; if (!auswahl().length) IN.hint = ''; break;
+    case 'risk': IN.risk = !IN.risk; if (IN.risk) IN.hint = ''; break;
     case 'expert': IN.expert = !IN.expert; break;
     case 'home': IN.homeKey = !IN.homeKey; break;
     case 'pickAv': return pickFiles('image/jpeg,image/png,image/webp', false, async files => {
@@ -427,21 +432,9 @@ async function act(a) {
     case 'clrAv': IN.avatar = ''; IN.avatarName = ''; break;
     case 'theme': IN.theme = n; break;
     case 'place': IN.place = (IN.place + (n || 1) + ORTE.length) % ORTE.length; break;
-    case 'jfapp': IN.jfApp = n; break;
-    case 'plezy': await sh('am start -a android.intent.action.VIEW -d market://details?id=com.edde746.plezy'); toast('Der Play Store zeigt jetzt Plezy am Fernseher.'); return;
     case 'airplay': IN.airplay = !IN.airplay; break;
-    case 'font': IN.font = n; break;
-    case 'pickFont': return pickFiles('.ttf,.otf', true, async files => {
-      const out = [];
-      for (const f of files) out.push(await upload(f, 'schrift/' + f.name.replace(/[^A-Za-z0-9._-]/g, '_')));
-      IN.fontFiles = out;
-    });
-    case 'clrFont': IN.fontFiles = []; break;
     case 'sbLearn': return job(k, doSbLearn);
     case 'sbStd': S.sbKey = -1; S.sbName = ''; IN.sbLearn = ''; IN.sbOk = false; break;
-    case 'svc': { const s = IN.services[n]; s.use = !s.use; if (!s.use) s.neu = false; break; }
-    case 'neu': { const s = IN.services[n]; s.neu = !s.neu; if (s.neu) s.use = true; break; }
-    case 'fav': IN.fav = !IN.fav; break;
     case 'jfTest': return job(k, doJfTest);
     case 'jfLogin': IN.jfLogin = n; IN.qcRun = false; IN.jfCode = ''; break;
     case 'qc': if (IN.qcRun) { IN.qcNew = true; return; } doQuickConnect(); return;
@@ -452,11 +445,7 @@ async function act(a) {
     case 'haScan': return job(k, doHaScan);
     case 'haPick': IN.haUrl = IN.haFound[n]; break;
     case 'haLogin': return job(k, doHaLogin);
-    case 'haTokGo': return job(k, doHaToken);
-    case 'haTv': IN.haTv = (IN.haTv + (n || 1) + S.haTv.length) % Math.max(1, S.haTv.length); break;
     case 'haBell': IN.haBell = !IN.haBell; break;
-    case 'haBellEnt': IN.haBellEnt = (IN.haBellEnt + (n || 1) + S.haBell.length) % S.haBell.length; break;
-    case 'haDoor': IN.haDoor = (IN.haDoor + (n || 1) + S.haDoor.length) % S.haDoor.length; break;
     case 'feat': IN.updFeat[n] = !IN.updFeat[n]; break;
     case 'bk': IN.backup = n; await diffSicherung(); break;
     case 'rApps': case 'rSet': case 'rHome': case 'rApk': IN[k] = !IN[k]; break;
@@ -466,6 +455,22 @@ async function act(a) {
     default: return;
   }
   render();
+}
+// Weiter: statt gesperrt zu sein, zeigen manche Seiten einen Hinweis oder fragen nach
+function next() {
+  const pg = IN.flow[IN.pos];
+  if (!canNext(pg)) return;
+  if (pg === 'bloatware' && auswahl().length && !IN.risk) { IN.hint = 'Bestätigen Sie, dass Sie den Hinweis gelesen haben'; return render(); }
+  if (pg === 'konten' && (!S.jfToken || !S.seerrCookie)) { IN.ask = [!S.jfToken && 'Jellyfin', !S.seerrCookie && 'Seerr'].filter(Boolean).join(' und '); return render(); }
+  if (pg === 'homeassistant' && IN.ha && IN.haUrl.trim() && !IN.haOk) { IN.ask = 'Home Assistant'; return render(); }
+  if (pg === 'update') updateWeiter();
+  if (IN.mode === 'pre' && IN.pos === IN.flow.length - 1) return zumMenue();
+  return go(IN.pos + 1);
+}
+function zumMenue() {
+  if (IN.flow[IN.pos]) leave(IN.flow[IN.pos]);
+  Object.assign(IN, { mode: null, flow: [], pos: -1, done: false, running: false, log: [], hint: '', ask: '', dd: '', ok: false });
+  render(); const m = document.getElementById('imain'); if (m) m.scrollTop = 0;
 }
 // Kurze Aufgabe mit Knopf-Zustand „läuft“; Fehler landen im Hinweis der Seite
 async function job(key, fn) {
@@ -696,7 +701,7 @@ async function haListen() {
 async function doHaScan() {
   IN.haKind = ''; IN.haMsg = 'Suche Home Assistant im Netzwerk …'; render();
   const r = await api('ha-suche');
-  IN.haFound = r.treffer || [];
+  IN.haFound = r.treffer || []; IN.haScanned = true;
   if (IN.haFound.length) { IN.haUrl = IN.haFound[0]; IN.haMsg = IN.haFound.length === 1 ? 'Home Assistant gefunden. Jetzt anmelden.' : `${IN.haFound.length} gefunden. Adresse auswählen, dann anmelden.`; }
   else { IN.haKind = 'err'; IN.haMsg = 'Nichts gefunden. Bitte die Adresse von Hand eingeben.'; }
 }
@@ -718,14 +723,6 @@ async function doHaLogin() {
   await haListen();
   IN.haKind = 'ok'; IN.haMsg = 'Angemeldet. Fernseher und Klingel unten auswählen.';
 }
-async function doHaToken() {
-  const u = IN.haUrl = normUrl(IN.haUrl, 'http');
-  if (!u || !IN.haTok.trim()) { IN.haKind = 'err'; IN.haMsg = 'Bitte Adresse und Token eingeben.'; return; }
-  Object.assign(S, { haUrl: u, haAccess: IN.haTok.trim(), haToken: IN.haTok.trim(), haClient: '', haRefresh: '' });
-  try { await haListen(); IN.haKind = 'ok'; IN.haMsg = 'Token gültig. Fernseher und Klingel unten auswählen.'; }
-  catch (e) { S.haUrl = ''; S.haToken = ''; IN.haOk = false; IN.haKind = 'err'; IN.haMsg = e.auth ? 'Token ungültig.' : 'Fehler: ' + e.message; }
-}
-
 /* ---------- Update ---------- */
 // Welche Funktionen am Fernseher schon eingerichtet sind, steht in installer-stand.txt im Launcher-Ordner am TV.
 // Welche es gibt und ab welcher Version, steht in daten/funktionen.tsv. Neu = in der APK, am TV noch nicht eingerichtet.
@@ -766,7 +763,7 @@ function updateWeiter() {
   for (const k of S.updWahl) { const f = D.funktionen.find(x => x.key === k); if (f && !seiten.includes(f.seite)) seiten.push(f.seite); }
   // Eine Seite richtet alle ihre Funktionen ein (Sidebar: Taste und Kacheln)
   for (const f of funktionenBis(D.apk?.version)) if (seiten.includes(f.seite) && !S.updWahl.includes(f.key)) S.updWahl.push(f.key);
-  IN.flow = ['verbindung', 'update', ...seiten, 'ausfuehren'];
+  IN.flow = ['update', ...seiten, 'ausfuehren'];
   // Seiten mit den zuletzt gemerkten Werten vorbelegen
   vorbelegen();
 }
@@ -832,21 +829,22 @@ async function doSicherung(mitApk) {
     }
   }
 }
+// Immer für den Benutzer entfernen (pm uninstall --user 0), die Animationen werden immer verkürzt
 async function doEntfernen() {
-  const sel = auswahl(), methode = IN.uninst ? 'uninstall' : 'disable';
-  log(`${sel.length} Apps ${IN.uninst ? 'entfernen' : 'deaktivieren'}`);
+  const sel = auswahl(), methode = 'uninstall';
+  log(sel.length ? `${sel.length} Apps entfernen` : 'Animationen verkürzen');
   const z = [`# Letzte Auswahl vom ${datum()} - paket|methode`];
   for (const pk of sel) {
-    const r = await sh(methode === 'disable' ? `pm disable-user --user 0 ${pk}` : `pm uninstall -k --user 0 ${pk}`);
+    const r = await sh(`pm uninstall -k --user 0 ${pk}`);
     log(`  ${pk}: ${r.trim()}`);
     z.push(`${pk}|${methode}`);
   }
-  await schreiben('@sicher/letzte-auswahl.txt', z.join('\n') + '\n');
-  if (S.sicherOrdner) await schreiben(S.sicherOrdner + '/entfernt.txt', z.join('\n') + '\n');
-  if (IN.anim) {
-    for (const k of ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale']) await sh(`settings put global ${k} 0.5`);
-    log('  Animationen: 0.5');
+  if (sel.length) {
+    await schreiben('@sicher/letzte-auswahl.txt', z.join('\n') + '\n');
+    if (S.sicherOrdner) await schreiben(S.sicherOrdner + '/entfernt.txt', z.join('\n') + '\n');
   }
+  for (const k of ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale']) await sh(`settings put global ${k} 0.5`);
+  log('  Animationen: 0.5');
 }
 // Uhrzeit automatisch und Privates DNS auf „Automatisch“. Fernseher ohne Uhr-Batterie starten nach einer
 // Stromtrennung mit dem Firmware-Datum; ein festes Privates DNS braucht die richtige Uhrzeit: sonst kein Internet.
@@ -889,6 +887,7 @@ async function removeAltLauncher() {
   S.altLauncherDa = false;
 }
 async function doLauncher() {
+  const neuInstalliert = !S.launcherDa;
   if (D.apk) {
     log('Jellydroid V' + D.apk.version + ' installieren');
     const r = (await adb('-s', S.geraet, 'install', '-r', '@apk')).trim();
@@ -916,13 +915,15 @@ async function doLauncher() {
   if (!S.launcherDa) { log('Launcher nicht installiert, Einrichtung übersprungen.'); return; }
 
   log('Launcher einrichten');
-  const m = M(), jfPkg = ABSPIELEN[IN.jfApp][0];
+  const cfg = { theme: ['DARK', 'LIGHT', 'AUTO'][IN.theme], place: IN.place, jellyfin_app: PLAYER };
+  // Streamingdienste stellt man in der Launcher-Konfiguration ein. Nur bei der ersten Einrichtung
+  // kommen alle installierten Dienste in die Favoritenleiste und in die Konfiguration.
   const favs = [];
-  if (IN.fav) {
-    if (S.pakete.includes(jfPkg)) favs.push(jfPkg);
-    for (const d of D.dienste) if ((m.dienste || []).includes(d.key)) { const pk = dienstPaket(d); if (pk) favs.push(pk); }
+  if (neuInstalliert) {
+    const da = D.dienste.filter(d => dienstPaket(d));
+    cfg.services_used = da.map(d => d.key);
+    for (const d of da) favs.push(dienstPaket(d));
   }
-  const cfg = { theme: ['DARK', 'LIGHT', 'AUTO'][IN.theme], place: IN.place, jellyfin_app: jfPkg, services_used: m.dienste || [], services_rows: m.reihen || [] };
   if (IN.jfUrl) cfg.jellyfin_url = IN.jfUrl;
   if (IN.seerrUrl) cfg.seerr_url = IN.seerrUrl;
   const setup = { version: 1, config: cfg };
@@ -941,6 +942,7 @@ async function doLauncher() {
     const iv = await instVer();
     await writeStand(funktionenBis(iv).filter(f => !SEITEN.includes(f.seite) || IN.flow.includes(f.seite)).map(f => f.key));
   }
+  if (!S.jfToken) log('Jellyfin später im Launcher anmelden', 'warn');
 }
 // setup.json-Felder einer Funktion aus daten/funktionen.tsv (Funktionen ohne Felder: nichts)
 async function addFunktionSetup(setup, key) {
@@ -949,17 +951,6 @@ async function addFunktionSetup(setup, key) {
     case 'airplay': setup.config.airplay_enabled = !!IN.airplay; setup.config.airplay_name = (IN.airName || '').trim() || 'Jellydroid'; break;
     case 'sidebartaste': if (S.sbKey != null) setup.config.sidebar_key = S.sbKey; break;
     case 'sidebarkacheln': if (IN.flow.includes('sidebar')) setup.config.sidebar_tiles = sbFormat(); break;
-    case 'schrift':
-      // Dateien nach files/schrift-neu/, der Launcher übernimmt sie beim Lesen von setup.json
-      setup.config.font = IN.font ? 'eigene' : 'standard';
-      if (IN.font) {
-        await sh(`rm -rf ${SETUP_PFAD}/schrift-neu`); await sh(`mkdir -p ${SETUP_PFAD}/schrift-neu`);
-        for (const f of IN.fontFiles) {
-          const name = f.split('/').pop().replace(/[^A-Za-z0-9._-]/g, '_');
-          log('  Schrift ' + name + ': ' + (await adb('-s', S.geraet, 'push', f, `${SETUP_PFAD}/schrift-neu/${name}`)).trim().split('\n').pop());
-        }
-      }
-      break;
     case 'homeassistant': {
       if (!IN.ha) return;
       const ha = { media_player: S.haTv[IN.haTv] || m.haTv || '', doorbell_popup: !!IN.haBell, doorbell_event: IN.haBell ? (S.haBell[IN.haBellEnt] ?? m.haBell ?? '') : '', door_button: S.haDoor[IN.haDoor] ?? m.haDoor ?? '' };
@@ -993,7 +984,7 @@ async function sendSetup(setup) {
   const erg = (await sh(`cat ${SETUP_PFAD}/setup-ergebnis.txt`)).trim();
   await sh(`rm -f ${SETUP_PFAD}/setup-ergebnis.txt`);
   if (erg.startsWith('fehler')) { logErr('  Launcher konnte die Einstellungen nicht übernehmen: ' + erg); return false; }
-  log('  Launcher hat die Einstellungen übernommen.');
+  IN.ok = true;
   return true;
 }
 async function writeStand(keys) {
@@ -1083,8 +1074,9 @@ async function runAll() {
     const st = (await adb('-s', S.geraet, 'get-state')).trim();
     if (st !== 'device') { await adb('connect', S.geraet); await sleep(2000); }
     switch (IN.mode) {
-      case 'voll': await doSicherung(IN.backupApk); await doEntfernen(); await doLauncher(); break;
-      case 'sicherung': await doSicherung(IN.backupApk); break;
+      // Zuerst sichern, auch wenn der Schritt Sicherung in der Einrichtung am Ende steht
+      case 'voll': await doSicherung(true); await doEntfernen(); await doLauncher(); break;
+      case 'sicherung': await doSicherung(true); break;
       case 'update': await doSicherung(false); await doUpdate(); break;
       case 'restore': await doRestore(); break;
     }
@@ -1095,7 +1087,25 @@ async function runAll() {
     await ladePakete().catch(() => { });
   } catch (e) {
     logErr('Fehler: ' + e.message);
-  } finally { IN.running = false; IN.done = true; render(); }
+  } finally {
+    IN.running = false; IN.done = true; render();
+    if (!IN.log.some(l => l.k === 'err')) konfetti();
+  }
+}
+
+// Kleines Konfetti nach erfolgreicher Einrichtung (etwa 2,5 s, entfällt bei reduzierter Bewegung)
+function konfetti() {
+  const w = document.getElementById('iwin'); if (!w || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = document.createElement('div'); box.className = 'iconf'; w.appendChild(box);
+  const cols = ['#5FD39A', '#7AA7FF', '#FFD08A', '#FF8A80', '#C9A7FF', '#ffffff'];
+  for (let i = 0; i < 90; i++) {
+    const c = document.createElement('i'), x = 30 + Math.random() * 40, dx = (Math.random() - .5) * 900, up = 220 + Math.random() * 260;
+    c.style.cssText = `left:${x}%;background:${cols[i % cols.length]};width:${6 + Math.random() * 5}px;height:${8 + Math.random() * 8}px;border-radius:${Math.random() < .3 ? '50%' : '2px'}`;
+    c.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: `translate(${dx * .6}px,${-up}px) rotate(${Math.random() * 360}deg)`, opacity: 1, offset: .35 },
+      { transform: `translate(${dx}px,${380 + Math.random() * 200}px) rotate(${Math.random() * 900}deg)`, opacity: 0 }], { duration: 1800 + Math.random() * 900, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' });
+    box.appendChild(c);
+  }
+  setTimeout(() => box.remove(), 3000);
 }
 
 /* ---------- Seite Sidebar: Raster wie im Launcher-Bearbeiten-Modus ---------- */
@@ -1202,20 +1212,22 @@ function vorbelegen() {
   const m = M();
   IN.theme = Math.max(0, ['DARK', 'LIGHT', 'AUTO'].indexOf(m.theme || 'DARK'));
   IN.place = Math.min(+m.ort || 0, ORTE.length - 1);
-  IN.jfApp = Math.max(0, ABSPIELEN.findIndex(a => a[0] === (m.jellyfinApp || 'jellydroid')));
   const sb = sbParse(m.sbKacheln); IN.sbOrder = sb.order; IN.sbSize = sb.size;
   IN.airplay = m.airplay !== false; IN.airName = m.airplayName || 'Jellydroid';
-  IN.font = m.schrift === 'eigene' ? 1 : 0; IN.fontFiles = (m.schriftDateien || []).filter(f => String(f).startsWith('@eigene/'));
   IN.ha = m.ha !== false; IN.haBell = m.haPopup !== false;
   IN.seerrUser = m.seerrUser || ''; IN.seerrMode = m.seerrArt === 'lokal' ? 1 : 0;
 }
 
 /* ---------- Start ---------- */
 document.addEventListener('click', e => {
-  const el = e.target.closest('#app [data-a]'); if (!el || el.classList.contains('off') || el.classList.contains('busy')) return;
+  const el = e.target.closest('#app [data-a]');
+  if (!el && IN.dd && !e.target.closest('#app .idd')) { IN.dd = ''; render(); return; }
+  if (!el || el.classList.contains('off') || el.classList.contains('busy')) return;
   e.stopPropagation(); act(el.dataset.a);
 }, true);
 document.addEventListener('keydown', e => {
+  // Esc = Nein bei der Rückfrage bzw. schließt die Aufklappliste
+  if (e.key === 'Escape' && (IN.ask || IN.dd)) { IN.ask = ''; IN.dd = ''; render(); return; }
   if (e.key !== 'Enter' && e.key !== ' ') return;
   const el = document.activeElement;
   if (el && el.tagName === 'INPUT' && e.key === 'Enter') { const b = el.closest('.ifr')?.querySelector('.pill'); if (b) { e.preventDefault(); act(b.dataset.a); } return; }

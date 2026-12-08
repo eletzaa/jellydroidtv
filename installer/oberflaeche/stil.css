@@ -198,3 +198,49 @@ body.light { background: #E4E8EC; }
 .qw.sub2 .qrs circle { fill: var(--sSel); }
 .qdel { position: absolute; top: -7px; left: -7px; width: 22px; height: 22px; border-radius: 50%; background: #8E8E93; color: #fff; display: flex; align-items: center; justify-content: center; z-index: 3; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
 .qw.sub1 .qdel { background: var(--sSel); color: var(--sOnSel); box-shadow: 0 0 0 2px var(--sOnSel); }
+/* Entwurf 15: Häkchen-Kreis, Mülleimer, Aufklapp-Pfeil, Aufklappliste, Fußleisten-Hinweis, Rückfrage, hervorgehobene Wahl, Feld mit X, Konfetti */
+.ichk { width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(var(--ink),.4); display: flex; align-items: center; justify-content: center; flex: none; margin-right: 3px; color: transparent; }
+.ichk.on { background: #5FD39A; color: #0D1220; box-shadow: none; }
+.crow.fo .ichk { box-shadow: inset 0 0 0 2px color-mix(in srgb,var(--inv) 60%,transparent); }
+.crow.fo .ichk.on { background: #1E7A3A; color: #fff; box-shadow: none; }
+.iwin .crow.need:not(.fo) { box-shadow: inset 0 0 0 2px rgba(255,208,138,.75); }
+.imore svg { transition: transform .2s; }
+.imore.up svg { transform: rotate(180deg); }
+.itrash { width: 36px; height: 36px; border-radius: 50%; background: rgba(var(--ink),.10); box-shadow: inset 0 0 0 1px rgba(var(--ink),.25); display: flex; align-items: center; justify-content: center; flex: none; color: rgb(var(--ink)); }
+.itrash.on { background: #E5534B; color: #fff; box-shadow: none; }
+.crow.fo .itrash { background: color-mix(in srgb,var(--inv) 16%,transparent); color: var(--inv); box-shadow: none; }
+.crow.fo .itrash.on { background: #E5534B; color: #fff; }
+.iwin .crow.iupd { height: 76px; border-radius: 38px; padding: 0 14px 0 26px; background: rgba(95,211,154,.14); box-shadow: inset 0 0 0 1.5px rgba(95,211,154,.55); }
+.iwin .crow.iupd:not(.fo):hover { background: rgba(95,211,154,.24); }
+.iwin .crow.iupd .l { font-family: Disp, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-weight: 600; font-size: 19px; }
+.iwin .crow.iupd .l small { display: block; color: var(--dim); font-family: Txt, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; font-weight: 400; font-size: 13px; margin-top: 3px; }
+.iwin .crow.iupd .nav { width: 44px; height: 44px; background: #5FD39A; color: #0D1220; }
+.iwin .crow.iupd.fo { background: rgb(var(--ink)); box-shadow: none; }
+.iwin .crow.iwin-ok { cursor: default; margin-top: 12px; }
+.iwin .crow.iwin-ok:hover { background: rgba(95,211,154,.14); }
+.iwin [hidden] { display: none !important; }
+.idd { position: relative; }
+.iddv { height: 32px; border-radius: 16px; background: rgba(var(--ink),.10); padding: 0 4px 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 250px; max-width: 360px; font-family: Disp, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-weight: 500; font-size: 14px; flex: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.iddv i { width: 24px; height: 24px; border-radius: 50%; background: rgba(var(--ink),.12); display: flex; align-items: center; justify-content: center; font-style: normal; transition: transform .2s; flex: none; }
+.idd.open .iddv i { transform: rotate(180deg); }
+.crow.fo .iddv { background: color-mix(in srgb,var(--inv) 16%,transparent); color: var(--inv); }
+.crow.fo .iddv i { background: color-mix(in srgb,var(--inv) 16%,transparent); }
+.iddl { position: absolute; right: 8px; top: 44px; z-index: 20; width: 290px; max-height: 300px; overflow-y: auto; padding: 6px; border-radius: 22px; background: var(--surface); box-shadow: 0 0 0 1px rgba(var(--ink),.14), 0 18px 40px -12px var(--shadow); display: flex; flex-direction: column; gap: 2px; animation: fin .15s; }
+.iddo { min-height: 40px; border-radius: 20px; padding: 0 12px 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-family: Disp, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-weight: 500; font-size: 14px; cursor: pointer; flex: none; word-break: break-all; }
+.iddo:not(.fo):not(.sel):hover { background: rgba(var(--ink),.10); }
+.iddo.sel { background: #5FD39A; color: #0D1220; }
+.iddo.fo { background: rgb(var(--ink)); color: var(--inv); }
+.iddo:focus { outline: none; }
+.ifhint { min-height: 40px; box-sizing: border-box; border-radius: 20px; padding: 0 16px 0 12px; display: flex; align-items: center; gap: 8px; background: rgba(255,208,138,.14); color: var(--reqfg); box-shadow: inset 0 0 0 1px rgba(255,208,138,.35); font-family: Disp, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-weight: 500; font-size: 14px; animation: fin .2s; }
+.iscrim { position: absolute; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 50; animation: fin .15s; }
+.iask { width: 460px; padding: 28px; border-radius: 28px; background: var(--surface); box-shadow: 0 0 0 1px rgba(var(--ink),.14), 0 30px 60px -20px var(--shadow); }
+.iask p { margin: 0 0 24px; font-family: Disp, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-weight: 500; font-size: 18px; line-height: 1.4; }
+.iask .irow { justify-content: flex-end; margin: 0; }
+.sclr { width: 26px; height: 26px; border-radius: 50%; background: rgba(var(--ink),.10); box-shadow: inset 0 0 0 1px rgba(var(--ink),.25); display: flex; align-items: center; justify-content: center; flex: none; color: rgb(var(--ink)); margin-right: -9px; cursor: pointer; }
+.sclr:not(.fo):hover { background: rgba(var(--ink),.22); }
+.sclr.fo { background: rgb(var(--ink)); color: var(--inv); box-shadow: none; }
+.ilog .warn { background: rgba(255,208,138,.14); color: var(--reqfg); box-shadow: inset 0 0 0 1px rgba(255,208,138,.35); }
+.ilog .warn .pd { background: #FFD08A; }
+.iconf { position: absolute; left: 0; right: 0; top: 55%; height: 0; pointer-events: none; z-index: 60; }
+.iconf i { position: absolute; top: 0; }
+@keyframes fin { from { opacity: 0; } to { opacity: 1; } }
