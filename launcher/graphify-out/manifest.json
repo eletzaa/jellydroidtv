@@ -246,9 +246,9 @@
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/JellydroidApp.kt": {
-    "mtime": 1796667366.3478642,
-    "seen": 1796724644.658108,
-    "ast_hash": "5b6ef596c4a67ebb3a8aa88ac1cd78be",
+    "mtime": 1796725761.609366,
+    "seen": 1796725952.3118386,
+    "ast_hash": "a691c7111aff7149affe8fe97333a346",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/MainActivity.kt": {

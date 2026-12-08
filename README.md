@@ -152,13 +152,13 @@ Alternativ in Android Studio den Ordner `launcher` öffnen, oder unter Windows `
 
 ## Schriften
 
-Der Launcher bringt Inter mit. Eine andere Schrift lädt jeder selbst herunter und wählt sie im Installer auf der Seite „Schrift“ aus. Sie wird nicht mit ausgeliefert. Versionen vor V1.9 enthielten eine nicht weitergebbare Schrift und sind deshalb nicht veröffentlicht.
+Der Launcher bringt Inter mit. Versionen vor V1.9 enthielten eine nicht weitergebbare Schrift und sind deshalb nicht veröffentlicht.
 
 ## Installieren
 
 ### Windows
 
-PowerShell öffnen, den Block einfügen und mit Enter starten. Er lädt den Installer und die aktuelle APK nach `Downloads\Jellydroid`, prüft die Dateien und startet den Installer. Dort geht es mit „Geführte Einrichtung“ weiter.
+PowerShell öffnen und den Block einfügen. Er lädt den Installer und die aktuelle APK nach `Downloads\Jellydroid` und prüft die Dateien. Danach öffnet Enter den Installer. Dort geht es mit „Geführte Einrichtung“ weiter.
 
 ```powershell
 [Net.ServicePointManager]::SecurityProtocol = 'Tls12'; $ProgressPreference = 'SilentlyContinue'
@@ -174,6 +174,7 @@ foreach ($f in @($teile) + $apk) {
   Write-Host "Lade $($f.path)"; Invoke-WebRequest $url -OutFile $datei -UseBasicParsing
   if ((Get-Item $datei).Length -ne $f.size) { throw "Unvollständig: $($f.path). Bitte noch einmal starten." }
 }
+Write-Host ''; Write-Host 'Fertig geladen. Enter drücken, um den Installer zu öffnen.' -ForegroundColor Green
 Start-Process (Join-Path $ziel 'Installer starten (Windows).cmd')
 ```
 
