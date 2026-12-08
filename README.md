@@ -2,38 +2,67 @@
 
 Jellydroid macht aus einem Android-TV-Gerät einen Fernseher ohne Werbung, dessen Startbildschirm sich um die eigene Mediathek und das eigene Zuhause dreht. Es besteht aus einem eigenen Launcher und einem Installer, der das Gerät per ADB im Heimnetz einrichtet. Root ist nicht nötig.
 
-![Entdecken](docs/bilder/entdecken.jpg)
+![Startseite](docs/bilder/startseite.jpg)
 
 ## Was anders ist als bei Android TV
 
-Android TV zeigt ab Werk gesponserte Reihen, Empfehlungen von Streaminganbietern und vorinstallierte Apps des Herstellers. Jellydroid entfernt diese Apps und ersetzt den Startbildschirm. Übrig bleiben die eigenen Favoriten, die eigene Mediathek und die Apps, die man wirklich nutzt.
+Android TV zeigt ab Werk gesponserte Reihen, Empfehlungen von Streaminganbietern und vorinstallierte Apps des Herstellers. Jellydroid entfernt diese Apps und ersetzt den Startbildschirm. Übrig bleiben die eigene Mediathek, das eigene Zuhause und die Apps, die man wirklich nutzt.
 
-Jellyfin ist fest in den Startbildschirm eingebaut. Weiterschauen, Beliebtes und Genres kommen direkt aus der eigenen Mediathek, mit Auflösung und Tonformat im Detail-Fenster. Abgespielt wird mit einem Klick in [Plezy](https://github.com/edde746/plezy). Serien lassen sich als gesehen markieren oder ausblenden.
+### Startseite und Entdecken
 
-![Startseite mit Weiterschauen und Favoriten](docs/bilder/startseite.jpg)
+Die Startseite ist zugleich die Home-Taste. Oben läuft Weiterschauen aus Jellyfin, darunter die Favoriten. Entdecken zeigt Beliebtes, Genres und Trends aus Jellyfin und Seerr nebeneinander. Das Detail-Fenster nennt Auflösung und Tonformat. Serien lassen sich als gesehen markieren oder ausblenden. Angemeldet wird per Quick Connect, der Code erneuert sich von selbst.
 
-Was noch fehlt, wird direkt im Launcher über Seerr angefragt. Trends und Neuerscheinungen stehen neben der Mediathek, ein Klick auf „Anfragen“ reicht. Eine zweite App oder der Umweg übers Handy entfallen.
+![Entdecken](docs/bilder/entdecken.jpg)
 
-![Anfrage über Seerr](docs/bilder/anfragen.jpg)
+### Suchen und Anfragen
 
-Eine Taste auf der Fernbedienung öffnet die Sidebar, ein Schnellmenü, das über jeder App aufgeht. Dort liegen Uhrzeit, WLAN, Eingangsquelle, AirPlay, die Launcher-Einstellungen und Home Assistant. Man muss also nicht erst zurück zum Startbildschirm, um das Licht zu dimmen oder die Quelle zu wechseln.
+Die Lupe in der Leiste sucht über Seerr nach Filmen und Serien. Was schon in der Mediathek ist, startet direkt. Was fehlt, wird mit einem Klick auf „Anfragen“ bestellt.
 
-![Sidebar](docs/bilder/sidebar.jpg)
+<p>
+  <img src="docs/bilder/suche.jpg" width="49%" alt="Suche">
+  <img src="docs/bilder/anfragen.jpg" width="49%" alt="Anfrage über Seerr">
+</p>
 
-Home Assistant ist tief eingebunden. Licht, Schalter und Szenen werden pro Raum angezeigt, die Heizung lässt sich direkt mit den Pfeiltasten regeln. Die Anmeldung läuft per QR-Code vom Handy. Klingelt eine smarte Türklingel, erscheint am Fernseher ein Hinweis, egal welche App gerade läuft. Ist ein smarter Türsummer eingebunden, öffnet man die Tür von dort aus mit der Fernbedienung.
+### Eigener Player
+
+Filme und Serien laufen im eingebauten Player auf Basis von Media3. Er spielt direkt ab, wenn das Gerät das Format kann, und lässt sonst den Server umwandeln. Tonspur, Untertitel, Qualität, Ton-Verzögerung, Intro überspringen, nächste Folge und Sleeptimer sind dabei. Der Fortschritt geht zurück an Jellyfin. Unter „Abspielen mit“ lässt sich stattdessen [Plezy](https://github.com/edde746/plezy) oder die Jellyfin-App wählen.
+
+<p>
+  <img src="docs/bilder/detail.jpg" width="49%" alt="Detail-Fenster">
+  <img src="docs/bilder/player.jpg" width="49%" alt="Player">
+</p>
+
+### Sidebar
+
+Die Menü-Taste öffnet die Sidebar über jeder App. Sie ist aufgebaut wie ein Kontrollzentrum: Home Assistant, Eingangsquelle, WLAN, Audioausgang und AirPlay liegen als Kacheln in einem Raster. Im Bearbeiten-Modus lassen sich Kacheln verschieben, in der Größe ändern, ausblenden und wieder hinzufügen. Der Audioausgang wechselt zwischen TV-Lautsprecher und Bluetooth-Geräten.
+
+<p>
+  <img src="docs/bilder/sidebar.jpg" width="49%" alt="Sidebar">
+  <img src="docs/bilder/sidebar-bearbeiten.jpg" width="49%" alt="Sidebar bearbeiten">
+</p>
+
+### Home Assistant
+
+Licht, Schalter und Szenen erscheinen pro Raum, die Heizung lässt sich mit den Pfeiltasten regeln. Die Anmeldung läuft per QR-Code vom Handy. Klingelt eine smarte Türklingel, erscheint am Fernseher ein Hinweis, egal welche App gerade läuft. Mit einem smarten Türsummer öffnet man die Tür von dort aus.
 
 <p>
   <img src="docs/bilder/homeassistant.jpg" width="49%" alt="Home Assistant in der Sidebar">
   <img src="docs/bilder/klingel.jpg" width="49%" alt="Hinweis der Türklingel">
 </p>
 
-Dazu kommt AirPlay: iPhone, iPad und Mac spiegeln ihren Bildschirm samt Ton auf den Fernseher, ohne Zusatzgerät.
+### AirPlay
 
-Der Installer führt durch alles: Verbindung, Sicherung, Apps entfernen, Launcher, Jellyfin, Seerr und Home Assistant. Geändert wird erst nach Zustimmung, und alles lässt sich zurücknehmen.
+iPhone, iPad und Mac spiegeln ihren Bildschirm samt Ton auf den Fernseher, ohne Zusatzgerät. Als Musik-Lautsprecher meldet sich Jellydroid nicht an.
+
+### Installer
+
+Der Installer öffnet sich als Fenster im Browser und führt durch alles: Verbindung, Sicherung, Apps entfernen, Launcher, AirPlay, Schrift, Streamingdienste, Jellyfin und Seerr, Home Assistant und die Kacheln der Sidebar. Geräte wie Chromecast mit Google TV koppelt er per Code über kabelloses Debugging. Geändert wird erst nach Zustimmung, und alles lässt sich zurücknehmen.
+
+![Installer](docs/bilder/installer.jpg)
 
 Entwickelt und getestet wurde Jellydroid auf einem Philips-Fernseher mit Android TV 11. Launcher und Installer sind nicht an einen Hersteller gebunden. Welche vorinstallierten Apps sich entfernen lassen, unterscheidet sich je nach Gerät.
 
-Die Bilder sind ein Nachbau der Oberfläche aus dem Launcher-Code mit Platzhaltern statt echter Filme. Quelle und Skripte liegen in [`docs/vorschau/`](docs/vorschau/).
+Die Bilder sind ein Nachbau der Oberfläche mit Platzhaltern statt echter Filme. Quelle und Skripte liegen in [`docs/vorschau/`](docs/vorschau/).
 
 ## Inhalt
 
@@ -41,7 +70,7 @@ Die Bilder sind ein Nachbau der Oberfläche aus dem Launcher-Code mit Platzhalte
 |---|---|
 | `installer/` | Geführter Installer für Windows und Linux. Der einfachste Einstieg. |
 | `launcher/` | Quellcode des Launchers, Kotlin mit Jetpack Compose for TV. |
-| `docs/` | Screenshots und der HTML-Nachbau der Oberfläche, aus dem sie entstehen. |
+| `docs/` | Screenshots und der Nachbau der Oberfläche, aus dem sie entstehen. |
 | `skripte/` | Einzelne PowerShell-Skripte für ADB: Apps entfernen und zurückholen, Uhrzeit/DNS, Animationen. |
 
 ## Vorbereitung am Fernseher
@@ -54,7 +83,7 @@ Die Bilder sind ein Nachbau der Oberfläche aus dem Launcher-Code mit Platzhalte
 ## Installer
 
 - **Windows:** `installer/Installer starten (Windows).cmd` doppelklicken
-- **Linux:** `bash installer/installer-linux.sh`
+- **Linux:** `bash installer/installer-linux.sh`, braucht nur python3
 
 Der Installer lädt ADB bei Bedarf von Google. Über „Launcher aktualisieren“ kommt eine neue Version auf den Fernseher, die Einstellungen bleiben, neue Funktionen werden zur Einrichtung angeboten. Server-Adressen werden dort eingetragen, im Code und im Repo stehen keine.
 
@@ -77,6 +106,8 @@ ADB wird unter `platform-tools/adb.exe` im Hauptordner erwartet. Der Installer l
 ```
 
 ## Launcher
+
+Paketname ist `de.jellydroid.launcher`. Versionen vor V1.10 hießen anders und werden nicht überschrieben, sondern über die geführte Einrichtung neu installiert.
 
 Viele Hersteller lassen den Startbildschirm nicht ohne Weiteres austauschen. Deshalb fängt eine Bedienungshilfe die Home-Taste ab und trägt sich nach jedem Neustart selbst wieder ein. Dafür braucht die App `WRITE_SECURE_SETTINGS`, das Installationsskript erteilt die Berechtigung per ADB.
 
