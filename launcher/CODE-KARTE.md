@@ -1,12 +1,12 @@
 # Code-Karte Jellydroid (launcher/)
 
-Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.20.
+Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.21.
 
 ## Start und Systemdienste (app/src/main/java/de/jellydroid/launcher/)
 - `JellydroidApp.kt`: Application, führt SetupImport aus (nur im Hauptprozess), startet HA und AirPlay
 - `MainActivity.kt`: Home-Activity, ruft `LauncherApp()` auf, Extra `open=config`
 - `HomeButtonService.kt`: Bedienungshilfe für Home-Taste, Sidebar-Taste und Sidebar-Overlay
-- `ServiceKeeper.kt`, `BootReceiver.kt`: Selbstheilung der Bedienungshilfe nach Neustart
+- `ServiceKeeper.kt`, `BootReceiver.kt`: Selbstheilung der Bedienungshilfe nach Neustart. Den Google-Launcher (Android TV `tvlauncher`, Google TV `launcherx`) ersetzt `HomeButtonService` auch direkt nach dem Hochfahren
 
 ## Oberfläche (ui/)
 - `LauncherApp.kt`: Wurzel. Tabs Startseite/Entdecken/Apps, Hintergrund, Hell/Dunkel (`Pal.light`), erzeugt JellyfinState/SeerrState/LauncherConfig

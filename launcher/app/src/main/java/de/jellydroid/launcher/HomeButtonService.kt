@@ -50,6 +50,19 @@ class HomeButtonService : AccessibilityService() {
         de.jellydroid.launcher.home.HomeAssistant.onDoorbell = { name -> showDoorbell(name) }
         // Hält die Verbindung zu Home Assistant, damit die Klingel auch in anderen Apps ankommt
         de.jellydroid.launcher.home.HomeAssistant.start(this)
+        // Nach dem Hochfahren ist der Google-Launcher oft schon vorne, bevor Android diesen Dienst bindet.
+        // Dann kommt kein Fenster-Ereignis mehr: einmal nachsehen, was gerade vorne ist.
+        handler.postDelayed({
+            val vorne = rootInActiveWindow?.packageName?.toString()
+            Log.i(TAG, "Beim Verbinden vorne: $vorne")
+            if (vorne in STOCK_LAUNCHERS) {
+                foregroundPackage = vorne
+                openLauncher("Google-Launcher beim Verbinden vorne")
+                for (delay in RETRY_DELAYS_MS) handler.postDelayed({
+                    if (foregroundPackage in STOCK_LAUNCHERS) openLauncher("Nachfassen nach $delay ms", countsTowardLimit = false)
+                }, delay)
+            }
+        }, 500)
     }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
@@ -134,12 +147,12 @@ class HomeButtonService : AccessibilityService() {
         if (pkg == "com.android.systemui" || pkg.contains("inputmethod")) return
         foregroundPackage = pkg
         Log.i(TAG, "Fenster vorne: $pkg / ${event.className}")
-        if (pkg == STOCK_LAUNCHER) {
+        if (pkg in STOCK_LAUNCHERS) {
             openLauncher("Google-Launcher erschienen")
             // Nachfassen, falls die App-Switch-Sperre den ersten Start verzögert hat
             for (delay in RETRY_DELAYS_MS) {
                 handler.postDelayed({
-                    if (foregroundPackage == STOCK_LAUNCHER) openLauncher("Nachfassen nach $delay ms", countsTowardLimit = false)
+                    if (foregroundPackage in STOCK_LAUNCHERS) openLauncher("Nachfassen nach $delay ms", countsTowardLimit = false)
                 }, delay)
             }
         }
@@ -176,7 +189,8 @@ class HomeButtonService : AccessibilityService() {
         const val TAG = "JellydroidHome"
         /** true, solange Android den Dienst gebunden hat (gleicher Prozess wie der Launcher). */
         @Volatile var running = false
-        const val STOCK_LAUNCHER = "com.google.android.tvlauncher"
+        /** Android TV (Philips u. a.) und Google TV (Chromecast mit Google TV, Android 12+). */
+        val STOCK_LAUNCHERS = setOf("com.google.android.tvlauncher", "com.google.android.apps.tv.launcherx")
         private val RETRY_DELAYS_MS = listOf(1_200L, 3_000L, 5_600L)
         /** Philips "Menu"-Taste: welcher Code genau kommt, wird am TV angelernt; bis dahin diese. */
         val DEFAULT_SIDEBAR_KEYS = setOf(KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_SETTINGS)

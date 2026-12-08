@@ -28,7 +28,7 @@ com.google.android.youtube.tvmusic	YouTube Music	google	nein	Musik-App von YouTu
 com.google.android.videos	Google Play Filme	google	ja	Eingestellter Dienst.
 com.google.android.play.games	Google Play Spiele	google	ja	Spiele-Hub von Google.
 com.google.android.apps.tachyon	Google Duo / Meet	google	nein	Videotelefonie.
-com.google.android.youtube.tv	YouTube	google	nein	Offizielle YouTube-App (mit Werbung). Tipp: SmartTube als Ersatz.
+com.google.android.youtube.tv	YouTube	google	nein	Offizielle YouTube-App mit Werbung.
 com.google.android.marvin.talkback	TalkBack	google	nein	Bildschirmleser für Sehbehinderte.
 com.google.android.katniss	Google Assistant / Suche	google	nein	RISKANT: Sprachsuche und Suche im Startbildschirm fallen weg.
 com.google.android.apps.mediashell	Chromecast built-in	google	nein	RISKANT: Vom Handy auf den TV streamen geht danach nicht mehr.

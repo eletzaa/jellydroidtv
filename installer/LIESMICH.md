@@ -30,13 +30,21 @@ koppeln“. Im Installer auf der Seite „Verbinden“ den Schalter „Gerät ve
 IP-Adresse und Port aus dem Kopplungsfenster sowie den Code eingeben. Danach sucht der Installer den Verbindungs-Port
 selbst; findet er ihn nicht, steht er am Gerät unter „IP-Adresse und Port“.
 
-## Hauptmenü
+## Ablauf und Hauptmenü
+Zuerst „Fernseher vorbereiten“ (lässt sich überspringen) und „Verbinden“. Danach prüft der Installer, ob Jellydroid am
+Fernseher installiert ist, und zeigt das Hauptmenü. Ist Jellydroid installiert, steht „Launcher aktualisieren“ oben,
+sonst „Geführte Einrichtung“. Wiederherstellen gibt es nur, wenn Jellydroid installiert ist.
+
 | Punkt | Was passiert |
 |---|---|
-| Geführte Einrichtung | Vorbereitung, verbinden, Sicherung, Apps entfernen, Launcher, AirPlay, Schrift, Streamingdienste, Jellyfin/Seerr, Home Assistant, ausführen |
+| Geführte Einrichtung | Launcher, AirPlay, Jellyfin/Seerr, Home Assistant, Sidebar, Apps entfernen, Sicherung, ausführen. Beim Ausführen wird zuerst gesichert (immer mit APKs der Play-Store-Apps) |
 | Launcher aktualisieren | Installiert die mitgelieferte Version über die alte. Alle Einstellungen bleiben. Neue Funktionen werden erkannt und können gleich eingerichtet werden |
-| Sicherung erstellen | Speichert App-Listen und Einstellungen unter `sicherungen/` |
+| Sicherung erstellen | Speichert App-Listen, Einstellungen und die APKs der Play-Store-Apps unter `sicherungen/` |
 | Wiederherstellen | Apps zurückholen, Einstellungen und Startbildschirm zurücksetzen, Launcher entfernen |
+
+Schrift und Streamingdienste stellt man in der Launcher-Konfiguration am Fernseher ein. Bei der ersten Einrichtung
+übernimmt der Installer alle installierten Streamingdienste in die Favoritenleiste. Abgespielt wird immer mit dem
+eigenen Player von Jellydroid.
 
 Erledigte Schritte in der Liste links lassen sich anklicken, um zurückzuspringen.
 
@@ -45,10 +53,9 @@ Erledigte Schritte in der Liste links lassen sich anklicken, um zurückzuspringe
   Fernseher installiert sind. Gruppe `geschuetzt` wird gesperrt angezeigt und nie entfernt. Unbekannte Pakete stehen
   unter „Weitere Pakete (Experten)“.
 - `daten/dienste.tsv`, `daten/jellyfin-apps.tsv` – Streamingdienste und Jellyfin-Apps (Schlüssel wie im Launcher).
-  Angeboten werden nur Dienste, die am Fernseher installiert sind.
 - `daten/funktionen.tsv` – Launcher-Funktionen mit der Version, ab der es sie gibt, und der Installer-Seite zum Einrichten. Grundlage für „Launcher aktualisieren“.
 - `launcher-schnittstelle/` – wie der Installer die Einstellungen an den Launcher übergibt (`setup.json`).
-- Entsteht beim Benutzen: `sicherungen/`, `platform-tools/`, `eigene-dateien/` (gewähltes Profilbild und Schriften),
+- Entsteht beim Benutzen: `sicherungen/`, `platform-tools/`, `eigene-dateien/` (gewähltes Profilbild),
   `installer-einstellungen.json` (ohne Passwörter, Tokens und Server-Adressen), `installer-protokoll.txt`.
 
 ## Launcher-APK
@@ -62,12 +69,9 @@ erneuert sich nach 9 Minuten) oder mit Benutzer und Passwort. Übertragen werden
 nie das Passwort.
 
 ## Schrift
-Der Launcher bringt Inter mit (frei, SIL Open Font License). Auf der Seite „Schrift“ lässt sich stattdessen eine
-eigene Schrift wählen, zum Beispiel Aptos (kostenlos bei Microsoft) oder SF Pro (bei Apple). Solche Schriften
-dürfen nicht im Launcher oder im Repo weitergegeben werden, deshalb lädt sie jeder selbst herunter. Ausgewählt werden
-die TTF- oder OTF-Dateien einer Familie (mehrere Dateien im Dialog). Mehrere Stärken (Regular, Medium, Semibold, Bold)
-sehen am besten aus; kursive Schnitte werden ignoriert. Der Installer überträgt sie mit `config.font`
-(siehe `launcher-schnittstelle/SCHNITTSTELLE.md`). Ab V1.9.
+Der Launcher bringt Inter mit (frei, SIL Open Font License). Seit Installer-Stand V1.21 gibt es im Installer keine
+Seite „Schrift“ mehr, die Schrift wählt man in der Launcher-Konfiguration. Die Schnittstelle `config.font` bleibt
+bestehen (siehe `launcher-schnittstelle/SCHNITTSTELLE.md`).
 
 ## Update und neue Funktionen
 „Launcher aktualisieren“ vergleicht drei Dinge:
