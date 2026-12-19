@@ -50,8 +50,17 @@ object Music {
             ?.takeIf { it.isMusicAssistant || it.canSeek || (it.durationSec > 0 && r.durationSec <= 0) }
 
     val HaEntity.isMusicAssistant get() = attrs.has("mass_player_type")
-    /** HA-Merkmal SEEK (2): HEOS und Denon/Marantz können nicht spulen, Music Assistant schon. */
-    val HaEntity.canSeek get() = (attrs.optLong("supported_features", 0L) and 2L) != 0L
+    /**
+     * HA-Merkmal SEEK (2): HEOS und Denon/Marantz können nicht spulen. Music Assistant meldet SEEK immer,
+     * zeigt aber auch fremde Wiedergabe (z. B. Spotify Connect direkt am Gerät); spulen kann es nur
+     * seine eigene Warteschlange, also nur wenn deren aktueller Titel der laufende ist.
+     */
+    val HaEntity.canSeek get() =
+        if (isMusicAssistant) maOwn[id + "|" + title] == true
+        else (attrs.optLong("supported_features", 0L) and 2L) != 0L
+
+    /** Player|Titel, bei denen die Musik-Assistant-Warteschlange selbst spielt. */
+    private val maOwn = mutableStateMapOf<String, Boolean>()
 
     /** Qualität aus Music Assistant (get_queue), je Player und Titel. */
     val maQuality = mutableStateMapOf<String, List<String>>()
@@ -62,9 +71,13 @@ object Music {
         val key = e.id + "|" + e.title
         if (!maAsked.add(key)) return
         HomeAssistant.callWithResponse("music_assistant", "get_queue", e.id) { resp ->
-            val sd = resp?.optJSONObject(e.id)?.optJSONObject("current_item")?.optJSONObject("stream_details")
-            val q = sd?.let { qualityOf(it) }.orEmpty()
-            if (q.isNotEmpty()) maQuality[key] = q else maAsked.remove(key)
+            val cur = resp?.optJSONObject(e.id)?.optJSONObject("current_item")
+            // Nur, wenn die eigene Warteschlange wirklich diesen Titel spielt (sonst alte Werte eines früheren Titels)
+            val name = cur?.optString("name").orEmpty()
+            if (cur == null || !name.contains(e.title, ignoreCase = true)) return@callWithResponse
+            maOwn[key] = true
+            val q = cur.optJSONObject("stream_details")?.let { qualityOf(it) }.orEmpty()
+            if (q.isNotEmpty()) maQuality[key] = q
         }
     }
 

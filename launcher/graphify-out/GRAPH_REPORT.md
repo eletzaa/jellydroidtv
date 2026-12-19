@@ -1,7 +1,7 @@
 # Graph Report - launcher  (2026-12-19)
 
 ## Corpus Check
-- 92 files · ~88,281 words
+- 92 files · ~88,370 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 23 file(s) not represented in the graph (top: .ttf 9, .xml 8, .properties 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `293b94d5`
+- Built from commit: `365d8bba`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -93,19 +93,19 @@
 7. `LauncherApp()` - 27 edges
 8. `line24()` - 26 edges
 9. `NativeBridge` - 24 edges
-10. `ConfigDialog()` - 23 edges
+10. `LatencyReporter` - 23 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Oberfläche (ui/)` --references--> `DropdownList()`  [INFERRED]
-  CODE-KARTE.md → app/src/main/java/de/jellydroid/launcher/ui/Dropdown.kt
-- `Oberfläche (ui/)` --references--> `DropdownRow()`  [INFERRED]
-  CODE-KARTE.md → app/src/main/java/de/jellydroid/launcher/ui/Dropdown.kt
-- `Oberfläche (ui/)` --references--> `revealAbove()`  [INFERRED]
-  CODE-KARTE.md → app/src/main/java/de/jellydroid/launcher/ui/Dropdown.kt
-- `Oberfläche (ui/)` --references--> `ConfigDialog()`  [INFERRED]
-  CODE-KARTE.md → app/src/main/java/de/jellydroid/launcher/ui/ConfigScreen.kt
-- `Oberfläche (ui/)` --references--> `NavRow()`  [INFERRED]
-  CODE-KARTE.md → app/src/main/java/de/jellydroid/launcher/ui/ConfigScreen.kt
+- `Sidebar (sidebar/)` --references--> `DefaultSidebarActions`  [INFERRED]
+  CODE-KARTE.md → app/src/main/java/de/jellydroid/launcher/sidebar/Doorbell.kt
+- `Start und Systemdienste (app/src/main/java/de/jellydroid/launcher/)` --references--> `HomeButtonService`  [INFERRED]
+  CODE-KARTE.md → app/src/main/java/de/jellydroid/launcher/HomeButtonService.kt
+- `Oberfläche (ui/)` --references--> `SearchState`  [INFERRED]
+  CODE-KARTE.md → app/src/main/java/de/jellydroid/launcher/ui/Search.kt
+- `Oberfläche (ui/)` --references--> `okKey()`  [INFERRED]
+  CODE-KARTE.md → app/src/main/java/de/jellydroid/launcher/ui/LongPress.kt
+- `Oberfläche (ui/)` --references--> `appleSpring()`  [INFERRED]
+  CODE-KARTE.md → app/src/main/java/de/jellydroid/launcher/ui/Theme.kt
 
 ## Import Cycles
 - None detected.
@@ -277,24 +277,24 @@ Cohesion: 0.50
 Nodes (4): Sleep, At, EndOfMedium, Off
 
 ## Knowledge Gaps
-- **174 isolated node(s):** `Off`, `Connecting`, `Ready`, `AuthFailed`, `Error` (+169 more)
+- **174 isolated node(s):** `At`, `Error`, `WaitingForCode`, `EndOfMedium`, `Off` (+169 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 740 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **264 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `TimelineBuffer` connect `TimelineBuffer` to `AudioEngine`, `AudioOutput`, `OboeCallbacks`, `audio_decoder.h`, `MediaCodecDecoder`, `DelayTracker`, `SpscRing`, `LogSink`, `.debugInfo`, `TimelineMetrics`?**
-  _High betweenness centrality (0.033) - this node is a cross-community bridge._
-- **What connects `Off`, `Connecting`, `Ready` to the rest of the system?**
+- **Why does `AudioEngine` connect `AudioEngine` to `TimelineBuffer`, `AudioOutput`, `audio_decoder.h`, `LatencyReporter`, `AudioConfig`, `CreatedDecoder`, `AudioDebugData`, `_audio_process`?**
+  _High betweenness centrality (0.040) - this node is a cross-community bridge._
+- **What connects `At`, `Error`, `WaitingForCode` to the rest of the system?**
   _174 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Icons.kt` be split into smaller, more focused modules?**
   _Cohesion score 0.08032128514056225 - nodes in this community are weakly interconnected._
-- **Why does `LatencyReporter` connect `LatencyReporter` to `AudioEngine`, `audio_decoder.h`, `MediaCodecDecoder`, `LogSink`?**
-  _High betweenness centrality (0.032) - this node is a cross-community bridge._
+- **Why does `TimelineBuffer` connect `TimelineBuffer` to `AudioEngine`, `AudioOutput`, `OboeCallbacks`, `audio_decoder.h`, `MediaCodecDecoder`, `DelayTracker`, `SpscRing`, `LogSink`, `.debugInfo`, `TimelineMetrics`?**
+  _High betweenness centrality (0.037) - this node is a cross-community bridge._
 - **Should `android_raop_callbacks.c` be split into smaller, more focused modules?**
   _Cohesion score 0.06184012066365008 - nodes in this community are weakly interconnected._
-- **Why does `VideoRenderer` connect `VideoRenderer` to `AirPlayService.kt`, `VideoPipeline`?**
-  _High betweenness centrality (0.030) - this node is a cross-community bridge._
+- **Why does `LatencyReporter` connect `LatencyReporter` to `AudioEngine`, `audio_decoder.h`, `MediaCodecDecoder`, `LogSink`?**
+  _High betweenness centrality (0.032) - this node is a cross-community bridge._
 - **Should `TimelineBuffer` be split into smaller, more focused modules?**
   _Cohesion score 0.1 - nodes in this community are weakly interconnected._
