@@ -282,6 +282,20 @@ object HomeAssistant {
         }
     }
 
+    /** Eingänge eines media_player (source_list), z. B. für die Receiver-Auswahl. */
+    fun sourcesOf(id: String): List<String> {
+        val a = states[id]?.attrs?.optJSONArray("source_list") ?: return emptyList()
+        return (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() }
+    }
+
+    /** Volle Adresse eines Bildes aus HA (entity_picture ist meist relativ und braucht kein Token). */
+    fun pictureUrl(context: Context, path: String): String? {
+        if (path.isBlank()) return null
+        if (path.startsWith("http")) return path
+        val base = HaPrefs(context).url.ifBlank { return null }
+        return base.trimEnd('/') + path
+    }
+
     fun toggle(e: HaEntity) {
         // Sofort umschalten, die Bestätigung von HA überschreibt es gleich wieder
         states[e.id] = e.copy(state = if (e.on) "off" else "on")

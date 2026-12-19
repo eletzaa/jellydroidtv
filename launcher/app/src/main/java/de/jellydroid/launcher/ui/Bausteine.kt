@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,10 +60,12 @@ private fun LeadingGlyph(glyph: Char, color: Color, size: Dp) {
         '◷' -> ClockIcon(color, m)
         '✓' -> CheckIcon(color, m)
         '⏭' -> NextIcon(color, m.offset(x = 1.dp))
+        '⊘' -> EyeOffIcon(color, m)
+        '⏯' -> YouTubeIcon(color, Modifier.size(20.dp))
     }
 }
 
-private val GLYPHS = setOf('▶', '＋', '◷', '✓', '⏭')
+private val GLYPHS = setOf('▶', '＋', '◷', '✓', '⏭', '⊘', '⏯')
 
 /** Trennt ein führendes Symbol vom Text, z. B. "▶  Abspielen" -> ('▶', "Abspielen"). */
 fun splitGlyph(text: String): Pair<Char?, String> {
@@ -203,3 +206,13 @@ fun StepperValue(value: String, rowFocused: Boolean, minWidth: Dp = 120.dp) {
         Box(Modifier.size(24.dp).clip(CircleShape).background(circle), contentAlignment = Alignment.Center) { ChevronRightIcon(fg, Modifier.size(12.dp)) }
     }
 }
+
+/** Seitlich um [h] über den Innenabstand hinausragen (Knöpfe 12 statt 16 vom Kartenrand, konzentrisch 32 = 12 + 20). */
+fun Modifier.bleed(h: Dp): Modifier = this.then(
+    androidx.compose.ui.Modifier.layout { m, c ->
+        val extra = (h * 2).roundToPx()
+        val p = m.measure(c.copy(minWidth = (c.minWidth + extra).coerceAtLeast(0), maxWidth = if (c.hasBoundedWidth) c.maxWidth + extra else c.maxWidth))
+        val w = (p.width - extra).coerceAtLeast(0)
+        layout(w, p.height) { p.place(-h.roundToPx(), 0) }
+    },
+)

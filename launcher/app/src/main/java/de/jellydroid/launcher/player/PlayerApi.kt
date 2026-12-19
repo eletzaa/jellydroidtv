@@ -59,6 +59,10 @@ data class Source(
     val subs: List<Track>,
     val defaultAudio: Int,
     val defaultSub: Int,
+    /** Für die Dateiinfo: Bildrate, Farbtiefe/Farbraum, Dateiname. */
+    val frameRate: String = "",
+    val colorDepth: String = "",
+    val fileName: String = "",
 )
 
 /** Jellyfin-Aufrufe des Players. Alle blockierend, also aus Dispatchers.IO aufrufen. */
@@ -166,6 +170,15 @@ class PlayerApi(val client: JellyfinClient) {
             audio = audio, subs = subs,
             defaultAudio = ms.optInt("DefaultAudioStreamIndex", audio.firstOrNull()?.index ?: -1),
             defaultSub = ms.optInt("DefaultSubtitleStreamIndex", -1),
+            frameRate = v?.optDouble("RealFrameRate")?.takeIf { !it.isNaN() && it > 0 }
+                ?.let { String.format(java.util.Locale.GERMANY, "%.3f", it).trimEnd('0').trimEnd(',') + " fps" } ?: "",
+            colorDepth = v?.let { s ->
+                listOfNotNull(
+                    s.optInt("BitDepth").takeIf { it > 0 }?.let { "$it Bit" },
+                    s.optString("ColorPrimaries").takeIf { it.isNotBlank() && it != "null" }?.uppercase()?.replace("BT2020", "BT.2020")?.replace("BT709", "BT.709"),
+                ).joinToString(" · ")
+            } ?: "",
+            fileName = ms.optString("Path").substringAfterLast('/').substringAfterLast('\\').ifBlank { ms.optString("Name") },
         )
     }
 

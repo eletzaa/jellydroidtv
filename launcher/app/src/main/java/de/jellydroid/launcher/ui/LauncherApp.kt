@@ -239,6 +239,7 @@ fun LauncherApp(homePresses: Int, configRequests: Int = 0) {
             })
         }
         if (configOpen) ConfigDialog(cfg, jf, seerr, onDismiss = { configOpen = false })
+        if (de.jellydroid.launcher.music.Music.fullscreen) de.jellydroid.launcher.music.MusicFullscreen(onClose = { de.jellydroid.launcher.music.Music.fullscreen = false })
         // Rückfall, falls die Bedienungshilfe nicht läuft: Sidebar im Launcher selbst
         de.jellydroid.launcher.sidebar.SidebarController.inApp?.let { start ->
             val close = { de.jellydroid.launcher.sidebar.SidebarController.inApp = null }

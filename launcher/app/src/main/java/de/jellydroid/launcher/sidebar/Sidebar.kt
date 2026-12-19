@@ -517,28 +517,31 @@ private fun HaView(
     }
 }
 
-/** Kopf mit Raumname im Kasten und rundem Pfeil für die Raumauswahl. */
+/**
+ * Kopf: Zurück-Knopf 48 und EINE Aufklapp-Pille (Raumname + Pfeil im Kreis 32, 48 hoch, Display 600 18,
+ * Text 10 % + Rand 25 %, Fokus voll), Abstand 8, gleicher Randabstand wie die Kacheln.
+ */
 @Composable
 private fun RoomHeader(name: String, open: Boolean, onBack: () -> Unit, back: FocusRequester, chevron: FocusRequester, onToggle: () -> Unit) {
-    val turn by animateFloatAsState(if (open) 180f else 0f, appleSpring(), label = "chev")
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SideIconButton(onBack, Modifier.size(32.dp).focusRequester(back)) {
-            BackIcon(sideInk, Modifier.align(Alignment.Center).size(16.dp))
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SideIconButton(onBack, Modifier.size(48.dp).focusRequester(back)) {
+            BackIcon(sideInk, Modifier.align(Alignment.Center).size(20.dp))
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.weight(1f, fill = false)) {
+        SelectPill(name, open, Modifier.weight(1f).focusRequester(chevron), onToggle)
+    }
+}
+
+/** Aufklapp-Pille der Sidebar (Raumwahl): 48 hoch, rund, Pfeil im Kreis 32 dreht sich beim Öffnen. */
+@Composable
+internal fun SelectPill(text: String, open: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val turn by animateFloatAsState(if (open) 180f else 0f, appleSpring(), label = "chev")
+    Pressable(CircleShape, S.Text.copy(alpha = .10f), onClick, modifier.height(48.dp), fill = true, outline = S.Text.copy(alpha = .25f)) {
+        Row(Modifier.fillMaxSize().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(text, style = disp(18f, FontWeight.SemiBold).copy(lineHeight = 22.sp), color = sideInk, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Box(
-                Modifier
-                    .weight(1f, fill = false)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(S.Tile)
-                    .border(1.dp, S.Edge, RoundedCornerShape(10.dp))
-                    .padding(horizontal = 10.dp, vertical = 3.dp),
-            ) {
-                Text(name, style = disp(19f, FontWeight.Bold).copy(letterSpacing = (-0.02).em), color = S.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            SideIconButton(onToggle, Modifier.size(24.dp).focusRequester(chevron)) {
-                ChevronDownIcon(sideInk, Modifier.align(Alignment.Center).size(13.dp).graphicsLayer { rotationZ = turn })
-            }
+                Modifier.size(32.dp).clip(CircleShape).background(if (LocalSideFocused.current) S.OnSelected.copy(alpha = .16f) else S.Text.copy(alpha = .12f)),
+                contentAlignment = Alignment.Center,
+            ) { ChevronDownIcon(sideInk, Modifier.size(14.dp).graphicsLayer { rotationZ = turn }) }
         }
     }
 }
@@ -554,12 +557,14 @@ private fun RoomList(rooms: List<Pair<String, String>>, current: String?, home: 
     ) {
         rooms.forEachIndexed { i, (id, label) ->
             val sel = id == current
-            Pressable(RoundedCornerShape(16.dp), if (sel) S.QTileOn else Color.Transparent, { onPick(id) },
-                Modifier.fillMaxWidth().then(if (sel || (current !in rooms.map { it.first } && i == 0)) Modifier.focusRequester(first) else Modifier), fill = true) {
+            // Gewählt grün, gewählt + Fokus grün mit Ring, Fokus allein voll
+            Pressable(RoundedCornerShape(16.dp), if (sel) de.jellydroid.launcher.ui.ChoiceGreen else Color.Transparent, { onPick(id) },
+                Modifier.fillMaxWidth().then(if (sel || (current !in rooms.map { it.first } && i == 0)) Modifier.focusRequester(first) else Modifier), fill = true, focusBorder = sel) {
+                val fg = if (sel) Color(0xFF0D1220) else sideInk
                 Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(label, style = disp(13f, if (sel) FontWeight.SemiBold else FontWeight.Medium), color = sideInk,
+                    Text(label, style = disp(13f, if (sel) FontWeight.SemiBold else FontWeight.Medium), color = fg,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    if (id == home) TvIcon(sideDim, Modifier.size(14.dp))
+                    if (id == home) TvIcon(if (sel) fg else sideDim, Modifier.size(14.dp))
                 }
             }
         }

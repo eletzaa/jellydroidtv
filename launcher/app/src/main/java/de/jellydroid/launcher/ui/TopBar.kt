@@ -98,7 +98,10 @@ fun TopBar(
         // Offen reicht das Suchfeld bis an die rechte Kapsel (12 dp Abstand)
         val openW = if (rowW > 0 && sysW > 0) rowW - sysW - with(density) { 12.dp.roundToPx() } else 0
         TabCapsule(tabs, selected, onSelect, actions, search, openW)
-        SystemCapsule(actions, Modifier.onSizeChanged { sysW = it.width })
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            MusicCapsule(visible = !search.open)
+            SystemCapsule(actions, Modifier.onSizeChanged { sysW = it.width })
+        }
     }
 }
 
@@ -284,6 +287,33 @@ private fun TabItem(title: String, active: Boolean, lensBright: Boolean, onFocus
         Text(title, style = LauncherType.Tab.copy(fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium), color = color)
     }
 }
+
+/**
+ * Musik-Kapsel links neben der Systemleiste, solange über den Receiver Musik läuft (nicht bei offener Suche).
+ * Erscheint von rechts (Skala .92 > 1, 0,5 s), nur beim Erscheinen, nicht bei Play/Pause.
+ */
+@Composable
+private fun MusicCapsule(visible: Boolean) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val e = de.jellydroid.launcher.music.Music.active(context)
+    var last by remember { mutableStateOf(e) }
+    if (e != null) last = e
+    val ease = androidx.compose.animation.core.CubicBezierEasing(.22f, 1f, .36f, 1f)
+    androidx.compose.animation.AnimatedVisibility(
+        visible = visible && e != null,
+        enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(500, easing = ease)) +
+            androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(500, easing = ease)) { with(density()) { 22.dp.roundToPx() } } +
+            androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(500, easing = ease), initialScale = .92f),
+        exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(250)) +
+            androidx.compose.animation.shrinkHorizontally(androidx.compose.animation.core.tween(300), shrinkTowards = Alignment.End),
+    ) {
+        Row(Modifier.padding(end = 10.dp)) {
+            Box(Modifier.glass()) { last?.let { de.jellydroid.launcher.music.MusicCapsuleContent(it) } }
+        }
+    }
+}
+
+private fun density() = androidx.compose.ui.unit.Density(android.content.res.Resources.getSystem().displayMetrics.density)
 
 @Composable
 private fun SystemCapsule(actions: SystemActions, modifier: Modifier = Modifier) {

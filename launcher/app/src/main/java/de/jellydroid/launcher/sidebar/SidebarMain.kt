@@ -69,6 +69,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.zIndex
 import androidx.tv.material3.Text
@@ -327,10 +328,13 @@ internal fun MainView(actions: SidebarActions, edit: EditState, lastFocus: Strin
                 }
             }
         } else {
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.Center) {
-                SidePill("Sidebar konfigurieren", { PenIcon(it, Modifier.size(15.dp)) }, Modifier.focusRequester(editBtn), onFocus = { clearSub(); onFocusKey("edit") }) {
+            // Runder Stift-Knopf 40 unten rechts im Eck (Seite des Profilbilds) startet den Bearbeiten-Modus
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
+                SideIconButton({
                     edit.on = true; edit.sub = 0
                     focusTo = visible.firstOrNull()?.let { "q_$it" } ?: "done"
+                }, Modifier.size(40.dp).focusRequester(editBtn), onFocus = { clearSub(); onFocusKey("edit") }) {
+                    PenIcon(sideInk, Modifier.align(Alignment.Center).size(18.dp))
                 }
             }
         }
@@ -441,6 +445,9 @@ private fun SideTile(
                 .okKey(click, onLong)
                 .clickable(interactionSource = interaction, indication = null, onClick = click),
         ) {
+          // Am Fernseher keine Schriftskalierung in den Kacheln, sonst werden Texte oben/unten abgeschnitten
+          val dens = androidx.compose.ui.platform.LocalDensity.current
+          androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(dens.density, 1f)) {
             if (half) {
                 Row(
                     Modifier.fillMaxSize().padding(start = 10.dp, end = if (editing) 28.dp else 10.dp),
@@ -448,20 +455,22 @@ private fun SideTile(
                 ) {
                     info.icon(S.Text, 17)
                     Column(Modifier.weight(1f)) {
-                        Text(info.name, style = disp(12.5f), color = S.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(info.sub, style = txt(10f), color = S.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(info.name, style = disp(12.5f).copy(lineHeight = 15.sp), color = S.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(info.sub, style = txt(10f).copy(lineHeight = 12.sp), color = S.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             } else {
-                Column(Modifier.fillMaxSize().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Wie in der Werkstatt: 13 Innenabstand oben und seitlich; der Text darf in den unteren Rand ragen
+                Column(Modifier.fillMaxSize().padding(start = 13.dp, top = 13.dp, end = 13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     info.icon(S.Text, 21)
                     Column {
-                        Text(info.name, style = disp(13.5f), color = S.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(info.sub, style = txt(10.5f), color = S.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        Text(info.name, style = disp(13.5f).copy(lineHeight = 16.sp), color = S.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(info.sub, style = txt(10.5f).copy(lineHeight = 13.sp), color = S.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(end = if (editing) 16.dp else 0.dp))
                     }
                 }
             }
+          }
             if (editing) ResizeHandle(half, selected = focused && sub == 2, Modifier.align(Alignment.BottomEnd).padding(end = 2.dp, bottom = 2.dp))
         }
         if (editing) {
@@ -617,12 +626,14 @@ private fun SideList(content: @Composable () -> Unit) {
 /** Zeile einer Auswahlliste; die Auswahl ist mit QTileOn hinterlegt. */
 @Composable
 private fun ChoiceRow(label: String, selected: Boolean, modifier: Modifier = Modifier, meta: String? = null, icon: (@Composable (Color) -> Unit)? = null, onClick: () -> Unit) {
-    Pressable(RoundedCornerShape(16.dp), if (selected) S.QTileOn else Color.Transparent, onClick, modifier.fillMaxWidth(), fill = true) {
+    // Gewählt grün (Schrift #0D1220), gewählt + Fokus grün mit 2-dp-Ring, Fokus allein voll
+    Pressable(RoundedCornerShape(16.dp), if (selected) de.jellydroid.launcher.ui.ChoiceGreen else Color.Transparent, onClick, modifier.fillMaxWidth(), fill = true, focusBorder = selected) {
+        val fg = if (selected) Color(0xFF0D1220) else sideInk
         Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            icon?.invoke(sideInk)
-            Text(label, style = disp(13f, if (selected) FontWeight.SemiBold else FontWeight.Medium), color = sideInk,
+            icon?.invoke(fg)
+            Text(label, style = disp(13f, if (selected) FontWeight.SemiBold else FontWeight.Medium), color = fg,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            if (!meta.isNullOrEmpty()) Text(meta, style = txt(11f), color = sideDim, maxLines = 1)
+            if (!meta.isNullOrEmpty()) Text(meta, style = txt(11f), color = if (selected) fg.copy(alpha = .7f) else sideDim, maxLines = 1)
         }
     }
 }

@@ -718,7 +718,7 @@ fun DetailDialog(
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         PillButton(playLabelFor(item), primary = true, onClick = onPlay, modifier = Modifier.focusRequester(fr))
                         onComplete?.let { PillButton("✓  Gesehen", primary = false, onClick = it) }
-                        item.trailerUrl?.let { url -> PillButton("Trailer ansehen", primary = false, onClick = { onTrailer(url) }) }
+                        item.trailerUrl?.let { url -> PillButton("⏯  Trailer ansehen", primary = false, onClick = { onTrailer(url) }) }
                         actions.forEach { (label, run) -> PillButton(label, primary = false, onClick = run) }
                     }
                 }
@@ -775,8 +775,7 @@ fun ContinueWatchingRow(jf: JellyfinState, onFocusItem: (MediaItem?) -> Unit, de
             onTrailer = { url -> MediaActions.trailer(context, url) },
             jf = jf,
             actions = if (!series) emptyList() else listOf(
-                "Serie gesehen" to { onDetails(null); jf.seriesWatched(context, item) },
-                "Serie ausblenden" to { onDetails(null); jf.hideSeries(context, item) },
+                "⊘  Serie ausblenden" to { onDetails(null); jf.hideSeries(context, item) },
             ),
             onComplete = {
                 // nächste Kachel merken (sonst die davor), bevor die abgeschlossene verschwindet

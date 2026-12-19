@@ -64,7 +64,9 @@ import android.view.KeyEvent as AKey
 fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, onDismiss: () -> Unit) {
     var page by remember { mutableStateOf("main") } // main, jellyfin, seerr
     var seerrLogin by remember { mutableStateOf(false) }
-    Dialog(onDismissRequest = { if (page == "main") onDismiss() else page = "main" }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { Dropdowns.open = null } }
+    LaunchedEffect(page) { Dropdowns.open = null }
+    Dialog(onDismissRequest = { if (Dropdowns.open != null) Dropdowns.open = null else if (page == "main") onDismiss() else page = "main" }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val fr = remember(page) { FocusRequester() }
         LaunchedEffect(page) { runCatching { fr.requestFocus() } }
         val context = LocalContext.current
@@ -86,47 +88,39 @@ fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, onDi
                 "seerr" -> SeerrPage(cfg, seerr, fr, onLogin = { seerrLogin = true }, onBack = { page = "main" })
                 "airplay" -> AirPlayPage(cfg, fr, onBack = { page = "main" })
                 "ha" -> HomeAssistantPage(fr, onBack = { page = "main" })
-                "sidebar" -> SidebarTilesPage(fr, onBack = { page = "main" })
                 else -> {
                 Text("Launcher Konfiguration", style = LauncherType.Headline.copy(fontSize = 28.sp), color = Ink)
 
-                Section("Sidebar")
-                val haPrefs = remember { de.jellydroid.launcher.home.HaPrefs(context) }
-                NavRow("Home Assistant", when {
-                    !haPrefs.configured -> "nicht verbunden"
-                    de.jellydroid.launcher.home.HomeAssistant.roomName.isNotBlank() -> de.jellydroid.launcher.home.HomeAssistant.roomName
-                    else -> "verbunden"
-                }) { page = "ha" }
-                val tilesNow = remember(page) { de.jellydroid.launcher.data.SidebarTiles.load(context) }
-                NavRow("Sidebar konfigurieren", "${tilesNow.visible.size} Kacheln") { page = "sidebar" }
-                MenuKeyRow()
-
                 Section("Design")
-                ChoiceBox {
+                ChoiceBox(Modifier.revealAbove(120.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ThemeMode.entries.forEachIndexed { i, t ->
                             Choice(t.label, cfg.theme == t, if (i == 0) Modifier.focusRequester(fr) else Modifier) { cfg.updateTheme(t) }
                         }
                     }
                 }
-                val place = Places.all[cfg.place.coerceIn(0, Places.all.lastIndex)]
-                StepperRow("Standort für „Dynamisch“", place.first) { d -> cfg.updatePlace(cfg.place + d) }
+                DropdownRow("place", "Standort für „Dynamisch“", Places.all.map { it.first }, cfg.place.coerceIn(0, Places.all.lastIndex)) { i -> cfg.updatePlace(i) }
 
                 Section("Konten")
                 NavRow("Jellyfin-Mediathek", cfg.jellyfinUrl.removePrefix("https://")) { page = "jellyfin" }
                 NavRow("Seerr", if (seerr.loggedIn) "angemeldet" else "nicht angemeldet") { page = "seerr" }
+                val haPrefs = remember { de.jellydroid.launcher.home.HaPrefs(context) }
+                NavRow("Home Assistant", when {
+                    !haPrefs.configured -> "nicht verbunden"
+                    de.jellydroid.launcher.home.HomeAssistant.roomName.isNotBlank() -> de.jellydroid.launcher.home.HomeAssistant.roomName
+                    else -> "verbunden"
+                }) { page = "ha" }
+
+                Section("Sidebar")
+                MenuKeyRow()
 
                 Section("AirPlay")
                 NavRow("Bildschirmsynchronisierung", if (cfg.airplayEnabled) cfg.airplayName else "aus") { page = "airplay" }
 
-
                 Section("Wiedergabe")
                 val apps = remember { JellyfinApps.installed(context) }
-                StepperRow("Abspielen mit", apps.firstOrNull { it.pkg == cfg.jellyfinApp }?.name ?: "Jellydroid") { d ->
-                    if (apps.isNotEmpty()) {
-                        val i = (apps.indexOfFirst { it.pkg == cfg.jellyfinApp }.takeIf { it >= 0 } ?: 0) + d
-                        cfg.updateJellyfinApp(apps[i.coerceIn(0, apps.lastIndex)].pkg)
-                    }
+                DropdownRow("app", "Abspielen mit", apps.map { it.name }, apps.indexOfFirst { it.pkg == cfg.jellyfinApp }.coerceAtLeast(0)) { i ->
+                    cfg.updateJellyfinApp(apps[i].pkg)
                 }
 
                 Section("Streamingdienste")
@@ -141,17 +135,15 @@ fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, onDi
                 }
 
                 Section("Beliebt und Genres auf Entdecken")
-                StepperRow("Mindestbewertung (TMDB)", String.format("%.1f", cfg.minRating)) { d -> cfg.updateMinRating(cfg.minRating + d * 0.5f) }
-                StepperRow("Mindestanzahl Bewertungen", "${cfg.minVotes}") { d ->
-                    val s = LauncherConfig.VOTE_STEPS
-                    val i = (s.indexOf(cfg.minVotes).takeIf { it >= 0 } ?: 3) + d
-                    cfg.updateMinVotes(s[i.coerceIn(0, s.lastIndex)])
+                val ratings = remember { (10..18).map { it * 0.5f } }
+                DropdownRow("rating", "Mindestbewertung (TMDB)", ratings.map { String.format("%.1f", it) }, ratings.indexOfFirst { it >= cfg.minRating - 0.01f }.coerceAtLeast(0)) { i ->
+                    cfg.updateMinRating(ratings[i])
                 }
-                StepperRow("Zeitraum", if (cfg.yearsBack == 0) "beliebig" else if (cfg.yearsBack == 1) "letztes Jahr" else "letzte ${cfg.yearsBack} Jahre") { d ->
-                    val s = LauncherConfig.YEAR_STEPS
-                    val i = (s.indexOf(cfg.yearsBack).takeIf { it >= 0 } ?: 2) + d
-                    cfg.updateYearsBack(s[i.coerceIn(0, s.lastIndex)])
-                }
+                val votes = LauncherConfig.VOTE_STEPS
+                DropdownRow("votes", "Mindestanzahl Bewertungen", votes.map { "$it" }, votes.indexOf(cfg.minVotes).takeIf { it >= 0 } ?: 3) { i -> cfg.updateMinVotes(votes[i]) }
+                val years = LauncherConfig.YEAR_STEPS
+                DropdownRow("years", "Zeitraum", years.map { if (it == 0) "beliebig" else if (it == 1) "letztes Jahr" else "letzte $it Jahre" },
+                    years.indexOf(cfg.yearsBack).takeIf { it >= 0 } ?: 2) { i -> cfg.updateYearsBack(years[i]) }
                 ToggleRow("Nur Filme, die schon fürs Heimkino erschienen sind (Blu-ray/digital)", cfg.homeReleaseOnly) { cfg.updateHomeReleaseOnly(it) }
                 ToggleRow("Bereits Gesehenes ausblenden", cfg.hideWatched) { cfg.updateHideWatched(it) }
                 jf.marks?.let { m ->
@@ -174,6 +166,8 @@ fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, onDi
                 ConfigButton("Fertig", primary = true, onClick = onDismiss)
                 }
               }
+              // Platz, damit eine offene Liste ganz unten nicht abgeschnitten wird
+              if (Dropdowns.open != null) Spacer(Modifier.height(240.dp))
             }
         }
     }
@@ -263,30 +257,6 @@ private fun MenuKeyRow() {
     }
 }
 
-/** Untermenü Sidebar: Größe je Kachel (Aus / 1 × 2 / 2 × 2 / 2 × 4). Die Reihenfolge ändert man in der Sidebar. */
-@Composable
-private fun SidebarTilesPage(fr: FocusRequester, onBack: () -> Unit) {
-    val context = LocalContext.current
-    var tiles by remember { mutableStateOf(de.jellydroid.launcher.data.SidebarTiles.load(context)) }
-    PageHeader("Sidebar konfigurieren", onBack, ok = null)
-    Section("Kacheln")
-    de.jellydroid.launcher.data.SidebarTiles.IDS.forEachIndexed { i, id ->
-        val sizes = de.jellydroid.launcher.data.SidebarTiles.SIZES
-        val z = tiles.size.getValue(id)
-        StepperRow(
-            de.jellydroid.launcher.data.SidebarTiles.NAMES.getValue(id),
-            de.jellydroid.launcher.data.SidebarTiles.sizeLabel(z),
-            if (i == 0) Modifier.focusRequester(fr) else Modifier,
-        ) { d ->
-            val n = sizes[(sizes.indexOf(z) + d).coerceIn(0, sizes.lastIndex)]
-            if (n != z) {
-                tiles = tiles.withSize(id, n)
-                de.jellydroid.launcher.data.SidebarTiles.save(context, tiles)
-            }
-        }
-    }
-}
-
 /** Untermenü Home Assistant: Anmeldung, Raum (über den Fernseher), Türklingel. */
 @Composable
 private fun HomeAssistantPage(fr: FocusRequester, onBack: () -> Unit) {
@@ -327,28 +297,33 @@ private fun HomeAssistantPage(fr: FocusRequester, onBack: () -> Unit) {
 
     if (configured && !qr) {
         Section("Raum")
-        fun pick(list: List<Pair<String, String>>, current: String, none: String?, d: Int): String {
-            val ids = (if (none != null) listOf("") else emptyList()) + list.map { it.first }
-            if (ids.isEmpty()) return current
-            val i = (ids.indexOf(current).takeIf { it >= 0 } ?: 0) + d
-            return ids[i.coerceIn(0, ids.lastIndex)]
+        // Auswahl als Aufklappliste: Einträge (id, Name), optional mit „keine“ vorne
+        @Composable
+        fun dd(key: String, title: String, list: List<Pair<String, String>>, current: String, none: String?, onSet: (String) -> Unit) {
+            val entries = (if (none != null) listOf("" to none) else emptyList()) + list
+            val idx = entries.indexOfFirst { it.first == current }
+            val shown = if (idx < 0 && current.isNotBlank()) entries + (current to current) else entries
+            DropdownRow(key, title, shown.map { it.second }, if (idx >= 0) idx else if (current.isNotBlank()) shown.lastIndex else 0) { i -> onSet(shown[i].first); tick++ }
         }
-        fun label(list: List<Pair<String, String>>, id: String, none: String) = if (id.isBlank()) none else list.firstOrNull { it.first == id }?.second ?: id
-        StepperRow("Fernseher in Home Assistant", label(ha.mediaPlayers, prefs.mediaPlayer, "nicht gewählt")) { d ->
-            prefs.set("media_player", pick(ha.mediaPlayers, prefs.mediaPlayer, null, d)); tick++; ha.restart(context)
+        dd("haMp", "Fernseher in Home Assistant", ha.mediaPlayers, prefs.mediaPlayer, if (prefs.mediaPlayer.isBlank()) "nicht gewählt" else null) {
+            prefs.set("media_player", it); ha.restart(context)
         }
-        StepperRow("Standardraum in der Sidebar", label(ha.rooms, prefs.defaultRoom, "zuletzt gewählter")) { d ->
-            prefs.set("default_room", pick(ha.rooms, prefs.defaultRoom, "", d)); tick++
-        }
+        dd("haDr", "Standardraum in der Sidebar", ha.rooms, prefs.defaultRoom, "zuletzt gewählter") { prefs.set("default_room", it) }
         Section("Türklingel")
         ToggleRow("Hinweis, wenn es klingelt", prefs.doorbellPopup) { prefs.setPopup(it); tick++ }
         if (prefs.doorbellPopup) {
-            StepperRow("Klingel (Ereignis)", label(ha.doorbellEvents, prefs.doorbellEvent, "keine")) { d ->
-                prefs.set("doorbell_event", pick(ha.doorbellEvents, prefs.doorbellEvent, "", d)); tick++
-            }
-            StepperRow("Türöffner", label(ha.doorOpeners, prefs.doorButton, "keiner")) { d ->
-                prefs.set("door_button", pick(ha.doorOpeners, prefs.doorButton, "", d)); tick++
-            }
+            dd("haEv", "Klingel (Ereignis)", ha.doorbellEvents, prefs.doorbellEvent, "keine") { prefs.set("doorbell_event", it) }
+            dd("haOp", "Türöffner", ha.doorOpeners, prefs.doorButton, "keiner") { prefs.set("door_button", it) }
+        }
+        Section("Receiver")
+        ToggleRow("Receiver verwenden", prefs.receiverUse) { prefs.setBool("receiver_use", it); tick++ }
+        if (prefs.receiverUse) {
+            val tv = prefs.mediaPlayer
+            dd("haRc", "Receiver", ha.mediaPlayers.filter { it.first != tv }, prefs.receiver, if (prefs.receiver.isBlank()) "nicht gewählt" else null) { prefs.set("receiver", it) }
+            ToggleRow("Mit dem Fernseher einschalten", prefs.receiverOn) { prefs.setBool("receiver_on", it); tick++ }
+            val sources = ha.sourcesOf(prefs.receiver).map { it to it }
+            dd("haRcIn", "Eingang", sources, prefs.receiverSource, if (prefs.receiverSource.isBlank()) "nicht gewählt" else null) { prefs.set("receiver_source", it) }
+            ToggleRow("Mit dem Fernseher ausschalten", prefs.receiverOff) { prefs.setBool("receiver_off", it); tick++ }
         }
     }
 }
@@ -466,9 +441,9 @@ private fun Choice(text: String, selected: Boolean, modifier: Modifier = Modifie
 
 /** Kasten für Auswahlknöpfe: Rundung 24, Abstand 8. */
 @Composable
-private fun ChoiceBox(content: @Composable () -> Unit) {
+private fun ChoiceBox(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Column(
-        Modifier
+        modifier
             .fillMaxWidth()
             .padding(bottom = 8.dp)
             .clip(RowShape)

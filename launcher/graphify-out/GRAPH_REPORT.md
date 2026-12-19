@@ -1,27 +1,26 @@
-# Graph Report - launcher  (2026-12-08)
+# Graph Report - launcher  (2026-12-19)
 
 ## Corpus Check
-- 88 files · ~82,666 words
+- 92 files · ~87,769 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 23 file(s) not represented in the graph (top: .ttf 9, .xml 8, .properties 2)
-- WARNING: 23 of 115 files seen (20%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 1755 nodes · 3720 edges · 304 communities (40 shown, 264 thin omitted)
-- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 211 edges (avg confidence: 0.86)
+- 1829 nodes · 4054 edges · 302 communities (40 shown, 262 thin omitted)
+- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 226 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `de095d09`
+- Built from commit: `8a06a05e`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- OboeCallbacks
+- MusicFullscreen
 - android_raop_callbacks.c
-- SpscRing
+- Dropdown.kt
 - TimelineBuffer
-- SidebarMain.kt
+- Screens.kt
 - .run
 - Sidebar.kt
 - MdiIcons.kt
@@ -29,25 +28,24 @@
 - AudioOutput
 - PlayerApi
 - LauncherApp
-- .debugInfo
-- Doorbell.kt
+- RemoteImage.kt
+- MusicUi.kt
 - BtAudio
 - VideoRenderer
-- HomeAssistant.kt
-- TimelineMetrics
+- getvalue
+- Tiles.kt
 - Overlay.kt
 - audio_decoder.h
 - MediaCodecDecoder
 - DelayTracker
 - LatencyReporter
 - SystemActions
-- TopBar.kt
-- DecoderSelector
-- audio_decoder.h
-- RemoteImage.kt
+- SidebarMain.kt
+- CodecConfig
+- LauncherApp.kt
 - NativeBridge
 - HomeButtonService
-- SidebarActions
+- Context
 - HaPrefs
 - NsdServiceManager.kt
 - LogSink
@@ -62,7 +60,7 @@
 - PlayerController.kt
 - VideoPipeline
 - JellyfinClient.kt
-- Icons.kt
+- SidebarTiles
 - AirPlay-Empfänger (Modul `airplay`)
 - RaopCallbackHandler
 - AudioDebugData
@@ -72,15 +70,15 @@
 - AirPlayActivity
 - PlayerScreen.kt
 - DeviceProfile.kt
-- MainView
+- HaStatus
 - ServiceKeeper.kt
 - JellyfinStatus
+- DoorbellCard
 - AudioConfig
 - SideView
 - Sleep
-- Qr.kt
+- ReceiverPower.kt
 - JellydroidApp
-- HaFilter
 
 ## God Nodes (most connected - your core abstractions)
 1. `AudioEngine` - 53 edges
@@ -89,131 +87,131 @@
 4. `AudioOutput` - 30 edges
 5. `VideoRenderer` - 30 edges
 6. `DelayTracker` - 29 edges
-7. `line24()` - 26 edges
-8. `LauncherApp()` - 25 edges
-9. `ConfigDialog()` - 25 edges
-10. `NativeBridge` - 24 edges
+7. `LauncherApp()` - 27 edges
+8. `line24()` - 26 edges
+9. `HaPrefs` - 24 edges
+10. `ConfigDialog()` - 24 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Sidebar (sidebar/)` --references--> `SidebarController`  [INFERRED]
-  CODE-KARTE.md → app/src/main/java/de/jellydroid/launcher/sidebar/Overlay.kt
-- `Sidebar (sidebar/)` --references--> `DefaultSidebarActions`  [INFERRED]
-  CODE-KARTE.md → app/src/main/java/de/jellydroid/launcher/sidebar/Doorbell.kt
-- `Oberfläche (ui/)` --references--> `SearchState`  [INFERRED]
-  CODE-KARTE.md → app/src/main/java/de/jellydroid/launcher/ui/Search.kt
 - `Start und Systemdienste (app/src/main/java/de/jellydroid/launcher/)` --references--> `HomeButtonService`  [INFERRED]
   CODE-KARTE.md → app/src/main/java/de/jellydroid/launcher/HomeButtonService.kt
-- `Oberfläche (ui/)` --references--> `okKey()`  [INFERRED]
-  CODE-KARTE.md → app/src/main/java/de/jellydroid/launcher/ui/LongPress.kt
+- `Sidebar (sidebar/)` --references--> `DefaultSidebarActions`  [INFERRED]
+  CODE-KARTE.md → app/src/main/java/de/jellydroid/launcher/sidebar/Doorbell.kt
+- `Oberfläche (ui/)` --references--> `DropdownList()`  [INFERRED]
+  CODE-KARTE.md → app/src/main/java/de/jellydroid/launcher/ui/Dropdown.kt
+- `Oberfläche (ui/)` --references--> `DropdownRow()`  [INFERRED]
+  CODE-KARTE.md → app/src/main/java/de/jellydroid/launcher/ui/Dropdown.kt
+- `Oberfläche (ui/)` --references--> `revealAbove()`  [INFERRED]
+  CODE-KARTE.md → app/src/main/java/de/jellydroid/launcher/ui/Dropdown.kt
 
 ## Import Cycles
 - None detected.
 
-## Communities (304 total, 264 thin omitted)
+## Communities (302 total, 262 thin omitted)
 
-### Community 0 - "OboeCallbacks"
-Cohesion: 0.16
-Nodes (6): OboeCallbacks, mChannels, mClientGain, mLog, mOwner, mTimeline
+### Community 0 - "MusicFullscreen"
+Cohesion: 0.08
+Nodes (24): paintGlow(), paintGlowLight(), HaEntity, refresh(), Music, BarButton(), blurred(), Cover() (+16 more)
 
 ### Community 6 - "android_raop_callbacks.c"
 Cohesion: 0.06
 Nodes (31): android_callback_ctx_t, android_callbacks_destroy(), android_callbacks_fill(), android_callbacks_init(), android_callbacks_update_playback_info(), _audio_get_format(), _audio_process(), _audio_remote_control_id() (+23 more)
 
-### Community 7 - "SpscRing"
-Cohesion: 0.16
-Nodes (5): SpscRing, mBuf, mCapacity, mRead, mWrite
+### Community 7 - "Dropdown.kt"
+Cohesion: 0.19
+Nodes (8): S, DropdownList(), DropdownOption(), DropdownRow(), Dropdowns, DropdownValue(), revealAbove(), toPx()
 
 ### Community 8 - "TimelineBuffer"
-Cohesion: 0.10
-Nodes (19): TimelineBuffer, mAboveCapSinceNs, MAX_GAP_NS, mChannels, mExpectedPtsNs, mLastTrimBlockNs, mMetrics, mPrimeSilenceFrames (+11 more)
+Cohesion: 0.04
+Nodes (38): SpscRing, mBuf, mCapacity, mRead, mWrite, TimelineBuffer, Debug, backlogMs (+30 more)
 
-### Community 13 - "SidebarMain.kt"
-Cohesion: 0.07
-Nodes (3): isOk(), okKey(), PressState
+### Community 13 - "Screens.kt"
+Cohesion: 0.12
+Nodes (7): AppsScreen(), fadeEdges(), fadeRightEdge(), fadeTopEdge(), RowTitle(), sp(), StartScreen()
 
 ### Community 15 - "Sidebar.kt"
-Cohesion: 0.12
-Nodes (23): HaEntity, BackHeader(), DeviceTile(), disp(), fmtTemp(), HaView(), HeatTile(), HeatTrack() (+15 more)
+Cohesion: 0.05
+Nodes (84): NetInfo, Kind, Ethernet, None, Wifi, readNet(), qrBitmap(), BackHeader() (+76 more)
 
 ### Community 17 - "AudioEngine"
 Cohesion: 0.06
 Nodes (27): audio_engine_configure(), audio_engine_create(), audio_engine_destroy(), audio_engine_on_format(), audio_engine_pause(), audio_engine_set_client_gain(), audio_engine_start(), DECODER_RETRY_NS (+19 more)
 
 ### Community 18 - "AudioOutput"
-Cohesion: 0.12
-Nodes (14): AudioOutput, Debug, xrun, mCallbacks, mChannels, mClosing, mLastXrun, mLock (+6 more)
+Cohesion: 0.06
+Nodes (20): AudioOutput, Debug, xrun, mCallbacks, mChannels, mClosing, mLastXrun, mLock (+12 more)
 
 ### Community 22 - "PlayerApi"
 Cohesion: 0.19
 Nodes (7): Episode, PlayerApi, PlayItem, Segment, Source, Track, Trickplay
 
 ### Community 23 - "LauncherApp"
-Cohesion: 0.06
-Nodes (44): paintGlow(), paintGlowLight(), MediaItem, JellyfinState, refresh(), LocalMarks, AppMenu(), MenuOption (+36 more)
+Cohesion: 0.10
+Nodes (36): MediaItem, JellyfinState, LocalMarks, AppMenu(), MenuOption, sp(), Badge(), CarouselDots() (+28 more)
 
-### Community 24 - ".debugInfo"
-Cohesion: 0.15
-Nodes (9): Debug, backlogMs, metrics, tunedCushionMs, Debug, drops, silences, trims (+1 more)
-
-### Community 25 - "Doorbell.kt"
-Cohesion: 0.12
-Nodes (4): BellButton(), DoorbellCard(), LauncherColors, LauncherType
+### Community 25 - "MusicUi.kt"
+Cohesion: 0.07
+Nodes (3): isOk(), okKey(), PressState
 
 ### Community 29 - "BtAudio"
-Cohesion: 0.12
-Nodes (5): BootReceiver, BtAudio, Device, ServiceListener, SeenReceiver
-
-### Community 33 - "HomeAssistant.kt"
 Cohesion: 0.15
-Nodes (7): HaStatus, AuthFailed, Connecting, Error, Off, Ready, set
+Nodes (4): BtAudio, Device, ServiceListener, SeenReceiver
 
-### Community 36 - "TimelineMetrics"
-Cohesion: 0.20
-Nodes (5): TimelineMetrics, mDrops, mSilences, mTrims, mUnderruns
+### Community 33 - "getvalue"
+Cohesion: 0.14
+Nodes (3): AirPlayState, Genres, set
+
+### Community 42 - "audio_decoder.h"
+Cohesion: 0.14
+Nodes (4): buildAlacAtomCookie(), buildAlacMagicCookie(), codecConfig(), audio_engine_set_default_stream_values()
 
 ### Community 43 - "MediaCodecDecoder"
-Cohesion: 0.10
-Nodes (15): LatencyProbe, CAP, Entry, ptsUs, queueNs, mBuf, mRead, mWrite (+7 more)
+Cohesion: 0.15
+Nodes (9): LatencyProbe, CAP, Entry, ptsUs, queueNs, mBuf, mRead, mWrite (+1 more)
 
 ### Community 45 - "DelayTracker"
-Cohesion: 0.09
+Cohesion: 0.08
 Nodes (20): DelayTracker, BASE_CREEP_SHIFT, BUCKET_MS, BUCKET_NS, FORGET_SHIFT, mAdaptive, MAX_CUSHION_MS, mBaseNs (+12 more)
 
 ### Community 48 - "LatencyReporter"
-Cohesion: 0.11
-Nodes (16): LatencyReporter, Debug, held, maxUs, meanUs, mHeld, mLogging, mMaxNs (+8 more)
+Cohesion: 0.07
+Nodes (25): Decoder, LatencyReporter, Debug, held, maxUs, meanUs, mHeld, mLogging (+17 more)
 
-### Community 50 - "SystemActions"
-Cohesion: 0.11
-Nodes (11): SystemActions, MediaActions, SearchState, appleSpring(), CircleButton(), Clock(), Lupe(), SystemCapsule() (+3 more)
+### Community 51 - "SidebarMain.kt"
+Cohesion: 0.07
+Nodes (4): glass(), Pal, density(), MusicCapsule()
 
-### Community 55 - "audio_decoder.h"
-Cohesion: 0.11
-Nodes (14): buildAlacAtomCookie(), buildAlacMagicCookie(), CodecConfig, aacProfile, channels, csd, csdLen, codecConfig() (+6 more)
+### Community 55 - "CodecConfig"
+Cohesion: 0.25
+Nodes (8): CodecConfig, aacProfile, channels, csd, csdLen, mime, preferName, sampleRate
 
-### Community 56 - "RemoteImage.kt"
-Cohesion: 0.08
-Nodes (5): AirPlayState, Genres, RemoteImage(), AvatarFile, rememberAvatar()
+### Community 56 - "LauncherApp.kt"
+Cohesion: 0.10
+Nodes (6): AvatarFile, rememberAvatar(), MinimalBringIntoView, MinimalScroll(), RowSnapScroll(), RowTopBringIntoView
+
+### Community 60 - "Context"
+Cohesion: 0.16
+Nodes (5): ThemeMode, AUTO, DARK, LIGHT, AppFonts
 
 ### Community 62 - "NsdServiceManager.kt"
-Cohesion: 0.10
-Nodes (9): MdnsService, NsdServiceManager, RegistrationListener, NetInfo, Kind, Ethernet, None, Wifi (+1 more)
+Cohesion: 0.19
+Nodes (3): MdnsService, NsdServiceManager, RegistrationListener
 
 ### Community 63 - "LogSink"
-Cohesion: 0.16
-Nodes (4): LogSink, mMethod, mObj, mVm
+Cohesion: 0.14
+Nodes (5): startCodec(), LogSink, mMethod, mObj, mVm
 
 ### Community 64 - "ConfigDialog"
-Cohesion: 0.09
-Nodes (37): LauncherConfig, ThemeMode, AUTO, DARK, LIGHT, JellyfinApp, JellyfinApps, Places (+29 more)
+Cohesion: 0.13
+Nodes (34): LauncherConfig, JellyfinApp, JellyfinApps, Places, Services, StreamService, bleed(), CloseButton() (+26 more)
 
 ### Community 66 - "AudioConfig"
 Cohesion: 0.22
 Nodes (9): AudioConfig, benchmarkLog, forceSwAac, forceSwAlac, lowLatency, oboeBufferFrames, percentilePct, realtimePriority (+1 more)
 
 ### Community 68 - "AppEntry"
-Cohesion: 0.08
-Nodes (12): AirPlay, AppEntry, AppRepository, AppsScreen(), fadeEdges(), fadeRightEdge(), fadeTopEdge(), RowTitle() (+4 more)
+Cohesion: 0.09
+Nodes (4): AirPlay, AppEntry, AppRepository, MediaActions
 
 ### Community 70 - "native_bridge.cpp"
 Cohesion: 0.08
@@ -224,36 +222,36 @@ Cohesion: 0.14
 Nodes (12): F, BACK, EPISODES_BTN, HIDDEN, NEXT_GO, PANEL, PLAY, SETTINGS_BTN (+4 more)
 
 ### Community 78 - "CreatedDecoder"
-Cohesion: 0.18
-Nodes (7): Decoder, CreatedDecoder, ct, decoder, format, CodecFormat, spf
+Cohesion: 0.25
+Nodes (6): CreatedDecoder, ct, decoder, format, CodecFormat, spf
+
+### Community 92 - "VideoPipeline"
+Cohesion: 0.06
+Nodes (3): DecoderSelector, EglCore, VideoPipeline
 
 ### Community 93 - "JellyfinClient.kt"
 Cohesion: 0.22
 Nodes (3): QuickConnectStart, SeerrClient, HttpException
-
-### Community 94 - "Icons.kt"
-Cohesion: 0.23
-Nodes (33): LeadingGlyph(), AirPlayIcon(), BackIcon(), BellIcon(), BluetoothIcon(), BulbIcon(), CheckIcon(), ChevronDownIcon() (+25 more)
 
 ### Community 107 - "AudioDebugData"
 Cohesion: 0.33
 Nodes (5): AudioDebugData, decode, decodeErrors, output, timeline
 
 ### Community 109 - "MainActivity.kt"
-Cohesion: 0.14
+Cohesion: 0.15
 Nodes (3): MainActivity, OnBackPressedCallback, NavKeys
 
 ### Community 205 - "AirPlayActivity"
-Cohesion: 0.13
+Cohesion: 0.15
 Nodes (5): AirPlayActivity, Mirror(), Callback, Pin(), Screen()
 
 ### Community 206 - "PlayerScreen.kt"
-Cohesion: 0.13
-Nodes (18): ImageCache, BottomBar(), EpisodesPanel(), fmt(), graphicsAlpha(), hhmm(), ms(), NextCard() (+10 more)
+Cohesion: 0.16
+Nodes (19): BottomBar(), EpisodesPanel(), fmt(), graphicsAlpha(), hhmm(), InfoRow(), ms(), NextCard() (+11 more)
 
-### Community 208 - "MainView"
-Cohesion: 0.27
-Nodes (11): AudioView(), ChoiceRow(), EditState, MainView(), ResizeHandle(), SideList(), SidePill(), SideTile() (+3 more)
+### Community 208 - "HaStatus"
+Cohesion: 0.33
+Nodes (6): HaStatus, AuthFailed, Connecting, Error, Off, Ready
 
 ### Community 293 - "JellyfinStatus"
 Cohesion: 0.33
@@ -267,29 +265,29 @@ Nodes (7): SidebarController, SideView, Audio, Ha, Main, Settings, Wifi
 Cohesion: 0.50
 Nodes (4): Sleep, At, EndOfMedium, Off
 
-### Community 303 - "HaFilter"
-Cohesion: 0.50
-Nodes (4): HaFilter, All, Light, Switch
+### Community 300 - "ReceiverPower.kt"
+Cohesion: 0.23
+Nodes (3): BootReceiver, ReceiverPower, BroadcastReceiver
 
 ## Knowledge Gaps
-- **174 isolated node(s):** `Error`, `Loading`, `LoggedOut`, `Ready`, `WaitingForCode` (+169 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 728 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **264 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **174 isolated node(s):** `Off`, `Connecting`, `Ready`, `AuthFailed`, `Error` (+169 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 740 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **262 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `TimelineBuffer` connect `TimelineBuffer` to `OboeCallbacks`, `TimelineMetrics`, `SpscRing`, `.openLocked`, `audio_decoder.h`, `MediaCodecDecoder`, `DelayTracker`, `AudioEngine`, `AudioOutput`, `audio_decoder.h`, `.debugInfo`?**
-  _High betweenness centrality (0.052) - this node is a cross-community bridge._
-- **Are the 5 inferred relationships involving `MainView()` (e.g. with `Sidebar()` and `disp()`) actually correct?**
-  _`MainView()` has 5 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `Error`, `Loading`, `LoggedOut` to the rest of the system?**
+- **Why does `LatencyReporter` connect `LatencyReporter` to `AudioEngine`, `audio_decoder.h`, `MediaCodecDecoder`, `LogSink`?**
+  _High betweenness centrality (0.043) - this node is a cross-community bridge._
+- **What connects `Off`, `Connecting`, `Ready` to the rest of the system?**
   _174 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `MusicFullscreen` be split into smaller, more focused modules?**
+  _Cohesion score 0.07610993657505286 - nodes in this community are weakly interconnected._
+- **Why does `TimelineBuffer` connect `TimelineBuffer` to `AudioEngine`, `AudioOutput`, `audio_decoder.h`, `DelayTracker`, `LatencyReporter`?**
+  _High betweenness centrality (0.037) - this node is a cross-community bridge._
 - **Should `android_raop_callbacks.c` be split into smaller, more focused modules?**
   _Cohesion score 0.05649350649350649 - nodes in this community are weakly interconnected._
-- **Why does `VideoRenderer` connect `VideoRenderer` to `DecoderSelector`, `AirPlayService.kt`, `VideoPipeline`?**
-  _High betweenness centrality (0.034) - this node is a cross-community bridge._
+- **Why does `AudioEngine` connect `AudioEngine` to `android_raop_callbacks.c`, `TimelineBuffer`, `AudioOutput`, `audio_decoder.h`, `LatencyReporter`, `AudioConfig`, `CreatedDecoder`, `AudioDebugData`?**
+  _High betweenness centrality (0.035) - this node is a cross-community bridge._
 - **Should `TimelineBuffer` be split into smaller, more focused modules?**
-  _Cohesion score 0.1 - nodes in this community are weakly interconnected._
-- **Why does `AudioOutput` connect `AudioOutput` to `OboeCallbacks`, `.openLocked`, `TimelineBuffer`, `audio_decoder.h`, `AudioEngine`?**
-  _High betweenness centrality (0.031) - this node is a cross-community bridge._
+  _Cohesion score 0.04463276836158192 - nodes in this community are weakly interconnected._

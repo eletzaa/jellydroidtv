@@ -47,6 +47,7 @@ import de.jellydroid.launcher.data.SystemActions
 import de.jellydroid.launcher.home.HaPrefs
 import de.jellydroid.launcher.home.HomeAssistant
 import de.jellydroid.launcher.ui.BellIcon
+import de.jellydroid.launcher.ui.bleed
 import de.jellydroid.launcher.ui.DisplayFont
 import de.jellydroid.launcher.ui.TextFont
 import android.view.KeyEvent as AKey
@@ -82,7 +83,7 @@ fun DoorbellCard(name: String, onClose: () -> Unit) {
                 val c = e.nativeKeyEvent.keyCode
                 if (c == AKey.KEYCODE_BACK || c == AKey.KEYCODE_ESCAPE) { if (e.type == KeyEventType.KeyUp) onClose(); true } else false
             }
-            .padding(16.dp),
+            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -94,7 +95,11 @@ fun DoorbellCard(name: String, onClose: () -> Unit) {
                 Text(name, style = TextStyle(fontFamily = TextFont, fontSize = 11.sp), color = Color(0x9EFFFFFF))
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.fillMaxWidth().height(2.5.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x1FFFFFFF))) {
+            Box(Modifier.fillMaxWidth().height(2.5.dp).graphicsLayer { scaleX = progress.value; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f) }.background(Color(0x9EFFFFFF)))
+        }
+        // Knöpfe 12 vom Rand und vom Boden (konzentrisch zur Rundung 32 = 12 + 20)
+        Row(Modifier.fillMaxWidth().bleed(4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (canOpen) BellButton("Tür öffnen", primary = true, Modifier.weight(1f)) {
                 val ok = HomeAssistant.openDoor(context)
                 Toast.makeText(context, if (ok) "Tür geöffnet" else "Keine Verbindung", Toast.LENGTH_SHORT).show()
@@ -102,9 +107,6 @@ fun DoorbellCard(name: String, onClose: () -> Unit) {
             }
             // Fokus nie auf "Tür öffnen": ein OK in einer anderen App darf nicht die Tür öffnen
             BellButton("Schließen", primary = false, Modifier.weight(1f).focusRequester(first), onClose)
-        }
-        Box(Modifier.fillMaxWidth().height(2.5.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x1FFFFFFF))) {
-            Box(Modifier.fillMaxWidth().height(2.5.dp).graphicsLayer { scaleX = progress.value; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f) }.background(Color(0x9EFFFFFF)))
         }
     }
 }
