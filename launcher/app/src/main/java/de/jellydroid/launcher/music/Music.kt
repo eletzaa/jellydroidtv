@@ -29,16 +29,35 @@ object Music {
     fun active(context: Context): HaEntity? {
         val prefs = HaPrefs(context)
         if (!prefs.maUse) return null
-        prefs.maPlayer.takeIf { it.isNotBlank() }?.let { HomeAssistant.states[it] }
-            ?.takeIf { it.playing() && it.title.isNotBlank() }?.let { return it }
+        maEntity(prefs)?.takeIf { it.playing() && !it.onTvInput(prefs) && it.title.isNotBlank() }?.let { return it }
         val r = prefs.activeReceiver.ifBlank { return null }.let { HomeAssistant.states[it] } ?: return null
-        if (!r.playing()) return null
+        if (!r.playing() || r.onTvInput(prefs)) return null
         val src = r.attrs.optString("source")
-        val tvIn = prefs.receiverSource
-        if (tvIn.isNotBlank() && src.equals(tvIn, ignoreCase = true)) return null
-        if (tvIn.isBlank() && TV_INPUT.containsMatchIn(src)) return null
         if (r.title.isBlank() || r.title.equals(src, ignoreCase = true) || r.title.equals("URL Stream", ignoreCase = true)) return null
         return r
+    }
+
+    /**
+     * Music-Assistant-Eintrag: der gewählte, sonst der mit dem Namen des Receivers, sonst einer, der gerade spielt.
+     * (Ein frisch aktivierter Eintrag soll auch ohne erneute Einrichtung funktionieren.)
+     */
+    private fun maEntity(prefs: HaPrefs): HaEntity? {
+        prefs.maPlayer.takeIf { it.isNotBlank() }?.let { id -> HomeAssistant.states[id]?.let { return it } }
+        val all = HomeAssistant.states.values.filter { it.isMusicAssistant }
+        val rName = prefs.receiver.takeIf { it.isNotBlank() }?.let { HomeAssistant.states[it]?.name }
+        return all.firstOrNull { rName != null && it.name.equals(rName, ignoreCase = true) }
+            ?: all.firstOrNull { it.playing() && !it.onTvInput(prefs) && it.title.isNotBlank() }
+    }
+
+    /**
+     * Steht der Eintrag auf dem TV-Eingang des Receivers? Dann meldet er „playing“ mit dem TV-Namen als Titel.
+     * Music Assistant und HEOS kennzeichnen Eingänge mit media_content_id „inputs/…“.
+     */
+    fun HaEntity.onTvInput(prefs: HaPrefs): Boolean {
+        if (attrs.optString("media_content_id").startsWith("inputs/")) return true
+        val src = attrs.optString("source")
+        val tvIn = prefs.receiverSource
+        return if (tvIn.isNotBlank()) src.equals(tvIn, ignoreCase = true) else TV_INPUT.containsMatchIn(src)
     }
 
     private val TV_INPUT = Regex("^(tv|hdmi|game|cbl|sat|blu|dvd|media player|aux)", RegexOption.IGNORE_CASE)

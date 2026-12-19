@@ -330,7 +330,7 @@ private fun HomeAssistantPage(fr: FocusRequester, onBack: () -> Unit) {
         if (prefs.maUse) {
             // Nur Player von Music Assistant (Attribut mass_player_type)
             val players = ha.mediaPlayers.filter { de.jellydroid.launcher.home.HomeAssistant.states[it.first]?.attrs?.has("mass_player_type") == true }
-            dd("haMa", "Player", players, prefs.maPlayer, if (prefs.maPlayer.isBlank()) "nicht gewählt" else null) { prefs.set("ma_player", it) }
+            dd("haMa", "Music Assistant Player", players, prefs.maPlayer, if (prefs.maPlayer.isBlank()) "nicht gewählt" else null) { prefs.set("ma_player", it) }
         }
     }
 }
