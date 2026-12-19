@@ -59,7 +59,7 @@ const S = {               // Fernseher und Anmeldungen
   geraet: '', verbunden: false, hersteller: '', modell: '', android: '', pakete: [], deaktiviert: [], launcherDa: false, altLauncherDa: false, instVer: null,
   jfToken: '', jfUser: '', jfUserName: '', jfDevice: '', jfServerId: '',
   seerrCookie: '', seerrUserId: -1, seerrName: '',
-  haUrl: '', haClient: '', haRefresh: '', haToken: '', haAccess: '', haTv: [], haBell: [''], haDoor: [''], haRc: [''], haSrc: {}, haMa: [''],
+  haUrl: '', haClient: '', haRefresh: '', haToken: '', haAccess: '', haTv: [], haBell: [''], haDoor: [''], haRc: [''], haSrc: {},
   sbKey: null, sbName: '', konfiguriert: [], updWahl: [], sicherOrdner: '', sicherungen: [],
 };
 const IN = {
@@ -72,7 +72,7 @@ const IN = {
   sbLearn: '', sbOk: false, sbOrder: Object.keys(SB_STANDARD), sbSize: { ...SB_STANDARD },
   jfUrl: '', jfMsg: '', jfKind: '', jfCode: '', jfLogin: 0, jfName: '', jfPw: '', qcRun: false, qcNew: false,
   seerrUrl: '', seerrMode: 0, seerrUser: '', seerrPw: '', seerrMsg: '', seerrKind: '',
-  ha: true, haUrl: '', haFound: [], haScanned: false, haMsg: '', haKind: '', haOk: false, haTv: 0, haBell: true, haBellEnt: 0, haDoor: 0, rcUse: false, haRc: 0, rcOn: true, rcIn: 0, rcOff: true, maUse: false, haMa: 0, maHow: false,
+  ha: true, haUrl: '', haFound: [], haScanned: false, haMsg: '', haKind: '', haOk: false, haTv: 0, haBell: true, haBellEnt: 0, haDoor: 0, rcUse: false, haRc: 0, rcOn: true, rcIn: 0, rcOff: true, maUse: false, maHow: false,
   upd: null, updFeat: [], backup: 0, rApps: true, rSet: true, rHome: false, rDel: false, rApk: false,
   note: '', noteKind: '',
 };
@@ -283,15 +283,17 @@ function haText() {
   if (IN.rcUse && S.haRc[IN.haRc]) {
     const src = haSources()[IN.rcIn] || '';
     const an = IN.rcOn ? `ein${src ? ' (' + src + ')' : ''}` : '', aus = IN.rcOff ? 'aus' : '';
-    if (an || aus) return `Home Assistant wird eingerichtet, Receiver schaltet mit dem Fernseher ${[an, aus].filter(Boolean).join(' und ')}`;
+    const mu = IN.maUse ? ', Musikplayer in Jellydroid' : '';
+    if (an || aus) return `Home Assistant wird eingerichtet, Receiver schaltet mit dem Fernseher ${[an, aus].filter(Boolean).join(' und ')}${mu}`;
   }
-  return 'Home Assistant wird eingerichtet' + (IN.maUse && S.haMa[IN.haMa] ? ', Musikplayer über Music Assistant' : '');
+  return 'Home Assistant wird eingerichtet' + (IN.rcUse && IN.maUse && S.haRc[IN.haRc] ? ', Musikplayer in Jellydroid' : '');
 }
 // Receiver (V1.22): schaltet mit dem Fernseher ein/aus; Quelle für den Musikplayer der Leiste
 const haSources = () => [''].concat(S.haSrc[S.haRc[IN.haRc]] || []);
+const RC_TIP = 'Der Media Player Ihres Receivers in Home Assistant. Er muss ein- und ausschalten können, darum zeigt die Liste nur solche Player. Bei Marantz und Denon ist das der Eintrag der Integration „Denon AVR“ (nicht HEOS). Der Eingang ist der Eingang für den Fernseher-Ton, zum Beispiel „TV Audio“. Spielt der Receiver auf einem anderen Eingang, zeigt Jellydroid die Musik-Pille. Titel, Cover, Zeitleiste und Qualität kommen von Music Assistant, wenn dort der gleiche Receiver als Player eingerichtet ist.';
 function haReceiverHTML() {
-  return `${iSec('Receiver')}<div class="icol">${iSw('rcUse', 'Receiver verwenden', IN.rcUse)}${IN.rcUse ? iDrop('haRc', 'Receiver', S.haRc, 'Keiner') + iSw('rcOn', 'Mit dem Fernseher einschalten', IN.rcOn)
-    + iDrop('rcIn', 'Eingang', haSources(), 'Keiner') + iSw('rcOff', 'Mit dem Fernseher ausschalten', IN.rcOff) : ''}</div>`;
+  return `${iSec('Receiver')}<div class="icol">${iSw('rcUse', 'Receiver verwenden', IN.rcUse)}${IN.rcUse ? (S.haRc.length > 1 ? iDrop('haRc', 'Receiver', S.haRc, 'Keiner', RC_TIP) : iRow('', `<span class="ilt">Receiver${iTip(RC_TIP)}</span>`, '<span class="v">keiner gefunden</span>')) + iSw('rcOn', 'Mit dem Fernseher einschalten', IN.rcOn)
+    + iDrop('rcIn', 'Eingang', haSources(), 'Keiner') + iSw('rcOff', 'Mit dem Fernseher ausschalten', IN.rcOff) + iSw('maUse', 'Musikplayer in Jellydroid', IN.maUse) : ''}</div>`;
 }
 // Musikplayer in Jellydroid (V1.23): Kapsel und Vollbild über Music Assistant, mit Anleitung und Vorschau
 const MA_HOW = [
@@ -301,9 +303,8 @@ const MA_HOW = [
   '<b>Spotify-App:</b> Anbieter „Spotify Connect“ für den Receiver-Player hinzufügen. Er erscheint dann in der Lautsprecherauswahl von Spotify.',
   '<b>Tidal:</b> Musikquelle Tidal hinzufügen, Qualität „Max“ (bis 24 Bit · 192 kHz). Abspielen aus Music Assistant, Tidal Connect gibt es dort nicht.',
 ];
-const MA_TIP = 'Das Wiedergabegerät in Music Assistant, auf dem die Musik läuft, meist Ihr Receiver (z. B. Marantz). Gemeint ist der Eintrag, den Music Assistant in Home Assistant anlegt, nicht der gleichnamige Eintrag der HEOS- oder Denon-Integration. Nur bei Wiedergabe über dieses Gerät zeigt Jellydroid Titel, Cover, Zeitleiste und Qualität. Fehlt Ihr Gerät, ist der Eintrag in Home Assistant vielleicht deaktiviert: Einstellungen › Geräte & Dienste › Music Assistant › Gerät › Entitäten.';
 function maHTML() {
-  return `${iSec('Music Assistant')}<div class="icol">${iSw('maUse', 'Musikplayer in Jellydroid', IN.maUse)}${IN.maUse ? (S.haMa.length > 1 ? iDrop('haMa', 'Music Assistant Player', S.haMa, 'Keiner', MA_TIP) : iRow('', `<span class="ilt">Music Assistant Player${iTip(MA_TIP)}</span>`, '<span class="v">keiner gefunden</span>')) : ''}${iMore('maHow', 'Einrichtung in Music Assistant', IN.maHow)}</div>
+  return `${iSec('Music Assistant')}<div class="icol">${iMore('maHow', 'Einrichtung in Music Assistant', IN.maHow)}</div>
     ${IN.maHow ? `<ol class="isteps">${MA_HOW.map(x => `<li><span>${x}</span></li>`).join('')}</ol>` : ''}
     <div class="irow">${iBtn('maDemo', `<span class="pic l">${ic('play', 14)}</span>Vorschau Music Assistant`)}</div>`;
 }
@@ -449,7 +450,7 @@ function leave(n) {
   if (n === 'sidebar') m.sbKacheln = sbFormat();
   if (n === 'airplay') { m.airplay = IN.airplay; m.airplayName = (IN.airName || '').trim() || 'Jellydroid'; IN.airName = m.airplayName; }
   if (n === 'konten') { IN.jfUrl = normUrl(IN.jfUrl); IN.seerrUrl = normUrl(IN.seerrUrl); m.seerrUser = IN.seerrUser; m.seerrArt = IN.seerrMode ? 'lokal' : 'jellyfin'; IN.qcRun = false; IN.jfCode = ''; }
-  if (n === 'homeassistant') { m.maUse = IN.maUse; if (S.haMa.length > 1) m.haMa = S.haMa[IN.haMa] || ''; }
+  if (n === 'homeassistant') { m.maUse = IN.maUse; }
   if (n === 'homeassistant') { m.rcUse = IN.rcUse; m.rcOn = IN.rcOn; m.rcOff = IN.rcOff; if (S.haRc.length > 1) { m.haRc = S.haRc[IN.haRc] || ''; m.rcIn = haSources()[IN.rcIn] || ''; } }
   if (n === 'homeassistant') { m.ha = IN.ha; m.haPopup = IN.haBell; if (S.haTv.length) m.haTv = S.haTv[IN.haTv] || ''; m.haBell = S.haBell[IN.haBellEnt] || ''; m.haDoor = S.haDoor[IN.haDoor] || ''; }
   saveMerk();
@@ -763,9 +764,8 @@ async function haListen() {
   IN.haTv = wahl(S.haTv, M().haTv, /philips|tv|fernseh/i);
   IN.haBellEnt = wahl(S.haBell, M().haBell, /ding|klingel|doorbell/i);
   IN.haDoor = wahl(S.haDoor, M().haDoor, /intercom|door|tuer|tür/i);
-  S.haRc = [''].concat(S.haTv);
-  S.haMa = [''].concat(st.filter(e => e.entity_id.startsWith('media_player.') && 'mass_player_type' in (e.attributes || {})).map(e => e.entity_id));
-  IN.haMa = wahl(S.haMa, M().haMa, /marantz|denon|receiver|heos|avr/i);
+  // Nur Player, die ein- und ausschalten können (TURN_ON 128 + TURN_OFF 256)
+  S.haRc = [''].concat(st.filter(e => e.entity_id.startsWith('media_player.') && (() => { const f = (e.attributes || {}).supported_features; return typeof f !== 'number' || (f & 384) === 384; })()).map(e => e.entity_id));
   S.haSrc = {}; st.filter(e => e.entity_id.startsWith('media_player.')).forEach(e => { const l = (e.attributes || {}).source_list; if (Array.isArray(l)) S.haSrc[e.entity_id] = l.map(String); });
   IN.haRc = wahl(S.haRc, M().haRc, /marantz|denon|yamaha|onkyo|receiver|avr|heos|sonos/i);
   if (!M().haRc && !S.haSrc[S.haRc[IN.haRc]]) IN.haRc = 0;
@@ -1036,8 +1036,7 @@ async function addFunktionSetup(setup, key) {
       const ha = { media_player: S.haTv[IN.haTv] || m.haTv || '', doorbell_popup: !!IN.haBell, doorbell_event: IN.haBell ? (S.haBell[IN.haBellEnt] ?? m.haBell ?? '') : '', door_button: S.haDoor[IN.haDoor] ?? m.haDoor ?? '' };
       Object.assign(ha, { receiver_use: !!IN.rcUse, receiver_on: !!IN.rcOn, receiver_off: !!IN.rcOff });
       if (IN.rcUse) Object.assign(ha, { receiver: S.haRc[IN.haRc] || m.haRc || '', receiver_source: haSources()[IN.rcIn] || m.rcIn || '' });
-      ha.ma_use = !!IN.maUse;
-      if (IN.maUse) ha.ma_player = S.haMa[IN.haMa] || m.haMa || '';
+      ha.ma_use = !!(IN.rcUse && IN.maUse);
       if (S.haUrl && S.haRefresh) Object.assign(ha, { url: S.haUrl, client_id: S.haClient, refresh_token: S.haRefresh });
       else if (S.haUrl && S.haToken) Object.assign(ha, { url: S.haUrl, token: S.haToken });
       setup.homeassistant = ha;

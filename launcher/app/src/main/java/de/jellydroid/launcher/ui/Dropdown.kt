@@ -6,6 +6,8 @@ import android.view.KeyEvent as AKey
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.MarqueeSpacing
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -149,12 +152,18 @@ private fun DropdownOption(label: String, selected: Boolean, modifier: Modifier,
                 focused -> S.OnSelected
                 else -> S.Text
             },
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
+            maxLines = 1, softWrap = false,
+            // Lange Namen laufen nur auf der fokussierten Zeile langsam durch
+            overflow = if (focused) TextOverflow.Clip else TextOverflow.Ellipsis,
+            modifier = if (focused) Modifier.basicMarquee(iterations = Int.MAX_VALUE, spacing = MarqueeSpacing(24.dp), velocity = 28.dp) else Modifier,
         )
     }
 }
 
-/** Wert-Pille einer Aufklappzeile: 32 hoch, Pfeil im Kreis 24, dreht sich beim Öffnen. */
+/**
+ * Wert-Pille einer Aufklappzeile: 32 hoch, Pfeil im Kreis 24, dreht sich beim Öffnen.
+ * So breit wie der Text selbst; ist er länger als der freie Platz, läuft er langsam durch (einzeilig).
+ */
 @Composable
 fun DropdownValue(text: String, rowFocused: Boolean, open: Boolean) {
     val fg = if (rowFocused) InkInverse else Ink
@@ -162,14 +171,16 @@ fun DropdownValue(text: String, rowFocused: Boolean, open: Boolean) {
     Row(
         Modifier
             .height(32.dp)
-            .widthIn(min = 150.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(if (rowFocused) OnFocusCircle else Ink.copy(alpha = .10f))
             .padding(start = 14.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(text, style = ChipText, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).widthIn(max = 260.dp))
+        Text(
+            text, style = ChipText, color = fg, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
+            modifier = Modifier.weight(1f, fill = false).basicMarquee(iterations = Int.MAX_VALUE, spacing = MarqueeSpacing(32.dp), velocity = 28.dp),
+        )
         Box(
             Modifier.size(24.dp).clip(CircleShape).background(if (rowFocused) OnFocusCircle else Ink.copy(alpha = .12f)),
             contentAlignment = Alignment.Center,
@@ -203,8 +214,11 @@ fun DropdownRow(key: String, label: String, options: List<String>, current: Int,
                     if (options.isNotEmpty()) Dropdowns.open = if (open) null else key
                 },
         ) {
-            Text(label, style = RowLabel, color = fg, modifier = Modifier.weight(1f))
-            DropdownValue(options.getOrNull(current) ?: "–", focused, open)
+            // Name der Zeile immer einzeilig, mit Sicherheitsabstand zur Pille; die Pille nimmt den Rest
+            Text(label, style = RowLabel, color = fg, maxLines = 1, softWrap = false)
+            Box(Modifier.weight(1f).padding(start = 16.dp), contentAlignment = Alignment.CenterEnd) {
+                DropdownValue(options.getOrNull(current) ?: "–", focused, open)
+            }
         }
         if (open) {
             DropdownList(
