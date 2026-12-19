@@ -36,8 +36,12 @@ object Music {
         val tvIn = prefs.receiverSource
         if (tvIn.isNotBlank() && src.equals(tvIn, ignoreCase = true)) return null
         if (tvIn.isBlank() && TV_INPUT.containsMatchIn(src)) return null
-        if (r.title.isBlank() || r.title.equals(src, ignoreCase = true)) return null
-        return companion(r) ?: r
+        companion(r)?.let { return it }
+        // Spielt Music Assistant über HEOS, meldet der Receiver oft nur „URL Stream“ o. Ä. als Titel:
+        // dann den spielenden Music-Assistant-Player nehmen
+        HomeAssistant.states.values.firstOrNull { it.domain == "media_player" && it.isMusicAssistant && it.playing() && it.title.isNotBlank() }?.let { return it }
+        if (r.title.isBlank() || r.title.equals(src, ignoreCase = true) || r.title.equals("URL Stream", ignoreCase = true)) return null
+        return r
     }
 
     private val TV_INPUT = Regex("^(tv|hdmi|game|cbl|sat|blu|dvd|media player|aux)", RegexOption.IGNORE_CASE)
