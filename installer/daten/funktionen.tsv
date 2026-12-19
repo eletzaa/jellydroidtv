@@ -15,6 +15,5 @@ schrift	1.9	Eigene Schrift (Standard: Inter)	-
 suche	1.11	Suche nach Filmen und Serien (Lupe in der Leiste)	-
 player	1.18	Eigener Player (Wiedergabe direkt im Launcher)	-
 sidebarkacheln	1.20	Sidebar-Kacheln (Größe, Reihenfolge, Audioausgang)	sidebar
-receiver	1.22	Musikplayer in Jellydroid	homeassistant
-musikplayer	1.22	Musikplayer in der Leiste (Musik über den Receiver)	homeassistant
+musikplayer	1.22	Musikplayer in Jellydroid	homeassistant
 aufklapplisten	1.22	Aufklapplisten in der Konfiguration, Player-Einstellungen in einer Liste	-
