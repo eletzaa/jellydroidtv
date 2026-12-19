@@ -37,12 +37,8 @@ Alle Felder sind optional. Fehlt ein Feld, bleibt der bisherige Wert.
     "doorbell_event": "event.haustuer_ding",   // Klingel-Ereignis (z. B. Ring Intercom)
     "door_button": "button.haustuer_oeffnen",   // Türöffner: button.* (press) oder lock.* (unlock)
     "default_room": "wohnzimmer",              // ab V1.8: Standardraum (area_id), leer = zuletzt gewählter
-    "receiver_use": true,                      // ab V1.22: Receiver mit dem Fernseher schalten (Standard aus)
-    "receiver": "media_player.receiver",       // Receiver (Player mit Ein/Aus); Quelle der Musik-Pille
-    "receiver_on": true,                       // mit dem Fernseher einschalten
-    "receiver_source": "TV Audio",             // Eingang beim Einschalten (aus source_list)
-    "receiver_off": true,                      // mit dem Fernseher ausschalten, nur wenn noch auf diesem Eingang
-    "ma_use": true                             // ab V1.23: Musikplayer in Jellydroid (Standard aus); ab V1.25 über den Receiver, Titel von Music Assistant
+    "ma_use": true,                            // ab V1.23: Musikplayer in Jellydroid (Standard aus)
+    "receiver": "media_player.receiver"        // Receiver-Player (HEOS); ab V1.26 ohne automatisches Ein-/Ausschalten
   }
 }
 ```

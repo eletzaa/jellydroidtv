@@ -12,10 +12,8 @@ class BootReceiver : BroadcastReceiver() {
         val pending = goAsync()
         ServiceKeeper.ensureRepeatedly(context)
         if (intent.action != Intent.ACTION_LOCKED_BOOT_COMPLETED) de.jellydroid.launcher.data.syncAirPlay(context)
-        // Fernseher frisch eingeschaltet (ohne Standby): Receiver mitschalten
         if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
             de.jellydroid.launcher.home.HomeAssistant.start(context)
-            de.jellydroid.launcher.home.ReceiverPower.tvOn(context)
         }
         // goAsync erlaubt rund 10 s; die späteren Prüfungen laufen, solange der Prozess lebt.
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ pending.finish() }, 8_000)

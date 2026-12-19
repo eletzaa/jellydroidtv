@@ -89,10 +89,9 @@ object SetupImport {
                 }
                 for (k in listOf("media_player", "doorbell_event", "door_button", "default_room")) if (h.has(k)) e.putString(k, h.optString(k).trim())
                 if (h.has("doorbell_popup")) e.putBoolean("doorbell_popup", h.optBoolean("doorbell_popup", true))
-                // Receiver (V1.22)
-                for (k in listOf("receiver", "receiver_source")) if (h.has(k)) e.putString(k, h.optString(k).trim())
+                // Musikplayer mit Receiver
+                if (h.has("receiver")) e.putString("receiver", h.optString("receiver").trim())
                 if (h.has("ma_use")) e.putBoolean("ma_use", h.optBoolean("ma_use", false))
-                for (k in listOf("receiver_use", "receiver_on", "receiver_off")) if (h.has(k)) e.putBoolean(k, h.optBoolean(k, k != "receiver_use"))
                 e.apply()
             }
             // Läuft schon etwas mit den alten Werten (Home Assistant, AirPlay), neu starten.
