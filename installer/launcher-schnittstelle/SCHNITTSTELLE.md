@@ -36,7 +36,12 @@ Alle Felder sind optional. Fehlt ein Feld, bleibt der bisherige Wert.
     "doorbell_popup": true,
     "doorbell_event": "event.haustuer_ding",   // Klingel-Ereignis (z. B. Ring Intercom)
     "door_button": "button.haustuer_oeffnen",   // Türöffner: button.* (press) oder lock.* (unlock)
-    "default_room": "wohnzimmer"               // ab V1.8: Standardraum (area_id), leer = zuletzt gewählter
+    "default_room": "wohnzimmer",              // ab V1.8: Standardraum (area_id), leer = zuletzt gewählter
+    "receiver_use": true,                      // ab V1.22: Receiver mit dem Fernseher schalten (Standard aus)
+    "receiver": "media_player.receiver",       // Receiver; über ihn laufende Musik zeigt die Leiste als Musikplayer
+    "receiver_on": true,                       // mit dem Fernseher einschalten
+    "receiver_source": "TV Audio",             // Eingang beim Einschalten (aus source_list)
+    "receiver_off": true                       // mit dem Fernseher ausschalten, nur wenn noch auf diesem Eingang
   }
 }
 ```

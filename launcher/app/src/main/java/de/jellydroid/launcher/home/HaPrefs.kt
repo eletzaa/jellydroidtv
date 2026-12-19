@@ -29,9 +29,18 @@ class HaPrefs(context: Context) {
     /** Standardraum aus der Launcher Konfiguration (area_id); leer = zuletzt gewählten Raum behalten. */
     val defaultRoom get() = p.getString("default_room", "")!!
     val doorbellPopup get() = p.getBoolean("doorbell_popup", true)
+    /** Receiver (V1.22): schaltet mit dem Fernseher ein/aus, Quelle für den Musikplayer der Leiste. */
+    val receiverUse get() = p.getBoolean("receiver_use", false)
+    val receiver get() = p.getString("receiver", "")!!
+    val receiverOn get() = p.getBoolean("receiver_on", true)
+    val receiverSource get() = p.getString("receiver_source", "")!!
+    val receiverOff get() = p.getBoolean("receiver_off", true)
+    /** Gewählter Receiver, wenn "Receiver verwenden" an ist, sonst leer. */
+    val activeReceiver get() = if (receiverUse) receiver else ""
 
     fun set(key: String, value: String) = p.edit().putString(key, value).apply()
     fun setPopup(v: Boolean) = p.edit().putBoolean("doorbell_popup", v).apply()
+    fun setBool(key: String, v: Boolean) = p.edit().putBoolean(key, v).apply()
 
     fun saveOAuth(url: String, clientId: String, json: JSONObject) {
         p.edit()

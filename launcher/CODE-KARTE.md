@@ -1,6 +1,6 @@
 # Code-Karte Jellydroid (launcher/)
 
-Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.21.
+Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.22.
 
 ## Start und Systemdienste (app/src/main/java/de/jellydroid/launcher/)
 - `JellydroidApp.kt`: Application, führt SetupImport aus (nur im Hauptprozess), startet HA und AirPlay
@@ -12,7 +12,8 @@ Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.21.
 - `LauncherApp.kt`: Wurzel. Tabs Startseite/Entdecken/Apps, Hintergrund, Hell/Dunkel (`Pal.light`), erzeugt JellyfinState/SeerrState/LauncherConfig
 - `Screens.kt`: Startseite (Favoriten) und Apps. `Tiles.kt`: App-Kacheln. `AppMenu.kt`: Langdruck-Menü
 - `Discover.kt`: Entdecken, Hero-Banner, Medienreihen, **DetailDialog** (Technik-Etiketten, Markierungen), StartHero, ContinueWatchingRow
-- `ConfigScreen.kt`: `ConfigDialog`, Launcher Konfiguration mit Unterseiten (Jellyfin, Seerr, Design, Dienste, Genres, AirPlay, HA, Menütaste, Sidebar konfigurieren). Zeilen `NavRow`/`StepperRow`/`ToggleRow` nutzt auch der Player
+- `ConfigScreen.kt`: `ConfigDialog`, Launcher Konfiguration mit Unterseiten (Jellyfin, Seerr, AirPlay, HA inkl. Receiver). Zeilen `NavRow`/`StepperRow`/`ToggleRow` nutzt auch der Player
+- `Dropdown.kt` (V1.22): Aufklapplisten wie die Raumwahl (`DropdownRow`, `DropdownList`, `Dropdowns.open`), `revealAbove` (Abschnittstitel beim Hochscrollen sichtbar)
 - `TopBar.kt`: obere Leiste (Tab-Kapsel, Systemkapsel), Lupe und Ausfahr-Animation der Suche
 - `Search.kt`: Suche (`SearchState`, Seerr-Suche mit Verzögerung, Dropdown mit 3 Treffern, Popup mit allen Treffern und Filter).
 - `Bausteine.kt`: einheitliche Bausteine (Textknopf `PillButton` mit Symbol im Kreis, Symbolknopf `IconButton`/`CloseButton`, Auswahl-Chip `SelectChip`, `StepperValue`, Eingabefeld `inputFrame`)
@@ -30,7 +31,8 @@ Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.21.
 
 ## Home Assistant (home/)
 - `HomeAssistant.kt`: WebSocket-Singleton, Zustände, Räume (`rooms`, `selectRoom`), `iconOf`, Dienstaufrufe
-- `HaPrefs.kt`: Prefs "ha" (Adresse, Token, media_player, room, default_room = Standardraum, Klingel). `HaSetupServer.kt` + `Qr.kt`: Handy-Anmeldung (HA-Adresse je `state` gemerkt)
+- `HaPrefs.kt`: Prefs "ha" (Adresse, Token, media_player, room, default_room = Standardraum, Klingel, Receiver ab V1.22).
+- `ReceiverPower.kt` (V1.22): Receiver mit dem Fernseher ein (Bildschirm an/Neustart, Eingang wählen) und aus (nur wenn noch auf dem TV-Eingang) `HaSetupServer.kt` + `Qr.kt`: Handy-Anmeldung (HA-Adresse je `state` gemerkt)
 - `MdiIcons.kt`: HA-Symbole über die Schrift `res/font/mdi_icons.ttf` + `assets/mdi.txt`
 
 ## Medien (jellyfin/)
@@ -38,6 +40,10 @@ Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.21.
 - `JellyfinState.kt`: Reihen, `play` (eigener Player, Plezy oder andere App), `complete`, `seriesWatched`, `hideSeries`
 - `SeerrClient.kt` / `SeerrState.kt`: Trends, Genres, Anfragen (parallel), Streamingdienste, Suche (`search`). Abmelden nur bei 401/403 auf GET; `refresh` lädt höchstens alle 5 Minuten, zählt aber nur erfolgreiche Ladevorgänge
 - `LocalMarks.kt`: lokale Markierungen (Prefs "marks"). `MediaActions.kt`: Plezy- und Trailer-Links. `RemoteImage.kt`: Bildcache
+
+## Musikplayer (music/, V1.22)
+- `Music.kt`: Zustand aus dem Receiver (HA media_player, playing/paused), Befehle, Position, Qualitäts-Chips (nur wenn HA Format meldet)
+- `MusicUi.kt`: Musik-Kapsel der Leiste (`MusicCapsuleContent`, eingebunden in `TopBar.kt`), Vollbild-Player `MusicFullscreen` (Cover-Schimmer, Ruhezustand nach 10 s)
 
 ## Eigener Player (player/, V1.18)
 - `PlayerActivity.kt`: Vollbild-Activity, startet über `JellyfinState.play`, wenn „Abspielen mit“ = Jellydroid (`APP_KEY`). Beendet sich bei Home/Stopp

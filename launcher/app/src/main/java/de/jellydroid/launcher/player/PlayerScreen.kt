@@ -64,6 +64,9 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.zIndex
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -90,6 +93,7 @@ import de.jellydroid.launcher.ui.LauncherColors
 import de.jellydroid.launcher.ui.LauncherType
 import de.jellydroid.launcher.ui.PauseIcon
 import de.jellydroid.launcher.ui.PillButton
+import de.jellydroid.launcher.ui.bleed
 import de.jellydroid.launcher.ui.PlayIcon
 import de.jellydroid.launcher.ui.TextFont
 import kotlinx.coroutines.delay
@@ -170,6 +174,8 @@ fun PlayerScreen(c: PlayerController) {
 
     BackHandler {
         when {
+            panel == "eps" && de.jellydroid.launcher.ui.Dropdowns.open != null -> de.jellydroid.launcher.ui.Dropdowns.open = null
+            panel == "set" && view == "subtrack" -> { view = "subs"; focus(F.PANEL) }
             panel == "set" && view != null -> { view = null; focus(F.PANEL) }
             panel != null -> closePanel()
             seek != null -> { seek = null; activity++ }
@@ -507,7 +513,7 @@ private fun NextCard(c: PlayerController, ep: Episode, modifier: Modifier, goFr:
     // Countdown hält an, solange pausiert ist
     val p = (c.nextElapsedMs / 10_000f).coerceIn(0f, 1f)
     Column(
-        modifier.width(300.dp).clip(shape).background(PanelSurface).border(1.dp, Color.White.copy(alpha = .16f), shape).padding(16.dp),
+        modifier.width(300.dp).clip(shape).background(PanelSurface).border(1.dp, Color.White.copy(alpha = .16f), shape).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -517,12 +523,14 @@ private fun NextCard(c: PlayerController, ep: Episode, modifier: Modifier, goFr:
                 Text("${ep.episodeNo} · ${ep.name}", style = LauncherType.Row.copy(fontSize = 15.sp), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Ladeleiste über den Knöpfen (wie die Klingel)
+        Box(Modifier.fillMaxWidth().height(2.5.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = .12f))) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth(p).background(Color.White.copy(alpha = .62f)))
+        }
+        // Knöpfe 12 vom Rand und vom Boden (32 = 12 + 20)
+        Row(Modifier.fillMaxWidth().bleed(4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PillButton("Jetzt ansehen", primary = true, fill = true, onClick = { c.playNext() }, modifier = Modifier.weight(1f).focusRequester(goFr).onFocusChanged { if (it.isFocused) onFocus(F.NEXT_GO) }.focusProperties { up = upFr; down = downFr })
             PillButton("Abspann", primary = false, fill = true, onClick = onCredits, modifier = Modifier.weight(1f).onFocusChanged { if (it.isFocused) onFocus(F.NEXT_GO) }.focusProperties { up = upFr; down = downFr })
-        }
-        Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = .2f))) {
-            Box(Modifier.fillMaxHeight().fillMaxWidth(p).background(Color.White))
         }
     }
 }
@@ -569,21 +577,56 @@ private fun PerfBox(c: PlayerController, modifier: Modifier) {
 @Composable
 private fun EpisodesPanel(c: PlayerController, first: FocusRequester, onPlay: (String) -> Unit) {
     val item = c.item ?: return
-    val season = item.seasonNo
+    val seasons = c.episodes.map { it.seasonNo }.distinct().sorted()
+    var season by remember { mutableIntStateOf(item.seasonNo) }
     val eps = c.episodes.filter { it.seasonNo == season }.ifEmpty { c.episodes }
     val cur = eps.indexOfFirst { it.id == item.id }.coerceAtLeast(0)
     val scroll = rememberScrollState()
     val density = LocalDensity.current
-    LaunchedEffect(Unit) { scroll.scrollTo(with(density) { (cur * 74).dp.roundToPx() - 120 }.coerceAtLeast(0)) }
+    val pill = remember { FocusRequester() }
+    val dd = de.jellydroid.launcher.ui.Dropdowns
+    val open = dd.open == "season"
+    DisposableEffect(Unit) { onDispose { if (dd.open == "season") dd.open = null } }
+    LaunchedEffect(season) { scroll.scrollTo(with(density) { (cur * 74).dp.roundToPx() - 120 }.coerceAtLeast(0)) }
+    var wasOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(open) { if (open) wasOpen = true else if (wasOpen) { wasOpen = false; repeat(3) { withFrameNanos { }; runCatching { pill.requestFocus() } } } }
     Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(16.dp)) {
-        Text("Staffel $season", style = LauncherType.Headline.copy(fontSize = 20.sp, lineHeight = 24.sp), color = Color.White, modifier = Modifier.padding(start = 8.dp, top = 10.dp, bottom = 12.dp))
+        // Oben nur die Staffel-Pille (48 hoch, Display 600 18, Pfeil im Kreis 32); die Liste überlagert die Folgen
+        Box(Modifier.padding(bottom = 12.dp).zIndex(if (open) 5f else 0f)) {
+            SeasonPill(
+                "Staffel $season", open,
+                Modifier.fillMaxWidth().focusRequester(pill)
+                    .then(if (seasons.size <= 1 || item.id !in eps.map { it.id }) Modifier.focusRequester(first) else Modifier)
+                    .onPreviewKeyEvent { e ->
+                        // offen: runter in die Liste, sonst nirgendwohin
+                        if (!open || e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        when (e.nativeKeyEvent.keyCode) {
+                            AKey.KEYCODE_DPAD_UP, AKey.KEYCODE_DPAD_LEFT, AKey.KEYCODE_DPAD_RIGHT -> true
+                            else -> false
+                        }
+                    },
+            ) { if (seasons.size > 1) dd.open = if (open) null else "season" }
+            if (open) {
+                de.jellydroid.launcher.ui.DropdownList(
+                    seasons.map { "Staffel $it" }, seasons.indexOf(season),
+                    onPick = { i -> dd.open = null; season = seasons[i] },
+                    onClose = { dd.open = null },
+                    maxHeight = 230.dp,
+                    upFromFirst = pill,
+                    modifier = Modifier.layout { m, cs ->
+                        val p = m.measure(androidx.compose.ui.unit.Constraints(minWidth = cs.maxWidth, maxWidth = cs.maxWidth))
+                        layout(0, 0) { p.place(0, 52.dp.roundToPx()) }
+                    },
+                )
+            }
+        }
         eps.forEachIndexed { i, e ->
             val interaction = remember { MutableInteractionSource() }
             val focused by interaction.collectIsFocusedAsState()
             val fg = if (focused) InkInverse else Color.White
             Row(
                 Modifier.fillMaxWidth().padding(bottom = 4.dp).clip(RoundedCornerShape(16.dp)).background(if (focused) Ink else Color.Transparent)
-                    .then(if (i == cur) Modifier.focusRequester(first) else Modifier)
+                    .then(if (i == cur && e.id == item.id) Modifier.focusRequester(first) else Modifier)
                     .clickable(interactionSource = interaction, indication = null) { onPlay(e.id) }
                     .padding(8.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -611,6 +654,27 @@ private fun EpisodesPanel(c: PlayerController, first: FocusRequester, onPlay: (S
     }
 }
 
+/** Aufklapp-Pille (wie die Raumwahl der Sidebar): 48 hoch, rund, Ink 10 % + Rand 25 %, Fokus voll. */
+@Composable
+private fun SeasonPill(text: String, open: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val turn by animateFloatAsState(if (open) 180f else 0f, tween(200), label = "seaTurn")
+    val fg = if (focused) InkInverse else Ink
+    Row(
+        modifier.height(48.dp).clip(CircleShape).background(if (focused) Ink else Ink.copy(alpha = .10f))
+            .border(1.dp, if (focused) Color.Transparent else Ink.copy(alpha = .25f), CircleShape)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(start = 20.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, style = TextStyle(fontFamily = DisplayFont, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 22.sp), color = fg, maxLines = 1, modifier = Modifier.weight(1f))
+        Box(Modifier.size(32.dp).clip(CircleShape).background(if (focused) InkInverse.copy(alpha = .16f) else Ink.copy(alpha = .12f)), contentAlignment = Alignment.Center) {
+            de.jellydroid.launcher.ui.ChevronDownIcon(fg, Modifier.size(16.dp).graphicsLayer { rotationZ = turn })
+        }
+    }
+}
+
 // ---------- Seitenfeld: Einstellungen ----------
 
 private val SUBSIZE = listOf("Klein", "Mittel", "Groß")
@@ -624,9 +688,9 @@ private fun SettingsPanel(c: PlayerController, view: String?, cat: String, first
     val isSeries = c.item?.type == "Episode"
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         @Composable
-        fun Head(t: String) {
+        fun Head(t: String, back: () -> Unit = { onView(null) }) {
             Row(Modifier.padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                IconButton({ onView(null) }, size = 40.dp) { BackIcon(it, Modifier.size(18.dp)) }
+                IconButton(back, size = 40.dp) { BackIcon(it, Modifier.size(18.dp)) }
                 Text(t, style = LauncherType.Headline.copy(fontSize = 20.sp, lineHeight = 24.sp), color = Color.White)
             }
         }
@@ -671,54 +735,66 @@ private fun SettingsPanel(c: PlayerController, view: String?, cat: String, first
                         "Größe" to if (src.sizeBytes > 0) String.format(Locale.GERMANY, "%.1f GB", src.sizeBytes / 1e9) else "–",
                         "Dauer" to fmt(c.durationMs),
                         "Video" to listOfNotNull(src.video.ifBlank { null }, if (src.videoWidth > 0) "${src.videoWidth} × ${src.videoHeight}" else null, src.tech.firstOrNull { it.contains("HDR") || it.contains("Dolby Vision") || it == "HLG" }).joinToString(" · "),
+                        "Bildrate" to src.frameRate,
+                        "Farbtiefe" to src.colorDepth,
                         "Bitrate" to if (src.bitrate > 0) PlayerController.mbit(src.bitrate) else "–",
                         "Audio" to src.audio.joinToString("\n") { it.label },
                         "Untertitel" to src.subs.joinToString("\n") { it.label }.ifBlank { "keine" },
                         "Wiedergabe" to if (src.directPlay) "Direct Play" else "Transcoding",
-                    )
-                    // unsichtbarer Fokus, damit Zurück und Hoch/Runter funktionieren
-                    Column(Modifier.padding(horizontal = 8.dp).focusRequester(first).focusable()) {
-                        kv.forEachIndexed { i, (a, b) ->
-                            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text(a, style = LauncherType.Body.copy(fontSize = 13.sp, lineHeight = 18.sp), color = Dim, modifier = Modifier.width(84.dp))
-                                Text(b, style = LauncherType.Body.copy(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium), color = Color.White)
-                            }
-                            if (i < kv.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = .08f)))
-                        }
+                        "Datei" to src.fileName,
+                    ).filter { it.second.isNotBlank() }
+                    // Jede Zeile einzeln fokussierbar (Fokus voll Ink, Radius 12), das Seitenfeld scrollt mit
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        kv.forEachIndexed { i, (a, b) -> InfoRow(a, b, last = i == kv.lastIndex, modifier = if (i == 0) Modifier.focusRequester(first) else Modifier) }
                     }
                 }
             }
             "subtrack" -> {
-                Head("Untertitel")
-                OptionRow("Aus", c.subIndex < 0, if (c.subIndex < 0) Modifier.focusRequester(first) else Modifier) { c.chooseSub(-1); onView(null) }
+                Head("Untertitel") { onView("subs") }
+                OptionRow("Aus", c.subIndex < 0, if (c.subIndex < 0) Modifier.focusRequester(first) else Modifier) { c.chooseSub(-1); onView("subs") }
                 src?.subs?.forEach { s ->
-                    OptionRow(s.label, c.subIndex == s.index, if (c.subIndex == s.index) Modifier.focusRequester(first) else Modifier) { c.chooseSub(s.index); onView(null) }
+                    OptionRow(s.label, c.subIndex == s.index, if (c.subIndex == s.index) Modifier.focusRequester(first) else Modifier) { c.chooseSub(s.index); onView("subs") }
                 }
+            }
+            "subs" -> {
+                Head("Untertitel")
+                val cur = src?.subs?.firstOrNull { it.index == c.subIndex }
+                de.jellydroid.launcher.ui.NavRow("Spur", cur?.label?.take(18) ?: "Aus", Modifier.focusRequester(first)) { onView("subtrack") }
+                de.jellydroid.launcher.ui.StepperRow("Größe", SUBSIZE[c.subSize]) { c.stepSubSize(it) }
+                de.jellydroid.launcher.ui.StepperRow("Synchronisation", ms(c.subDelayMs)) { c.stepSubDelay(it) }
             }
             else -> {
                 Text("Einstellungen", style = LauncherType.Headline.copy(fontSize = 20.sp, lineHeight = 24.sp), color = Color.White, modifier = Modifier.padding(start = 8.dp, top = 10.dp, bottom = 12.dp))
-                Row(Modifier.padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    de.jellydroid.launcher.ui.SelectChip("Wiedergabe", cat == "play", { onCat("play") }, if (cat == "play") Modifier.focusRequester(first) else Modifier)
-                    de.jellydroid.launcher.ui.SelectChip("Untertitel", cat == "sub", { onCat("sub") }, if (cat == "sub") Modifier.focusRequester(first) else Modifier)
-                }
-                if (cat == "sub") {
-                    val cur = src?.subs?.firstOrNull { it.index == c.subIndex }
-                    de.jellydroid.launcher.ui.NavRow("Untertitel", cur?.label?.take(18) ?: "Aus") { onView("subtrack") }
-                    de.jellydroid.launcher.ui.StepperRow("Größe", SUBSIZE[c.subSize]) { c.stepSubSize(it) }
-                    de.jellydroid.launcher.ui.StepperRow("Synchronisation", ms(c.subDelayMs)) { c.stepSubDelay(it) }
-                } else {
-                    val q = c.qualities().getOrNull(c.quality)
-                    de.jellydroid.launcher.ui.NavRow("Qualität", q?.short ?: "Original") { onView("quality") }
-                    val a = src?.audio?.firstOrNull { it.index == c.audioIndex }
-                    de.jellydroid.launcher.ui.NavRow("Audio", (a?.language ?: a?.label ?: "–").replaceFirstChar { it.uppercase() }.take(14)) { onView("audio") }
-                    val z = PlayerController.ZOOM[c.zoom]
-                    de.jellydroid.launcher.ui.StepperRow("Zoom", if (z == 100) "Original" else "$z %") { c.stepZoom(it) }
-                    de.jellydroid.launcher.ui.NavRow("Sleeptimer", sleepLabel(c.sleep, isSeries)) { onView("sleep") }
-                    de.jellydroid.launcher.ui.ToggleRow("Leistungsanzeige", c.perf) { c.perf = it }
-                    de.jellydroid.launcher.ui.NavRow("Dateiinfo", "") { onView("info") }
-                }
+                // Eine Liste (ohne Chips): Qualität, Audio, Untertitel, Zoom, Sleeptimer, Leistungsanzeige, Dateiinfo
+                val q = c.qualities().getOrNull(c.quality)
+                de.jellydroid.launcher.ui.NavRow("Qualität", q?.short ?: "Original", Modifier.focusRequester(first)) { onView("quality") }
+                val a = src?.audio?.firstOrNull { it.index == c.audioIndex }
+                de.jellydroid.launcher.ui.NavRow("Audio", (a?.language ?: a?.label ?: "–").replaceFirstChar { it.uppercase() }.take(14)) { onView("audio") }
+                val sub = src?.subs?.firstOrNull { it.index == c.subIndex }
+                de.jellydroid.launcher.ui.NavRow("Untertitel", sub?.label?.take(14) ?: "Aus") { onView("subs") }
+                val z = PlayerController.ZOOM[c.zoom]
+                de.jellydroid.launcher.ui.StepperRow("Zoom", if (z == 100) "Original" else "$z %") { c.stepZoom(it) }
+                de.jellydroid.launcher.ui.NavRow("Sleeptimer", sleepLabel(c.sleep, isSeries)) { onView("sleep") }
+                de.jellydroid.launcher.ui.ToggleRow("Leistungsanzeige", c.perf) { c.perf = it }
+                de.jellydroid.launcher.ui.NavRow("Dateiinfo", "") { onView("info") }
             }
         }
+    }
+}
+
+/** Zeile der Dateiinfo: einzeln fokussierbar, Fokus voll Ink (Radius 12), Bezeichnung dann 62 %. */
+@Composable
+private fun InfoRow(label: String, value: String, last: Boolean, modifier: Modifier = Modifier) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val fg = if (focused) InkInverse else Color.White
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (focused) Ink else Color.Transparent).focusable(interactionSource = interaction)) {
+        Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(label, style = LauncherType.Body.copy(fontSize = 13.sp, lineHeight = 18.sp), color = if (focused) fg.copy(alpha = .62f) else Dim, modifier = Modifier.width(84.dp))
+            Text(value, style = LauncherType.Body.copy(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium), color = fg)
+        }
+        if (!last && !focused) Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = .08f)))
+        else if (!last) Spacer(Modifier.height(1.dp))
     }
 }
 

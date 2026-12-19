@@ -10,6 +10,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.dp
 import kotlin.math.cos
@@ -263,4 +264,45 @@ fun BluetoothIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier
 fun PenIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
     line24(color, 2f, 4f, 20f, 8f, 20f, 19f, 9f, 15f, 5f, 4f, 16f, 4f, 20f)
     line24(color, 2f, 13f, 7f, 17f, 11f)
+}
+
+/** SVG-Pfad im 24er-Raster auf die Fläche skaliert zeichnen. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.svg24(d: String, color: Color, stroke: Float? = null, evenOdd: Boolean = false) {
+    val path = androidx.compose.ui.graphics.vector.PathParser().parsePathString(d).toPath()
+    if (evenOdd) path.fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+    val k = size.minDimension / 24f
+    scale(k, k, pivot = androidx.compose.ui.geometry.Offset.Zero) {
+        if (stroke != null) drawPath(path, color, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        else drawPath(path, color)
+    }
+}
+
+/** Durchgestrichenes Auge (Serie ausblenden). */
+@Composable
+fun EyeOffIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
+    svg24("M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z", color, 2f)
+    svg24("M14.8 12A2.8 2.8 0 1 1 9.2 12A2.8 2.8 0 1 1 14.8 12Z", color, 2f)
+    svg24("M4.5 4.5L19.5 19.5", color, 2.4f)
+}
+
+/** YouTube-Logo einfarbig: abgerundetes Rechteck mit ausgeschnittenem Dreieck (Trailer). */
+@Composable
+fun YouTubeIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
+    svg24("M6 4.5H18A4.5 4.5 0 0 1 22.5 9V15A4.5 4.5 0 0 1 18 19.5H6A4.5 4.5 0 0 1 1.5 15V9A4.5 4.5 0 0 1 6 4.5ZM10 9V15L15.5 12Z", color, evenOdd = true)
+}
+
+/** Zurück zum vorigen Titel |◀ (Musikplayer). */
+@Composable
+fun PrevTrackIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
+    svg24("M17.5 6L9.5 12L17.5 18Z", color)
+    svg24("M17.5 6L9.5 12L17.5 18Z", color, 1.6f)
+    svg24("M6 6V18", color, 2.4f)
+}
+
+/** Nächster Titel ▶| (Musikplayer). */
+@Composable
+fun NextTrackIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
+    svg24("M6.5 6L14.5 12L6.5 18Z", color)
+    svg24("M6.5 6L14.5 12L6.5 18Z", color, 1.6f)
+    svg24("M18 6V18", color, 2.6f)
 }
