@@ -307,3 +307,10 @@ body.light { background: #E4E8EC; }
 .mademo .mfs.idle .mfg { opacity: .22; }
 .mademo .idcap { position: absolute; left: 50%; bottom: 48px; transform: translate(-50%,12px); opacity: 0; padding: 14px 24px; border-radius: 999px; background: rgba(11,14,22,.72); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); font: 500 20px Disp, system-ui, sans-serif; white-space: nowrap; transition: opacity .6s ease, transform .6s cubic-bezier(.22,1,.36,1); }
 .mademo .idf.cap .idcap { opacity: 1; transform: translate(-50%,0); }
+
+/* i-Symbol mit Erklärung */
+.ilt { display: inline-flex; align-items: center; gap: 8px; }
+.itip { position: relative; display: inline-flex; width: 24px; height: 24px; border-radius: 12px; align-items: center; justify-content: center; color: var(--dim); outline: none; cursor: help; }
+.itip:hover, .itip:focus-visible { color: rgb(var(--ink)); background: rgba(var(--ink),.12); }
+.itipb { position: fixed; left: 0; top: 0; transform: translateY(4px); width: 340px; padding: 14px 16px; border-radius: 16px; background: rgba(20,24,34,.97); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 12px 32px rgba(0,0,0,.35); color: #F4F6FB; font-family: Text, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; font-weight: 400; font-size: 14px; line-height: 1.45; white-space: normal; text-align: left; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; z-index: 10000; }
+.itipb.on { opacity: 1; transform: none; }
