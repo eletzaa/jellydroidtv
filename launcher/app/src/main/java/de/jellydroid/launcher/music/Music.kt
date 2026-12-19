@@ -21,37 +21,27 @@ object Music {
     private fun HaEntity.playing() = state == "playing" || state == "paused"
 
     /**
-     * Eintrag, über den gerade Musik läuft, sonst null.
-     * Entscheidend ist der Eingang des Receivers: Steht er auf dem TV-Eingang aus der Konfiguration
-     * (z. B. TV Audio), läuft keine Musik, auch wenn HA dort „playing“ und den TV-Namen meldet.
-     * Läuft dieselbe Musik zusätzlich über einen besseren Eintrag (Music Assistant oder HEOS mit
-     * Position/Spulen), werden Titel, Zeitleiste und Knöpfe von dort genommen.
+     * Eintrag, über den gerade Musik läuft, sonst null. Nur mit „Musikplayer in Jellydroid“ (Music Assistant).
+     * 1. Spielt der gewählte Music-Assistant-Player: der (Titel, Spulen, Qualität).
+     * 2. Rückfall für Wiedergabe direkt am Receiver (z. B. Tidal Connect): der Receiver, aber nur wenn
+     *    sein Eingang nicht der TV-Eingang ist (sonst meldet er „playing“ mit dem TV-Namen). Ohne Spulen und Chips.
      */
     fun active(context: Context): HaEntity? {
         val prefs = HaPrefs(context)
-        val id = prefs.activeReceiver.ifBlank { return null }
-        val r = HomeAssistant.states[id] ?: return null
+        if (!prefs.maUse) return null
+        prefs.maPlayer.takeIf { it.isNotBlank() }?.let { HomeAssistant.states[it] }
+            ?.takeIf { it.playing() && it.title.isNotBlank() }?.let { return it }
+        val r = prefs.activeReceiver.ifBlank { return null }.let { HomeAssistant.states[it] } ?: return null
         if (!r.playing()) return null
         val src = r.attrs.optString("source")
         val tvIn = prefs.receiverSource
         if (tvIn.isNotBlank() && src.equals(tvIn, ignoreCase = true)) return null
         if (tvIn.isBlank() && TV_INPUT.containsMatchIn(src)) return null
-        companion(r)?.let { return it }
-        // Spielt Music Assistant über HEOS, meldet der Receiver oft nur „URL Stream“ o. Ä. als Titel:
-        // dann den spielenden Music-Assistant-Player nehmen
-        HomeAssistant.states.values.firstOrNull { it.domain == "media_player" && it.isMusicAssistant && it.playing() && it.title.isNotBlank() }?.let { return it }
         if (r.title.isBlank() || r.title.equals(src, ignoreCase = true) || r.title.equals("URL Stream", ignoreCase = true)) return null
         return r
     }
 
     private val TV_INPUT = Regex("^(tv|hdmi|game|cbl|sat|blu|dvd|media player|aux)", RegexOption.IGNORE_CASE)
-
-    /** Anderer media_player mit demselben Titel; bevorzugt Music Assistant, dann Spulen, dann Position. */
-    private fun companion(r: HaEntity): HaEntity? =
-        HomeAssistant.states.values
-            .filter { it.id != r.id && it.domain == "media_player" && it.playing() && it.title.equals(r.title, ignoreCase = true) }
-            .maxByOrNull { (if (it.isMusicAssistant) 4 else 0) + (if (it.canSeek) 2 else 0) + (if (it.durationSec > 0) 1 else 0) }
-            ?.takeIf { it.isMusicAssistant || it.canSeek || (it.durationSec > 0 && r.durationSec <= 0) }
 
     val HaEntity.isMusicAssistant get() = attrs.has("mass_player_type")
     /**

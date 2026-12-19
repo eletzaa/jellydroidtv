@@ -203,8 +203,9 @@ fun MusicFullscreen(onClose: () -> Unit) {
 
         val glow by animateFloatAsState(if (idle) .22f else .55f, tween(2400), label = "glow")
         val btnAlpha by animateFloatAsState(if (idle) 0f else 1f, tween(if (idle) 1200 else 600), label = "btn")
-        val rowH by animateDpAsState(if (idle) 0.dp else 80.dp, tween(1600, easing = Ease), label = "rowH")
-        val rowTop by animateDpAsState(if (idle) 0.dp else 22.dp, tween(1600, easing = Ease), label = "rowTop")
+        // Ruhezustand: Knöpfe blenden an Ort und Stelle aus, der ganze Infoblock gleitet als Einheit
+        // um die halbe Knopfreihe (22 + 80) / 2 = 51 nach unten, mittig zum Cover (nur Grafikebene, kein Layout)
+        val shift by animateDpAsState(if (idle) 51.dp else 0.dp, tween(1600, easing = Ease), label = "shift")
         val url = e.cover(context)
 
         Box(
@@ -253,7 +254,7 @@ fun MusicFullscreen(onClose: () -> Unit) {
                         Box(Modifier.fillMaxSize().border(1.dp, Color.White.copy(alpha = .14f), RoundedCornerShape(32.dp)))
                     }
                 }
-                Column(Modifier.weight(1f, fill = false).widthIn(max = 520.dp)) {
+                Column(Modifier.weight(1f, fill = false).widthIn(max = 520.dp).graphicsLayer { translationY = shift.toPx() }) {
                     val rcv = e.attrs.optString("friendly_name").ifBlank { e.id.substringAfter('.') }
                     Text(rcv, style = TextStyle(fontFamily = DisplayFont, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp), color = Dim)
                     Spacer(Modifier.height(10.dp))
@@ -264,9 +265,8 @@ fun MusicFullscreen(onClose: () -> Unit) {
                         q.forEachIndexed { i, t -> QualityChip(t, highlight = i == 0) }
                     }
                     // Ohne Dauer keine Zeitleiste; fokussierbar (Spulen) nur, wenn der Player SEEK kann
-                    if (e.durationSec > 0) MusicTimeline(e, now, idle, e.canSeek, Modifier.padding(top = 22.dp).focusRequester(timeline).onFocusChanged { if (it.isFocused) last = "timeline" })
-                    // Knopfreihe klappt im Ruhezustand ein, der Infobereich gleitet dadurch mittig zum Cover
-                    Box(Modifier.padding(top = rowTop).height(rowH).graphicsLayer { alpha = btnAlpha; clip = true }) {
+                    if (e.durationSec > 0) MusicTimeline(e, now, idle, e.canSeek, Modifier.padding(top = 14.dp).focusRequester(timeline).onFocusChanged { if (it.isFocused) last = "timeline" })
+                    Box(Modifier.padding(top = 22.dp).height(80.dp).graphicsLayer { alpha = btnAlpha }) {
                         Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             RoundButton(56.dp, false, Modifier.focusRequester(prev).focusProperties { canFocus = !idle }.onFocusChanged { if (it.isFocused) last = "prev" }, { Music.prev(e) }) { PrevTrackIcon(it, Modifier.size(26.dp)) }
                             RoundButton(72.dp, true, Modifier.focusRequester(play).focusProperties { canFocus = !idle }.onFocusChanged { if (it.isFocused) last = "play" }, { Music.playPause(e) }) {

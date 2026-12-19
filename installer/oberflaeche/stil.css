@@ -244,3 +244,66 @@ body.light { background: #E4E8EC; }
 .iconf { position: absolute; left: 0; right: 0; top: 55%; height: 0; pointer-events: none; z-index: 60; }
 .iconf i { position: absolute; top: 0; }
 @keyframes fin { from { opacity: 0; } to { opacity: 1; } }
+
+/* Music Assistant: Anleitung und animierte Vorschau (Bausteine wie im Launcher, immer dunkel) */
+.isteps { margin: 4px 0 8px; padding: 0; list-style: none; counter-reset: st; display: flex; flex-direction: column; gap: 10px; }
+.isteps li { counter-increment: st; display: flex; gap: 12px; font-size: 14px; line-height: 1.45; color: var(--dim); }
+.isteps li::before { content: counter(st); flex: none; width: 24px; height: 24px; border-radius: 50%; background: rgba(var(--ink),.10); color: rgb(var(--ink)); font: 600 12px Disp, system-ui, sans-serif; display: flex; align-items: center; justify-content: center; margin-top: -1px; }
+.isteps b { color: rgb(var(--ink)); font-weight: 600; }
+.mademo { position: fixed; inset: 0; z-index: 100; --ink: 255,255,255; --inv: #0D1220; --dim: rgba(255,255,255,.78); --surface: rgba(22,26,36,.96); --shadow: rgba(0,0,0,1); --gb: 28,31,38; --ge: rgba(255,255,255,.22); --lens: 255,255,255; --lens0: .10; --ph: #1E2330; color: #fff; font-family: Txt, system-ui, sans-serif; }
+.mademo .idemo { width: 940px; max-width: calc(100vw - 32px); padding: 20px; border-radius: 32px; background: var(--surface); box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 30px 60px -20px #000; display: flex; flex-direction: column; gap: 14px; }
+.mademo .idh { display: flex; align-items: center; gap: 12px; }
+.mademo .idh h3 { margin: 0 auto 0 4px; font: 700 20px Disp, system-ui, sans-serif; }
+.mademo .idx { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.10); box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); cursor: pointer; outline: none; }
+.mademo .idx:focus-visible, .mademo .idx:hover, .mademo .pill:focus-visible, .mademo .pill:hover { background: #fff; color: #0D1220; box-shadow: none; outline: none; }
+.mademo .pill { cursor: pointer; outline: none; display: inline-flex; align-items: center; }
+.mademo .idf { width: 900px; height: 506px; border-radius: 12px; overflow: hidden; position: relative; pointer-events: none; }
+.mademo .tv { width: 960px; height: 540px; position: relative; overflow: hidden; transform: scale(.9375); transform-origin: 0 0; background: #0B0E16; }
+.mademo .art { display: block; width: 100%; height: 100%; background: radial-gradient(60% 35% at 50% 38%, #5FD3B0 0%, transparent 70%), radial-gradient(70% 40% at 40% 55%, #7A5AE0 0%, transparent 70%), linear-gradient(#0B1530, #160F2A 70%, #07070C); }
+.mademo .idz { position: absolute; inset: 0; background: radial-gradient(80% 60% at 60% 30%, #E9A27A 0%, transparent 60%), linear-gradient(#3A2A4A, #6B4A62 55%, #241829); transform-origin: 96% 5%; will-change: transform, opacity; backface-visibility: hidden; transition: transform 1.5s cubic-bezier(.65,0,.35,1), opacity .8s ease .2s; }
+.mademo .idf.zoom .idz { transform: scale(2); }
+.mademo .idf.full .idz { opacity: 0; }
+.mademo .ibar { position: absolute; left: 24px; right: 24px; top: 20px; display: flex; justify-content: flex-end; }
+.mademo .rgrp { display: flex; align-items: center; gap: 10px; }
+.mademo .glass { border-radius: 999px; background: linear-gradient(rgba(var(--lens),var(--lens0)),rgba(var(--lens),var(--lens0))), rgba(var(--gb),.55); box-shadow: inset 0 0 0 1px var(--ge); }
+.mademo .mcap { display: none; align-items: center; padding: 5px; height: 44px; }
+.mademo .idf.pill .mcap { display: flex; animation: dmcin .7s cubic-bezier(.22,1,.36,1) both; }
+@keyframes dmcin { from { opacity: 0; transform: translateX(22px) scale(.92); } }
+.mademo .mcov { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; margin-right: 2px; position: relative; flex: none; }
+.mademo .mcov::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+.mademo .mcov.fo::after { box-shadow: inset 0 0 0 3px #fff; }
+.mademo .syscap { display: flex; align-items: center; padding: 5px 5px 5px 14px; height: 44px; }
+.mademo .clock { font: 500 15px Disp, system-ui, sans-serif; }
+.mademo .sdot { width: 4px; height: 4px; border-radius: 50%; background: rgba(255,255,255,.55); margin: 0 6px 0 8px; }
+.mademo .cbtn { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: background-color .2s; }
+.mademo .cbtn.fo { background: #fff; color: #0D1220; }
+.mademo .av { width: 26px; height: 26px; border-radius: 50%; position: relative; display: flex; align-items: center; justify-content: center; }
+.mademo .av::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: currentColor; opacity: .22; }
+.mademo .av span { font: 500 15px Disp, system-ui, sans-serif; line-height: 1; }
+.mademo .idfull { position: absolute; inset: 0; opacity: 0; transform: scale(.35); transform-origin: 62% 9%; will-change: transform, opacity; transition: opacity .5s ease, transform 1s cubic-bezier(.22,1,.36,1); }
+.mademo .idf.full .idfull { opacity: 1; transform: none; }
+.mademo .mfs { position: absolute; inset: 0; background: #000; --dim: rgba(255,255,255,.66); display: flex; align-items: center; justify-content: center; gap: 72px; padding: 0 80px; overflow: hidden; }
+.mademo .mfcw { position: relative; width: 340px; height: 340px; flex: none; }
+.mademo .mfg { position: absolute; left: 50%; top: 50%; width: 880px; height: 880px; margin: -440px 0 0 -440px; filter: blur(64px) saturate(1.9) brightness(1.25); opacity: .55; -webkit-mask-image: radial-gradient(closest-side,#000 25%,transparent 100%); mask-image: radial-gradient(closest-side,#000 25%,transparent 100%); transition: opacity 2.4s ease; will-change: opacity; transform: translateZ(0); }
+.mademo .mfc { position: relative; width: 340px; height: 340px; border-radius: 32px; overflow: hidden; box-shadow: 0 24px 50px -16px #000, inset 0 0 0 1px rgba(255,255,255,.14); }
+.mademo .mfb { position: absolute; left: 32px; top: 32px; width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,.12); display: flex; align-items: center; justify-content: center; transition: opacity 1.2s ease; }
+.mademo .mfx { flex: 1; min-width: 0; position: relative; z-index: 1; max-width: 520px; transition: transform 1.6s cubic-bezier(.4,0,.2,1); will-change: transform; }
+.mademo .mfr { font: 500 12px Disp, system-ui, sans-serif; color: var(--dim); margin-bottom: 10px; }
+.mademo .mfx h2 { font: 700 32px/38px Disp, system-ui, sans-serif; letter-spacing: -.02em; margin: 0; }
+.mademo .mfa { font-size: 17px; color: var(--dim); margin-top: 4px; }
+.mademo .mfq { display: flex; gap: 6px; margin-top: 14px; }
+.mademo .mfq span { height: 24px; padding: 0 10px; border-radius: 12px; display: inline-flex; align-items: center; font: 500 12px Disp, system-ui, sans-serif; box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); }
+.mademo .mfq .hi { background: rgba(255,255,255,.14); font-weight: 600; }
+.mademo .mft { margin-top: 14px; }
+.mademo .mft .tr { height: 6px; border-radius: 3px; background: rgba(255,255,255,.18); position: relative; overflow: hidden; }
+.mademo .mft .fill { position: absolute; left: 0; top: 0; bottom: 0; background: #fff; border-radius: 3px; }
+.mademo .mfn { display: flex; justify-content: space-between; font-size: 12px; color: var(--dim); margin-top: 8px; font-variant-numeric: tabular-nums; }
+.mademo .mfk { margin-top: 22px; }
+.mademo .mfki { display: flex; align-items: center; gap: 14px; padding: 4px 0; transition: opacity 1s ease; }
+.mademo .mfbn { width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); }
+.mademo .mfbn.big { width: 72px; height: 72px; background: rgba(255,255,255,.22); }
+.mademo .mfs.idle .mfx { transform: translateY(51px); }
+.mademo .mfs.idle .mfki, .mademo .mfs.idle .mfb { opacity: 0; }
+.mademo .mfs.idle .mfg { opacity: .22; }
+.mademo .idcap { position: absolute; left: 50%; bottom: 48px; transform: translate(-50%,12px); opacity: 0; padding: 14px 24px; border-radius: 999px; background: rgba(11,14,22,.72); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); font: 500 20px Disp, system-ui, sans-serif; white-space: nowrap; transition: opacity .6s ease, transform .6s cubic-bezier(.22,1,.36,1); }
+.mademo .idf.cap .idcap { opacity: 1; transform: translate(-50%,0); }

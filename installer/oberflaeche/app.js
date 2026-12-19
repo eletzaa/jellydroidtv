@@ -59,7 +59,7 @@ const S = {               // Fernseher und Anmeldungen
   geraet: '', verbunden: false, hersteller: '', modell: '', android: '', pakete: [], deaktiviert: [], launcherDa: false, altLauncherDa: false, instVer: null,
   jfToken: '', jfUser: '', jfUserName: '', jfDevice: '', jfServerId: '',
   seerrCookie: '', seerrUserId: -1, seerrName: '',
-  haUrl: '', haClient: '', haRefresh: '', haToken: '', haAccess: '', haTv: [], haBell: [''], haDoor: [''], haRc: [''], haSrc: {},
+  haUrl: '', haClient: '', haRefresh: '', haToken: '', haAccess: '', haTv: [], haBell: [''], haDoor: [''], haRc: [''], haSrc: {}, haMa: [''],
   sbKey: null, sbName: '', konfiguriert: [], updWahl: [], sicherOrdner: '', sicherungen: [],
 };
 const IN = {
@@ -72,7 +72,7 @@ const IN = {
   sbLearn: '', sbOk: false, sbOrder: Object.keys(SB_STANDARD), sbSize: { ...SB_STANDARD },
   jfUrl: '', jfMsg: '', jfKind: '', jfCode: '', jfLogin: 0, jfName: '', jfPw: '', qcRun: false, qcNew: false,
   seerrUrl: '', seerrMode: 0, seerrUser: '', seerrPw: '', seerrMsg: '', seerrKind: '',
-  ha: true, haUrl: '', haFound: [], haScanned: false, haMsg: '', haKind: '', haOk: false, haTv: 0, haBell: true, haBellEnt: 0, haDoor: 0, rcUse: false, haRc: 0, rcOn: true, rcIn: 0, rcOff: true,
+  ha: true, haUrl: '', haFound: [], haScanned: false, haMsg: '', haKind: '', haOk: false, haTv: 0, haBell: true, haBellEnt: 0, haDoor: 0, rcUse: false, haRc: 0, rcOn: true, rcIn: 0, rcOff: true, maUse: false, haMa: 0, maHow: false,
   upd: null, updFeat: [], backup: 0, rApps: true, rSet: true, rHome: false, rDel: false, rApk: false,
   note: '', noteKind: '',
 };
@@ -115,6 +115,12 @@ const P = {
   plus: '<path d="M12 6V18M6 12H18" stroke-width="2.6"/>',
   close: '<path d="M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5" stroke-width="2.4"/>',
   chevD: '<path d="M6.5 9.5L12 15L17.5 9.5" stroke-width="3.4"/>',
+  sidebar: '<rect x="3" y="4" width="18" height="16" rx="3" stroke-width="1.9"/><path d="M14.5 4V20" stroke-width="1.9"/>',
+  pause: '<path d="M8.5 5.5V18.5M15.5 5.5V18.5" stroke-width="3.4"/>',
+  prev: '<path d="M17.5 6L9.5 12L17.5 18Z" fill="currentColor" stroke-width="1.6"/><path d="M6 6V18" stroke-width="2.4"/>',
+  next: '<path d="M6.5 6L14.5 12L6.5 18Z" fill="currentColor" stroke-width="1.6"/><path d="M18 6V18" stroke-width="2.6"/>',
+  play: '<path d="M8 5.2V18.8L19 12Z" fill="currentColor" stroke-width="1.6"/>',
+  reset: '<path d="M4.5 12A7.5 7.5 0 1 0 7 6.4" stroke-width="2.2"/><path d="M6.5 2.8V6.8H10.5" stroke-width="2.2"/>',
   house: '<path d="M3 11L12 3.5L21 11M5.5 9.5V20H18.5V9.5M10 20V14H14V20" stroke-width="1.9"/>',
   source: '<rect x="1.92" y="3.36" width="20.16" height="13.44" rx="2.16" stroke-width="2.16"/><path d="M12 16.8V20.64M7.68 21.12H16.32M10.56 7.68L13.92 10.08L10.56 12.48" stroke-width="2.16"/>',
   airplay: '<path d="M6 17H4L3 16V5L4 4H20L21 5V16L20 17H18M12 14L17 20H7Z" stroke-width="1.8"/>',
@@ -230,12 +236,12 @@ function page(n) {
       ${iSec('Seerr')}${iField('iSeerr', 'Adresse', IN.seerrUrl, 'https://…')}
       ${iChips('seerrMode', ['Mit Jellyfin-Konto', 'Mit Seerr-Konto (E-Mail)'], IN.seerrMode)}
       <div class="igrid2">${iField('iSu', 'Benutzer', IN.seerrUser)}${iField('iSp', 'Passwort', IN.seerrPw, '', 'password', busyBtn('seerrGo', 'Anmelden', 'Melde an …'))}</div>${iNote(IN.seerrMsg, IN.seerrKind)}`;
-    case 'homeassistant': return `<h1 class="ih">Home Assistant</h1><div class="icol">${iSw('ha', 'Home Assistant in der Sidebar', IN.ha)}</div>
+    case 'homeassistant': return `<h1 class="ih">Home Assistant</h1><div class="icol">${iRow('ha', 'Nutzen Sie Home Assistant?', iVal(IN.ha, 'Ja', 'Nein'))}</div>
       ${IN.ha ? `${iField('iHa', 'Adresse', IN.haUrl, 'http://…:8123', 'text', busyBtn('haScan', `<span class="pic l">${ic('search', 14)}</span>Netzwerksuche`, 'Suche …'))}
       ${IN.haFound.length > 1 ? iChips('haPick', IN.haFound, IN.haFound.indexOf(IN.haUrl)) : ''}
       <div class="irow" id="haLoginRow"${IN.haScanned || IN.haUrl ? '' : ' hidden'}>${busyBtn('haLogin', IN.haOk ? 'Erneut anmelden' : 'Im Browser anmelden', 'Warte auf Anmeldung …', !IN.haOk)}</div>
       ${iNote(IN.haMsg, IN.haKind)}
-      ${IN.haOk ? `${iSec('Fernseher und Klingel')}<div class="icol">${S.haTv.length ? iDrop('haTv', 'Fernseher', S.haTv, 'Keiner') : iInfo('Fernseher', 'keiner gefunden')}${iSw('haBell', 'Hinweis am Fernseher, wenn es klingelt', IN.haBell)}${IN.haBell ? iDrop('haBellEnt', 'Klingel', S.haBell, 'Keine') + iDrop('haDoor', 'Türöffner', S.haDoor, 'Keiner') : ''}</div>${haReceiverHTML()}` : ''}` : ''}`;
+      ${IN.haOk ? `${iSec('Fernseher und Klingel')}<div class="icol">${S.haTv.length ? iDrop('haTv', 'Fernseher', S.haTv, 'Keiner') : iInfo('Fernseher', 'keiner gefunden')}${iSw('haBell', 'Hinweis am Fernseher, wenn es klingelt', IN.haBell)}${IN.haBell ? iDrop('haBellEnt', 'Klingel', S.haBell, 'Keine') + iDrop('haDoor', 'Türöffner', S.haDoor, 'Keiner') : ''}</div>${haReceiverHTML()}${maHTML()}` : ''}` : ''}`;
     case 'update': {
       const u = IN.upd;
       if (!u) return `<h1 class="ih">Launcher aktualisieren</h1><div class="imuted">Lese den Stand am Fernseher …</div>`;
@@ -277,13 +283,55 @@ function haText() {
     const an = IN.rcOn ? `ein${src ? ' (' + src + ')' : ''}` : '', aus = IN.rcOff ? 'aus' : '';
     if (an || aus) return `Home Assistant wird eingerichtet, Receiver schaltet mit dem Fernseher ${[an, aus].filter(Boolean).join(' und ')}`;
   }
-  return 'Home Assistant wird eingerichtet';
+  return 'Home Assistant wird eingerichtet' + (IN.maUse && S.haMa[IN.haMa] ? ', Musikplayer über Music Assistant' : '');
 }
 // Receiver (V1.22): schaltet mit dem Fernseher ein/aus; Quelle für den Musikplayer der Leiste
 const haSources = () => [''].concat(S.haSrc[S.haRc[IN.haRc]] || []);
 function haReceiverHTML() {
   return `${iSec('Receiver')}<div class="icol">${iSw('rcUse', 'Receiver verwenden', IN.rcUse)}${IN.rcUse ? iDrop('haRc', 'Receiver', S.haRc, 'Keiner') + iSw('rcOn', 'Mit dem Fernseher einschalten', IN.rcOn)
     + iDrop('rcIn', 'Eingang', haSources(), 'Keiner') + iSw('rcOff', 'Mit dem Fernseher ausschalten', IN.rcOff) : ''}</div>`;
+}
+// Musikplayer in Jellydroid (V1.23): Kapsel und Vollbild über Music Assistant, mit Anleitung und Vorschau
+const MA_HOW = [
+  '<b>Music Assistant</b> in Home Assistant installieren (App bzw. Add-on) und die Integration „Music Assistant“ hinzufügen.',
+  '<b>Receiver als Player:</b> Einstellungen › Player › Anbieter hinzufügen, zum Beispiel <b>HEOS</b> für Marantz und Denon.',
+  '<b>Spotify:</b> Einstellungen › Musik › Musikquelle hinzufügen › Spotify. Für Lossless mit <b>Spotify Soloist</b> einrichten: API-Schlüssel auf developer.spotify.com erzeugen und einfügen, Streaming-Qualität „Lossless“. Ohne Soloist gibt es nur 320 kbit/s.',
+  '<b>Spotify-App:</b> Anbieter „Spotify Connect“ für den Receiver-Player hinzufügen. Er erscheint dann in der Lautsprecherauswahl von Spotify.',
+  '<b>Tidal:</b> Musikquelle Tidal hinzufügen, Qualität „Max“ (bis 24 Bit · 192 kHz). Abspielen aus Music Assistant, Tidal Connect gibt es dort nicht.',
+];
+function maHTML() {
+  return `${iSec('Music Assistant')}<div class="icol">${iSw('maUse', 'Musikplayer in Jellydroid', IN.maUse)}${IN.maUse ? (S.haMa.length > 1 ? iDrop('haMa', 'Player', S.haMa, 'Keiner') : iInfo('Player', 'keiner gefunden')) : ''}${iMore('maHow', 'Einrichtung in Music Assistant', IN.maHow)}</div>
+    ${IN.maHow ? `<ol class="isteps">${MA_HOW.map(x => `<li><span>${x}</span></li>`).join('')}</ol>` : ''}
+    <div class="irow">${iBtn('maDemo', `<span class="pic l">${ic('play', 14)}</span>Vorschau Music Assistant`)}</div>`;
+}
+/* Vorschau (animiert): Hinweis > Zoom zur Leiste > Musik-Kapsel kommt > Fokus vom Profilbild aufs Cover
+   > Vollbild öffnet sich > nach 10 s ruhiger. Liegt außerhalb von #app, damit Neuzeichnen sie nicht unterbricht. */
+let demoT = [];
+function demoClose() { demoT.forEach(clearTimeout); demoT = []; document.getElementById('mademo')?.remove(); document.querySelector('#app [data-a="maDemo"]')?.focus(); }
+function demoOpen() {
+  demoClose();
+  const now = new Date(), hm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  const el = document.createElement('div');
+  el.id = 'mademo'; el.className = 'iscrim mademo';
+  el.innerHTML = `<div class="idemo" role="dialog" aria-label="Vorschau Music Assistant"><div class="idh"><h3>Vorschau</h3>${iBtn('demoAgain', `<span class="pic l">${ic('reset', 14)}</span>Nochmal`)}<div class="idx" data-a="demoX" tabindex="0" title="Schließen">${ic('close', 16)}</div></div>
+    <div class="idf"><div class="tv"><div class="idz"><div class="ibar"><div class="rgrp"><div class="glass mcap"><div class="mcov"><i class="art"></i></div><div class="cbtn">${ic('prev', 16)}</div><div class="cbtn">${ic('pause', 16)}</div><div class="cbtn">${ic('next', 16)}</div></div>
+      <div class="glass syscap"><span class="clock">${hm}</span><span class="sdot"></span><div class="cbtn fo dav"><span class="av"><span>•</span></span></div><div class="cbtn">${ic('sidebar', 16)}</div><div class="cbtn">${ic('house', 16)}</div></div></div></div></div>
+      <div class="idfull"><div class="mfs"><div class="back48 mfb">${ic('back', 20)}</div><div class="mfcw"><i class="art mfg"></i><div class="mfc"><i class="art"></i></div></div>
+        <div class="mfx"><div class="mfr">Receiver</div><h2>Weit weg von hier</h2><div class="mfa">Beispiel-Interpret</div><div class="mfq"><span class="hi">FLAC</span><span>24 Bit · 96 kHz</span><span>4,1 Mbit/s</span></div>
+        <div class="mft"><div class="tr"><i class="fill" style="width:32%"></i></div><div class="mfn"><span>1:08</span><span>3:34</span></div></div>
+        <div class="mfk"><div class="mfki"><div class="mfbn">${ic('prev', 26)}</div><div class="mfbn big">${ic('pause', 32)}</div><div class="mfbn">${ic('next', 26)}</div></div></div></div></div></div>
+      <div class="idcap">Wiedergabe vom Handy oder über Music Assistant auf Receiver starten</div></div></div></div>`;
+  el.addEventListener('click', e => { const a = e.target.closest('[data-a]')?.dataset.a; if (a === 'demoX' || e.target === el) demoClose(); if (a === 'demoAgain') demoOpen(); });
+  el.addEventListener('keydown', e => { if (e.key === 'Escape') demoClose(); if (e.key === 'Enter') { const a = document.activeElement?.dataset?.a; if (a === 'demoX') demoClose(); if (a === 'demoAgain') demoOpen(); } });
+  document.body.appendChild(el);
+  const f = el.querySelector('.idf'), at = (ms, fn) => demoT.push(setTimeout(fn, ms));
+  el.querySelector('[data-a="demoX"]').focus();
+  at(300, () => f.classList.add('cap'));
+  at(2600, () => f.classList.add('zoom'));
+  at(4200, () => f.classList.add('pill'));
+  at(5800, () => { el.querySelector('.dav').classList.remove('fo'); el.querySelector('.mcov').classList.add('fo'); });
+  at(6900, () => { f.classList.remove('cap'); f.classList.add('full'); });
+  at(16900, () => el.querySelector('.mfs').classList.add('idle'));
 }
 // Zusammenfassung in der Reihenfolge der Schritte. Ausgeführt wird trotzdem zuerst die Sicherung.
 function plan() {
@@ -398,6 +446,7 @@ function leave(n) {
   if (n === 'sidebar') m.sbKacheln = sbFormat();
   if (n === 'airplay') { m.airplay = IN.airplay; m.airplayName = (IN.airName || '').trim() || 'Jellydroid'; IN.airName = m.airplayName; }
   if (n === 'konten') { IN.jfUrl = normUrl(IN.jfUrl); IN.seerrUrl = normUrl(IN.seerrUrl); m.seerrUser = IN.seerrUser; m.seerrArt = IN.seerrMode ? 'lokal' : 'jellyfin'; IN.qcRun = false; IN.jfCode = ''; }
+  if (n === 'homeassistant') { m.maUse = IN.maUse; if (S.haMa.length > 1) m.haMa = S.haMa[IN.haMa] || ''; }
   if (n === 'homeassistant') { m.rcUse = IN.rcUse; m.rcOn = IN.rcOn; m.rcOff = IN.rcOff; if (S.haRc.length > 1) { m.haRc = S.haRc[IN.haRc] || ''; m.rcIn = haSources()[IN.rcIn] || ''; } }
   if (n === 'homeassistant') { m.ha = IN.ha; m.haPopup = IN.haBell; if (S.haTv.length) m.haTv = S.haTv[IN.haTv] || ''; m.haBell = S.haBell[IN.haBellEnt] || ''; m.haDoor = S.haDoor[IN.haDoor] || ''; }
   saveMerk();
@@ -459,6 +508,8 @@ async function act(a) {
     case 'haLogin': return job(k, doHaLogin);
     case 'haBell': IN.haBell = !IN.haBell; break;
     case 'rcUse': case 'rcOn': case 'rcOff': IN[k] = !IN[k]; break;
+    case 'maUse': case 'maHow': IN[k] = !IN[k]; break;
+    case 'maDemo': return demoOpen();
     case 'feat': IN.updFeat[n] = !IN.updFeat[n]; break;
     case 'bk': IN.backup = n; await diffSicherung(); break;
     case 'rApps': case 'rSet': case 'rHome': case 'rApk': IN[k] = !IN[k]; break;
@@ -710,6 +761,8 @@ async function haListen() {
   IN.haBellEnt = wahl(S.haBell, M().haBell, /ding|klingel|doorbell/i);
   IN.haDoor = wahl(S.haDoor, M().haDoor, /intercom|door|tuer|tür/i);
   S.haRc = [''].concat(S.haTv);
+  S.haMa = [''].concat(st.filter(e => e.entity_id.startsWith('media_player.') && 'mass_player_type' in (e.attributes || {})).map(e => e.entity_id));
+  IN.haMa = wahl(S.haMa, M().haMa, /marantz|denon|receiver|heos|avr/i);
   S.haSrc = {}; st.filter(e => e.entity_id.startsWith('media_player.')).forEach(e => { const l = (e.attributes || {}).source_list; if (Array.isArray(l)) S.haSrc[e.entity_id] = l.map(String); });
   IN.haRc = wahl(S.haRc, M().haRc, /marantz|denon|yamaha|onkyo|receiver|avr|heos|sonos/i);
   if (!M().haRc && !S.haSrc[S.haRc[IN.haRc]]) IN.haRc = 0;
@@ -980,6 +1033,8 @@ async function addFunktionSetup(setup, key) {
       const ha = { media_player: S.haTv[IN.haTv] || m.haTv || '', doorbell_popup: !!IN.haBell, doorbell_event: IN.haBell ? (S.haBell[IN.haBellEnt] ?? m.haBell ?? '') : '', door_button: S.haDoor[IN.haDoor] ?? m.haDoor ?? '' };
       Object.assign(ha, { receiver_use: !!IN.rcUse, receiver_on: !!IN.rcOn, receiver_off: !!IN.rcOff });
       if (IN.rcUse) Object.assign(ha, { receiver: S.haRc[IN.haRc] || m.haRc || '', receiver_source: haSources()[IN.rcIn] || m.rcIn || '' });
+      ha.ma_use = !!IN.maUse;
+      if (IN.maUse) ha.ma_player = S.haMa[IN.haMa] || m.haMa || '';
       if (S.haUrl && S.haRefresh) Object.assign(ha, { url: S.haUrl, client_id: S.haClient, refresh_token: S.haRefresh });
       else if (S.haUrl && S.haToken) Object.assign(ha, { url: S.haUrl, token: S.haToken });
       setup.homeassistant = ha;
@@ -1242,6 +1297,7 @@ function vorbelegen() {
   IN.airplay = m.airplay !== false; IN.airName = m.airplayName || 'Jellydroid';
   IN.ha = m.ha !== false; IN.haBell = m.haPopup !== false;
   IN.rcUse = m.rcUse === true; IN.rcOn = m.rcOn !== false; IN.rcOff = m.rcOff !== false;
+  IN.maUse = m.maUse === true;
   IN.seerrUser = m.seerrUser || ''; IN.seerrMode = m.seerrArt === 'lokal' ? 1 : 0;
 }
 
