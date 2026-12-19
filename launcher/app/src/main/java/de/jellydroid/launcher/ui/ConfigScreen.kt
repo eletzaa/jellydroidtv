@@ -319,20 +319,20 @@ private fun HomeAssistantPage(fr: FocusRequester, onBack: () -> Unit) {
         ToggleRow("Receiver verwenden", prefs.receiverUse) { prefs.setBool("receiver_use", it); tick++ }
         if (prefs.receiverUse) {
             val tv = prefs.mediaPlayer
-            dd("haRc", "Receiver", ha.mediaPlayers.filter { it.first != tv }, prefs.receiver, if (prefs.receiver.isBlank()) "nicht gewählt" else null) { prefs.set("receiver", it) }
+            dd("haRc", "Receiver", ha.mediaPlayers.filter { it.first != tv && canSwitch(it.first) }, prefs.receiver, if (prefs.receiver.isBlank()) "nicht gewählt" else null) { prefs.set("receiver", it) }
             ToggleRow("Mit dem Fernseher einschalten", prefs.receiverOn) { prefs.setBool("receiver_on", it); tick++ }
             val sources = ha.sourcesOf(prefs.receiver).map { it to it }
             dd("haRcIn", "Eingang", sources, prefs.receiverSource, if (prefs.receiverSource.isBlank()) "nicht gewählt" else null) { prefs.set("receiver_source", it) }
             ToggleRow("Mit dem Fernseher ausschalten", prefs.receiverOff) { prefs.setBool("receiver_off", it); tick++ }
-        }
-        Section("Music Assistant")
-        ToggleRow("Musikplayer in Jellydroid", prefs.maUse) { prefs.setBool("ma_use", it); tick++ }
-        if (prefs.maUse) {
-            // Nur Player von Music Assistant (Attribut mass_player_type)
-            val players = ha.mediaPlayers.filter { de.jellydroid.launcher.home.HomeAssistant.states[it.first]?.attrs?.has("mass_player_type") == true }
-            dd("haMa", "Music Assistant Player", players, prefs.maPlayer, if (prefs.maPlayer.isBlank()) "nicht gewählt" else null) { prefs.set("ma_player", it) }
+            ToggleRow("Musikplayer in Jellydroid", prefs.maUse) { prefs.setBool("ma_use", it); tick++ }
         }
     }
+}
+
+/** Nur Player, die ein- und ausschalten können (TURN_ON 128, TURN_OFF 256); ohne Angabe bleibt er in der Liste. */
+private fun canSwitch(id: String): Boolean {
+    val f = de.jellydroid.launcher.home.HomeAssistant.states[id]?.attrs?.optLong("supported_features", -1L) ?: -1L
+    return f < 0 || (f and 384L) == 384L
 }
 
 // ---------- Bausteine nach der Radius-Regel (außen = innen + Abstand) ----------
