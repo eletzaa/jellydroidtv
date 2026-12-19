@@ -150,9 +150,11 @@ const iChk = (act, l, on, cls = '') => iRow(act, l, `<span class="ichk${on ? ' o
 const iMore = (act, l, open) => iRow(act, ie(l), `<span class="nav imore${open ? ' up' : ''}">${ic('chevD', 15)}</span>`);
 const iTrash = on => `<span class="itrash${on ? ' on' : ''}" title="${on ? 'Wird entfernt' : 'Entfernen'}">${ic('trash', 17)}</span>`;
 // Aufklappliste (Home-Assistant-Entitäten): key = Feld in IN, list = Einträge, leer = Text für ''
-function iDrop(key, l, list, leer) {
+// i-Symbol mit Erklärung beim Darüberfahren bzw. Fokus
+const iTip = t => `<span class="itip" data-a="tip" data-tip="${ie(t)}" tabindex="0" aria-label="${ie(t)}">${ic('info', 16)}</span>`;
+function iDrop(key, l, list, leer, tip) {
   const v = IN[key], open = IN.dd === key, t = x => x ? x : leer;
-  return `<div class="idd${open ? ' open' : ''}">${iRow('dd:' + key, ie(l), `<span class="iddv">${ie(t(list[v]))}<i>${ic('chevD', 12)}</i></span>`)}
+  return `<div class="idd${open ? ' open' : ''}">${iRow('dd:' + key, `<span class="ilt">${ie(l)}${tip ? iTip(tip) : ''}</span>`, `<span class="iddv">${ie(t(list[v]))}<i>${ic('chevD', 12)}</i></span>`)}
     ${open ? `<div class="iddl">${list.map((x, i) => `<div class="iddo${i === v ? ' sel' : ''}" data-a="ddSel:${key}:${i}" tabindex="0">${ie(t(x))}${i === v ? ic('check', 14) : ''}</div>`).join('')}</div>` : ''}</div>`;
 }
 const busyBtn = (act, t, tBusy, p) => iBtn(act, IN.busy === act ? tBusy : t, p, IN.busy && IN.busy !== act ? '' : IN.busy === act ? ' busy' : '');
@@ -299,8 +301,9 @@ const MA_HOW = [
   '<b>Spotify-App:</b> Anbieter „Spotify Connect“ für den Receiver-Player hinzufügen. Er erscheint dann in der Lautsprecherauswahl von Spotify.',
   '<b>Tidal:</b> Musikquelle Tidal hinzufügen, Qualität „Max“ (bis 24 Bit · 192 kHz). Abspielen aus Music Assistant, Tidal Connect gibt es dort nicht.',
 ];
+const MA_TIP = 'Das Wiedergabegerät in Music Assistant, auf dem die Musik läuft, meist Ihr Receiver (z. B. Marantz). Gemeint ist der Eintrag, den Music Assistant in Home Assistant anlegt, nicht der gleichnamige Eintrag der HEOS- oder Denon-Integration. Nur bei Wiedergabe über dieses Gerät zeigt Jellydroid Titel, Cover, Zeitleiste und Qualität. Fehlt Ihr Gerät, ist der Eintrag in Home Assistant vielleicht deaktiviert: Einstellungen › Geräte & Dienste › Music Assistant › Gerät › Entitäten.';
 function maHTML() {
-  return `${iSec('Music Assistant')}<div class="icol">${iSw('maUse', 'Musikplayer in Jellydroid', IN.maUse)}${IN.maUse ? (S.haMa.length > 1 ? iDrop('haMa', 'Player', S.haMa, 'Keiner') : iInfo('Player', 'keiner gefunden')) : ''}${iMore('maHow', 'Einrichtung in Music Assistant', IN.maHow)}</div>
+  return `${iSec('Music Assistant')}<div class="icol">${iSw('maUse', 'Musikplayer in Jellydroid', IN.maUse)}${IN.maUse ? (S.haMa.length > 1 ? iDrop('haMa', 'Music Assistant Player', S.haMa, 'Keiner', MA_TIP) : iRow('', `<span class="ilt">Music Assistant Player${iTip(MA_TIP)}</span>`, '<span class="v">keiner gefunden</span>')) : ''}${iMore('maHow', 'Einrichtung in Music Assistant', IN.maHow)}</div>
     ${IN.maHow ? `<ol class="isteps">${MA_HOW.map(x => `<li><span>${x}</span></li>`).join('')}</ol>` : ''}
     <div class="irow">${iBtn('maDemo', `<span class="pic l">${ic('play', 14)}</span>Vorschau Music Assistant`)}</div>`;
 }
@@ -1302,6 +1305,22 @@ function vorbelegen() {
 }
 
 /* ---------- Start ---------- */
+// i-Erklärung: eine Blase direkt im body (Zeilen schneiden sonst ab), über bzw. unter dem Symbol
+function tipShow(e) {
+  const t = e.target.closest?.('.itip'); if (!t) return;
+  let b = document.getElementById('itipg');
+  if (!b) { b = document.createElement('div'); b.id = 'itipg'; b.className = 'itipb'; document.body.appendChild(b); }
+  b.textContent = t.dataset.tip;
+  const r = t.getBoundingClientRect(), w = 340, h = b.offsetHeight;
+  const x = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2));
+  b.style.left = x + 'px'; b.style.top = (r.top - h - 10 > 12 ? r.top - h - 10 : r.bottom + 10) + 'px';
+  b.classList.add('on');
+}
+function tipHide(e) { if (e.target.closest?.('.itip')) document.getElementById('itipg')?.classList.remove('on'); }
+document.addEventListener('mouseover', tipShow);
+document.addEventListener('focusin', tipShow);
+document.addEventListener('mouseout', tipHide);
+document.addEventListener('focusout', tipHide);
 document.addEventListener('click', e => {
   const el = e.target.closest('#app [data-a]');
   if (!el && IN.dd && !e.target.closest('#app .idd')) { IN.dd = ''; render(); return; }
