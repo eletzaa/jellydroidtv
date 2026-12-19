@@ -72,7 +72,7 @@ const IN = {
   sbLearn: '', sbOk: false, sbOrder: Object.keys(SB_STANDARD), sbSize: { ...SB_STANDARD },
   jfUrl: '', jfMsg: '', jfKind: '', jfCode: '', jfLogin: 0, jfName: '', jfPw: '', qcRun: false, qcNew: false,
   seerrUrl: '', seerrMode: 0, seerrUser: '', seerrPw: '', seerrMsg: '', seerrKind: '',
-  ha: true, haUrl: '', haFound: [], haScanned: false, haMsg: '', haKind: '', haOk: false, haTv: 0, haBell: true, haBellEnt: 0, haDoor: 0, rcUse: false, haRc: 0, rcOn: true, rcIn: 0, rcOff: true, maUse: false, maHow: false,
+  ha: true, haUrl: '', haFound: [], haScanned: false, haMsg: '', haKind: '', haOk: false, haTv: 0, haBell: true, haBellEnt: 0, haDoor: 0, rcUse: false, haRc: 0, rcOn: true, rcIn: 0, rcOff: true, maUse: false,
   upd: null, updFeat: [], backup: 0, rApps: true, rSet: true, rHome: false, rDel: false, rApk: false,
   note: '', noteKind: '',
 };
@@ -296,17 +296,8 @@ function haReceiverHTML() {
     + iDrop('rcIn', 'Eingang', haSources(), 'Keiner') + iSw('rcOff', 'Mit dem Fernseher ausschalten', IN.rcOff) + iSw('maUse', 'Musikplayer in Jellydroid', IN.maUse) : ''}</div>`;
 }
 // Musikplayer in Jellydroid (V1.23): Kapsel und Vollbild über Music Assistant, mit Anleitung und Vorschau
-const MA_HOW = [
-  '<b>Music Assistant</b> in Home Assistant installieren (App bzw. Add-on) und die Integration „Music Assistant“ hinzufügen.',
-  '<b>Receiver als Player:</b> Einstellungen › Player › Anbieter hinzufügen, zum Beispiel <b>HEOS</b> für Marantz und Denon.',
-  '<b>Spotify:</b> Einstellungen › Musik › Musikquelle hinzufügen › Spotify. Für Lossless mit <b>Spotify Soloist</b> einrichten: API-Schlüssel auf developer.spotify.com erzeugen und einfügen, Streaming-Qualität „Lossless“. Ohne Soloist gibt es nur 320 kbit/s.',
-  '<b>Spotify-App:</b> Anbieter „Spotify Connect“ für den Receiver-Player hinzufügen. Er erscheint dann in der Lautsprecherauswahl von Spotify.',
-  '<b>Tidal:</b> Musikquelle Tidal hinzufügen, Qualität „Max“ (bis 24 Bit · 192 kHz). Abspielen aus Music Assistant, Tidal Connect gibt es dort nicht.',
-];
 function maHTML() {
-  return `${iSec('Music Assistant')}<div class="icol">${iMore('maHow', 'Einrichtung in Music Assistant', IN.maHow)}</div>
-    ${IN.maHow ? `<ol class="isteps">${MA_HOW.map(x => `<li><span>${x}</span></li>`).join('')}</ol>` : ''}
-    <div class="irow">${iBtn('maDemo', `<span class="pic l">${ic('play', 14)}</span>Vorschau Music Assistant`)}</div>`;
+  return `${iSec('Music Assistant')}<div class="irow">${iBtn('maDemo', `<span class="pic l">${ic('play', 14)}</span>Vorschau Music Assistant`)}</div>`;
 }
 /* Vorschau (animiert): Hinweis > Zoom zur Leiste > Musik-Kapsel kommt > Fokus vom Profilbild aufs Cover
    > Vollbild öffnet sich > nach 10 s ruhiger. Liegt außerhalb von #app, damit Neuzeichnen sie nicht unterbricht. */
@@ -321,7 +312,7 @@ function demoOpen() {
     <div class="idf"><div class="tv"><div class="idz"><div class="ibar"><div class="rgrp"><div class="glass mcap"><div class="mcov"><i class="art"></i></div><div class="cbtn">${ic('prev', 16)}</div><div class="cbtn">${ic('pause', 16)}</div><div class="cbtn">${ic('next', 16)}</div></div>
       <div class="glass syscap"><span class="clock">${hm}</span><span class="sdot"></span><div class="cbtn fo dav"><span class="av"><span>•</span></span></div><div class="cbtn">${ic('sidebar', 16)}</div><div class="cbtn">${ic('house', 16)}</div></div></div></div></div>
       <div class="idfull"><div class="mfs"><div class="back48 mfb">${ic('back', 20)}</div><div class="mfcw"><i class="art mfg"></i><div class="mfc"><i class="art"></i></div></div>
-        <div class="mfx"><div class="mfr">Receiver</div><h2>Weit weg von hier</h2><div class="mfa">Beispiel-Interpret</div><div class="mfq"><span class="hi">FLAC</span><span>24 Bit · 96 kHz</span><span>4,1 Mbit/s</span></div>
+        <div class="mfx"><div class="mfr">Receiver</div><h2>Weit weg von hier</h2><div class="mfa">Beispiel-Interpret</div>
         <div class="mft"><div class="tr"><i class="fill" style="width:32%"></i></div><div class="mfn"><span>1:08</span><span>3:34</span></div></div>
         <div class="mfk"><div class="mfki"><div class="mfbn">${ic('prev', 26)}</div><div class="mfbn big">${ic('pause', 32)}</div><div class="mfbn">${ic('next', 26)}</div></div></div></div></div></div>
       <div class="idcap">Wiedergabe vom Handy oder über Music Assistant auf Receiver starten</div></div></div></div>`;
@@ -512,7 +503,7 @@ async function act(a) {
     case 'haLogin': return job(k, doHaLogin);
     case 'haBell': IN.haBell = !IN.haBell; break;
     case 'rcUse': case 'rcOn': case 'rcOff': IN[k] = !IN[k]; break;
-    case 'maUse': case 'maHow': IN[k] = !IN[k]; break;
+    case 'maUse': IN[k] = !IN[k]; break;
     case 'maDemo': return demoOpen();
     case 'feat': IN.updFeat[n] = !IN.updFeat[n]; break;
     case 'bk': IN.backup = n; await diffSicherung(); break;
