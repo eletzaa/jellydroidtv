@@ -282,6 +282,20 @@ object HomeAssistant {
         }
     }
 
+    /** Dienst mit Antwort (return_response), z. B. music_assistant.get_queue; onResponse bekommt "response" oder null. */
+    fun callWithResponse(domain: String, service: String, entityId: String, data: JSONObject = JSONObject(), onResponse: (JSONObject?) -> Unit) {
+        val socket = ws ?: return onResponse(null)
+        send(socket, "call_service", JSONObject()
+            .put("domain", domain).put("service", service)
+            .put("service_data", data)
+            .put("target", JSONObject().put("entity_id", entityId))
+            .put("return_response", true)) { r ->
+            val resp = r.optJSONObject("result")?.optJSONObject("response")
+            if (resp == null) Log.w(TAG, "$domain.$service ohne Antwort: ${r.optJSONObject("error")}")
+            onResponse(resp)
+        }
+    }
+
     /** Eingänge eines media_player (source_list), z. B. für die Receiver-Auswahl. */
     fun sourcesOf(id: String): List<String> {
         val a = states[id]?.attrs?.optJSONArray("source_list") ?: return emptyList()
