@@ -7,6 +7,7 @@ import android.content.IntentFilter
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import de.jellydroid.launcher.music.Music.onTvInput
 
 /**
  * Receiver mit dem Fernseher schalten (Konfiguration › Home Assistant › Receiver).
@@ -49,7 +50,8 @@ object ReceiverPower {
         fun attempt() {
             if (my != job) return
             if (HomeAssistant.status == HaStatus.Ready) {
-                HomeAssistant.call("media_player", "turn_on", id)
+                // HEOS kann nicht einschalten (kein TURN_ON); dort weckt die Eingangswahl den Receiver
+                if (supports(id, TURN_ON)) HomeAssistant.call("media_player", "turn_on", id)
                 if (source.isNotBlank()) {
                     // Manche Receiver nehmen die Quelle erst an, wenn sie wach sind
                     main.postDelayed({
@@ -64,6 +66,11 @@ object ReceiverPower {
         attempt()
     }
 
+    private const val TURN_ON = 128L
+    private const val TURN_OFF = 256L
+    private fun supports(id: String, f: Long) =
+        (HomeAssistant.states[id]?.attrs?.optLong("supported_features", -1L) ?: -1L).let { it < 0 || it and f != 0L }
+
     fun tvOff(context: Context) {
         val app = context.applicationContext
         val p = HaPrefs(app)
@@ -71,10 +78,14 @@ object ReceiverPower {
         job++
         val e = HomeAssistant.states[p.receiver] ?: return
         if (e.state == "off" || !e.available) return
-        val src = e.attrs.optString("source")
-        // Nur ausschalten, wenn er noch auf dem Fernseh-Eingang steht
-        if (p.receiverSource.isNotBlank() && src.isNotBlank() && src != p.receiverSource) {
-            Log.i(TAG, "Fernseher aus: ${p.receiver} bleibt an (Quelle $src)")
+        // Nur ausschalten, wenn er noch auf dem Fernseh-Eingang steht (bei Musik über Music Assistant
+        // meldet HEOS keine Quelle, nur „Url Stream“: dann bleibt er an)
+        if (!e.onTvInput(p)) {
+            Log.i(TAG, "Fernseher aus: ${p.receiver} bleibt an (${e.attrs.optString("source").ifBlank { e.attrs.optString("media_title") }})")
+            return
+        }
+        if (!supports(p.receiver, TURN_OFF)) {
+            Log.w(TAG, "Fernseher aus: ${p.receiver} kann nicht ausschalten (z. B. HEOS), Denon-AVR-Eintrag wählen")
             return
         }
         Log.i(TAG, "Fernseher aus: ${p.receiver} ausschalten")
