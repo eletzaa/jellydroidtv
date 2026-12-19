@@ -18,3 +18,4 @@ sidebarkacheln	1.20	Sidebar-Kacheln (Größe, Reihenfolge, Audioausgang)	sidebar
 receiver	1.22	Receiver mit dem Fernseher ein- und ausschalten	homeassistant
 musikplayer	1.22	Musikplayer in der Leiste (Musik über den Receiver)	homeassistant
 aufklapplisten	1.22	Aufklapplisten in der Konfiguration, Player-Einstellungen in einer Liste	-
+musicassistant	1.23	Musikplayer über Music Assistant	homeassistant

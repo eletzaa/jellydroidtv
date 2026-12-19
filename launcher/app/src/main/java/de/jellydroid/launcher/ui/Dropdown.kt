@@ -182,7 +182,7 @@ fun DropdownValue(text: String, rowFocused: Boolean, open: Boolean) {
  * Zurück schließt ohne Änderung. Die Liste überlagert die Felder darunter (346 breit, 8 vom rechten Rand).
  */
 @Composable
-fun DropdownRow(key: String, label: String, options: List<String>, current: Int, modifier: Modifier = Modifier, onPick: (Int) -> Unit) {
+fun DropdownRow(key: String, label: String, options: List<String>, current: Int, modifier: Modifier = Modifier, fullWidth: Boolean = false, onPick: (Int) -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val open = Dropdowns.open == key
@@ -212,10 +212,11 @@ fun DropdownRow(key: String, label: String, options: List<String>, current: Int,
                 onPick = { i -> Dropdowns.open = null; if (i != current) onPick(i) },
                 onClose = { Dropdowns.open = null },
                 modifier = Modifier.layout { m, c ->
-                    val w = minOf(346.dp.roundToPx(), c.maxWidth)
+                    // Konfiguration 346 breit rechtsbündig, im Player-Seitenfeld über die volle Breite
+                    val w = if (fullWidth) c.maxWidth else minOf(346.dp.roundToPx(), c.maxWidth)
                     val p = m.measure(Constraints(minWidth = w, maxWidth = w, maxHeight = Constraints.Infinity))
                     // Größe 0: die Zeile behält ihre Höhe, die Liste liegt über den Feldern darunter
-                    layout(0, 0) { p.place(c.maxWidth - w - 8.dp.roundToPx(), 44.dp.roundToPx()) }
+                    layout(0, 0) { p.place(if (fullWidth) 0 else c.maxWidth - w - 8.dp.roundToPx(), 44.dp.roundToPx()) }
                 },
             )
         }

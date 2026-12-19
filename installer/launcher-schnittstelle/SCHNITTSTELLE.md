@@ -38,10 +38,12 @@ Alle Felder sind optional. Fehlt ein Feld, bleibt der bisherige Wert.
     "door_button": "button.haustuer_oeffnen",   // Türöffner: button.* (press) oder lock.* (unlock)
     "default_room": "wohnzimmer",              // ab V1.8: Standardraum (area_id), leer = zuletzt gewählter
     "receiver_use": true,                      // ab V1.22: Receiver mit dem Fernseher schalten (Standard aus)
-    "receiver": "media_player.receiver",       // Receiver; über ihn laufende Musik zeigt die Leiste als Musikplayer
+    "receiver": "media_player.receiver",       // Receiver; Rückfall für den Musikplayer (direkt am Receiver, ohne Spulen/Qualität)
     "receiver_on": true,                       // mit dem Fernseher einschalten
     "receiver_source": "TV Audio",             // Eingang beim Einschalten (aus source_list)
-    "receiver_off": true                       // mit dem Fernseher ausschalten, nur wenn noch auf diesem Eingang
+    "receiver_off": true,                      // mit dem Fernseher ausschalten, nur wenn noch auf diesem Eingang
+    "ma_use": true,                            // ab V1.23: Musikplayer in Jellydroid (Standard aus)
+    "ma_player": "media_player.receiver_ma"    // Music-Assistant-Player (Attribut mass_player_type)
   }
 }
 ```

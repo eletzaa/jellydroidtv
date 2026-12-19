@@ -74,6 +74,7 @@ import androidx.tv.material3.Text
 import de.jellydroid.launcher.home.HaEntity
 import de.jellydroid.launcher.jellyfin.ImageCache
 import de.jellydroid.launcher.music.Music.artist
+import de.jellydroid.launcher.music.Music.canSeek
 import de.jellydroid.launcher.music.Music.cover
 import de.jellydroid.launcher.music.Music.durationSec
 import de.jellydroid.launcher.music.Music.positionSec
@@ -158,7 +159,7 @@ private val GlowFilter: ColorFilter = run {
 /**
  * Vollbild-Player: tiefschwarz, links das Cover (340, Radius 32) mit Schimmer seiner Farben,
  * rechts Receiver, Titel, Künstler, Qualitäts-Chips, Zeitleiste und Knöpfe.
- * Nach 10 s ohne Taste blenden Zurück und die Knopfreihe aus, der Schimmer wird schwächer (.32);
+ * Nach 10 s ohne Taste blenden Zurück und die Knopfreihe aus, der Schimmer wird schwächer (.55 -> .22);
  * jede Taste weckt auf und wirkt normal.
  */
 @Composable
@@ -167,6 +168,8 @@ fun MusicFullscreen(onClose: () -> Unit) {
     val e = Music.active(context)
     // Läuft nichts mehr über den Receiver, schließt sich der Player
     LaunchedEffect(e == null) { if (e == null) { delay(1500); if (Music.active(context) == null) onClose() } }
+    // Qualität kommt bei Music Assistant per get_queue (nicht als Attribut)
+    LaunchedEffect(e?.id, e?.title) { e?.let { Music.loadQuality(it) } }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         if (e == null) { Box(Modifier.fillMaxSize().background(Color.Black)); return@Dialog }
         var idle by remember { mutableStateOf(false) }
@@ -198,10 +201,11 @@ fun MusicFullscreen(onClose: () -> Unit) {
         var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
         LaunchedEffect(Unit) { while (true) { delay(500); now = System.currentTimeMillis() } }
 
-        val glow by animateFloatAsState(if (idle) .32f else .9f, tween(2400), label = "glow")
+        val glow by animateFloatAsState(if (idle) .22f else .55f, tween(2400), label = "glow")
         val btnAlpha by animateFloatAsState(if (idle) 0f else 1f, tween(if (idle) 1200 else 600), label = "btn")
-        val rowH by animateDpAsState(if (idle) 0.dp else 80.dp, tween(1600, easing = Ease), label = "rowH")
-        val rowTop by animateDpAsState(if (idle) 0.dp else 22.dp, tween(1600, easing = Ease), label = "rowTop")
+        // Ruhezustand: Knöpfe blenden an Ort und Stelle aus, der ganze Infoblock gleitet als Einheit
+        // um die halbe Knopfreihe (22 + 80) / 2 = 51 nach unten, mittig zum Cover (nur Grafikebene, kein Layout)
+        val shift by animateDpAsState(if (idle) 51.dp else 0.dp, tween(1600, easing = Ease), label = "shift")
         val url = e.cover(context)
 
         Box(
@@ -250,7 +254,7 @@ fun MusicFullscreen(onClose: () -> Unit) {
                         Box(Modifier.fillMaxSize().border(1.dp, Color.White.copy(alpha = .14f), RoundedCornerShape(32.dp)))
                     }
                 }
-                Column(Modifier.weight(1f, fill = false).widthIn(max = 520.dp)) {
+                Column(Modifier.weight(1f, fill = false).widthIn(max = 520.dp).graphicsLayer { translationY = shift.toPx() }) {
                     val rcv = e.attrs.optString("friendly_name").ifBlank { e.id.substringAfter('.') }
                     Text(rcv, style = TextStyle(fontFamily = DisplayFont, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp), color = Dim)
                     Spacer(Modifier.height(10.dp))
@@ -260,9 +264,9 @@ fun MusicFullscreen(onClose: () -> Unit) {
                     if (q.isNotEmpty()) Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         q.forEachIndexed { i, t -> QualityChip(t, highlight = i == 0) }
                     }
-                    MusicTimeline(e, now, idle, Modifier.padding(top = 22.dp).focusRequester(timeline).onFocusChanged { if (it.isFocused) last = "timeline" })
-                    // Knopfreihe klappt im Ruhezustand ein, der Infobereich gleitet dadurch mittig zum Cover
-                    Box(Modifier.padding(top = rowTop).height(rowH).graphicsLayer { alpha = btnAlpha; clip = true }) {
+                    // Ohne Dauer keine Zeitleiste; fokussierbar (Spulen) nur, wenn der Player SEEK kann
+                    if (e.durationSec > 0) MusicTimeline(e, now, idle, e.canSeek, Modifier.padding(top = 14.dp).focusRequester(timeline).onFocusChanged { if (it.isFocused) last = "timeline" })
+                    Box(Modifier.padding(top = 22.dp).height(80.dp).graphicsLayer { alpha = btnAlpha }) {
                         Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             RoundButton(56.dp, false, Modifier.focusRequester(prev).focusProperties { canFocus = !idle }.onFocusChanged { if (it.isFocused) last = "prev" }, { Music.prev(e) }) { PrevTrackIcon(it, Modifier.size(26.dp)) }
                             RoundButton(72.dp, true, Modifier.focusRequester(play).focusProperties { canFocus = !idle }.onFocusChanged { if (it.isFocused) last = "play" }, { Music.playPause(e) }) {
@@ -295,9 +299,9 @@ private fun QualityChip(text: String, highlight: Boolean) {
     }
 }
 
-/** Zeitleiste: 6 hoch; fokussiert 12 hoch mit Ring (im Ruhezustand ohne). Links/Rechts = ∓10 s, OK = Play/Pause. */
+/** Zeitleiste: 6 hoch; fokussiert 12 hoch mit Ring (im Ruhezustand ohne). Links/Rechts = ∓10 s, OK = Play/Pause. Ohne SEEK nur Anzeige. */
 @Composable
-private fun MusicTimeline(e: HaEntity, now: Long, idle: Boolean, modifier: Modifier) {
+private fun MusicTimeline(e: HaEntity, now: Long, idle: Boolean, seekable: Boolean, modifier: Modifier) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val dur = e.durationSec
@@ -316,6 +320,7 @@ private fun MusicTimeline(e: HaEntity, now: Long, idle: Boolean, modifier: Modif
                     else -> false
                 }
             }
+            .focusProperties { canFocus = seekable }
             .focusable(interactionSource = interaction),
     ) {
         Box(Modifier.height(12.dp), contentAlignment = Alignment.CenterStart) {

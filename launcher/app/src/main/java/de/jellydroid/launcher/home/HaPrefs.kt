@@ -35,6 +35,9 @@ class HaPrefs(context: Context) {
     val receiverOn get() = p.getBoolean("receiver_on", true)
     val receiverSource get() = p.getString("receiver_source", "")!!
     val receiverOff get() = p.getBoolean("receiver_off", true)
+    /** Musikplayer in Jellydroid (V1.23): Kapsel und Vollbild über einen Music-Assistant-Player. */
+    val maUse get() = p.getBoolean("ma_use", false)
+    val maPlayer get() = p.getString("ma_player", "")!!
     /** Gewählter Receiver, wenn "Receiver verwenden" an ist, sonst leer. */
     val activeReceiver get() = if (receiverUse) receiver else ""
 

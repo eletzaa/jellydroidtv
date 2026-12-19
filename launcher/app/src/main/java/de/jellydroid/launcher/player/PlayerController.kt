@@ -293,7 +293,14 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
         return if (i >= 0) episodes.getOrNull(i + 1) else null
     }
 
+    fun prevEpisode(): Episode? {
+        val it = item ?: return null
+        val i = episodes.indexOfFirst { e -> e.id == it.id }
+        return if (i > 0) episodes[i - 1] else null
+    }
+
     fun playNext() { nextEpisode()?.let { playEpisode(it.id) } }
+    fun playPrev() { prevEpisode()?.let { playEpisode(it.id) } }
     fun dismissNext() { nextOff = true; nextShownAt = 0L; nextElapsedMs = 0L }
 
     fun playEpisode(id: String) {

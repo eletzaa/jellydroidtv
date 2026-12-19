@@ -325,6 +325,13 @@ private fun HomeAssistantPage(fr: FocusRequester, onBack: () -> Unit) {
             dd("haRcIn", "Eingang", sources, prefs.receiverSource, if (prefs.receiverSource.isBlank()) "nicht gewählt" else null) { prefs.set("receiver_source", it) }
             ToggleRow("Mit dem Fernseher ausschalten", prefs.receiverOff) { prefs.setBool("receiver_off", it); tick++ }
         }
+        Section("Music Assistant")
+        ToggleRow("Musikplayer in Jellydroid", prefs.maUse) { prefs.setBool("ma_use", it); tick++ }
+        if (prefs.maUse) {
+            // Nur Player von Music Assistant (Attribut mass_player_type)
+            val players = ha.mediaPlayers.filter { de.jellydroid.launcher.home.HomeAssistant.states[it.first]?.attrs?.has("mass_player_type") == true }
+            dd("haMa", "Player", players, prefs.maPlayer, if (prefs.maPlayer.isBlank()) "nicht gewählt" else null) { prefs.set("ma_player", it) }
+        }
     }
 }
 

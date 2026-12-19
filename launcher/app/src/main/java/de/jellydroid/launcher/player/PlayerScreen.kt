@@ -160,7 +160,7 @@ fun PlayerScreen(c: PlayerController) {
     }
     fun commitSeek() { seek?.let { c.seekTo(it) }; seek = null; activity++ }
     fun openPanel(p: String) { panel = p; view = null; focus(F.PANEL) }
-    fun closePanel() { val p = panel; panel = null; view = null; ui = true; activity++; focus(if (p == "eps") F.EPISODES_BTN else F.SETTINGS_BTN) }
+    fun closePanel() { de.jellydroid.launcher.ui.Dropdowns.open = null; val p = panel; panel = null; view = null; ui = true; activity++; focus(if (p == "eps") F.EPISODES_BTN else F.SETTINGS_BTN) }
 
     // Ausblenden nach 4 s ohne Taste, solange es läuft
     LaunchedEffect(activity, ui, panel, seek, c.playing) {
@@ -175,7 +175,7 @@ fun PlayerScreen(c: PlayerController) {
     BackHandler {
         when {
             panel == "eps" && de.jellydroid.launcher.ui.Dropdowns.open != null -> de.jellydroid.launcher.ui.Dropdowns.open = null
-            panel == "set" && view == "subtrack" -> { view = "subs"; focus(F.PANEL) }
+            panel == "set" && de.jellydroid.launcher.ui.Dropdowns.open != null -> de.jellydroid.launcher.ui.Dropdowns.open = null
             panel == "set" && view != null -> { view = null; focus(F.PANEL) }
             panel != null -> closePanel()
             seek != null -> { seek = null; activity++ }
@@ -390,6 +390,7 @@ private fun BottomBar(
 ) {
     val src = c.source
     val next = c.nextEpisode()
+    val prev = c.prevEpisode()
     Column(Modifier.fillMaxWidth().padding(start = 48.dp, end = 48.dp, bottom = 32.dp).onFocusChanged { if (it.hasFocus) onOverlay() }) {
         if (!src?.tech.isNullOrEmpty()) {
             Row(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -412,14 +413,16 @@ private fun BottomBar(
             Text("−" + fmt(rest), style = timeStyle, color = Dim)
         }
         Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Vorige/nächste Folge: kleinere Symbolknöpfe (40) auf der Mittellinie der Reihe
+            if (prev != null) IconButton({ c.playPrev() }, size = 40.dp) { de.jellydroid.launcher.ui.PrevTrackIcon(it, Modifier.size(18.dp)) }
             IconButton({ c.jump(-10_000) }, size = 48.dp) { Jump10Icon(it, false, Modifier.size(22.dp)) }
             IconButton({ c.togglePlay() }, track(Modifier, F.PLAY).focusRequester(fr.getValue(F.PLAY)), size = 48.dp) {
                 if (c.playing) PauseIcon(it, Modifier.size(22.dp)) else PlayIcon(it, Modifier.size(22.dp))
             }
             IconButton({ c.jump(10_000) }, size = 48.dp) { Jump10Icon(it, true, Modifier.size(22.dp)) }
+            if (next != null) IconButton({ c.playNext() }, size = 40.dp) { de.jellydroid.launcher.ui.NextTrackIcon(it, Modifier.size(18.dp)) }
             Spacer(Modifier.width(12.dp))
             if (c.episodes.isNotEmpty()) PillButton("Folgen", primary = false, onClick = onEpisodes, modifier = Modifier.focusRequester(fr.getValue(F.EPISODES_BTN)))
-            if (next != null) PillButton("⏭ Nächste Folge", primary = false, onClick = { c.playNext() })
             Spacer(Modifier.weight(1f))
             IconButton(onSettings, Modifier.focusRequester(fr.getValue(F.SETTINGS_BTN)), size = 48.dp) { GearIcon(it, Modifier.size(22.dp)) }
         }
@@ -694,22 +697,20 @@ private fun SettingsPanel(c: PlayerController, view: String?, cat: String, first
                 Text(t, style = LauncherType.Headline.copy(fontSize = 20.sp, lineHeight = 24.sp), color = Color.White)
             }
         }
+        // Aufklappliste wie in der Konfiguration, die Liste über die volle Breite des Seitenfelds
+        @Composable
+        fun DD(key: String, label: String, options: List<String>, current: Int, modifier: Modifier = Modifier, onPick: (Int) -> Unit) =
+            de.jellydroid.launcher.ui.DropdownRow(key, label, options, current, modifier, fullWidth = true, onPick = onPick)
         @Composable
         fun Sec(t: String) = Text(t, style = LauncherType.Body.copy(fontSize = 13.sp), color = Dim, modifier = Modifier.padding(start = 8.dp, top = 18.dp, bottom = 10.dp))
 
         when (view) {
-            "quality" -> {
-                Head("Qualität")
-                c.qualities().forEachIndexed { i, q -> OptionRow(q.label, c.quality == i, if (c.quality == i) Modifier.focusRequester(first) else Modifier) { c.chooseQuality(i); onView(null) } }
-            }
             "audio" -> {
                 Head("Audio")
-                Sec("Tonspur")
-                src?.audio?.forEach { a -> OptionRow(a.label, c.audioIndex == a.index, if (c.audioIndex == a.index) Modifier.focusRequester(first) else Modifier) { c.chooseAudio(a.index) } }
-                Sec("Synchronisation")
+                val auds = src?.audio.orEmpty()
+                DD("pAudio", "Tonspur", auds.map { it.label }, auds.indexOfFirst { it.index == c.audioIndex }.coerceAtLeast(0), Modifier.focusRequester(first)) { c.chooseAudio(auds[it].index) }
                 de.jellydroid.launcher.ui.StepperRow("Verzögerung", ms(c.audioDelayMs)) { c.stepAudioDelay(it) }
-                Sec("Audiokanäle")
-                CHAN.forEachIndexed { i, ch -> OptionRow(ch, c.channels == i) { c.chooseChannels(i) } }
+                DD("pChan", "Kanäle", CHAN, c.channels) { c.chooseChannels(it) }
             }
             "sleep" -> {
                 Head("Sleeptimer")
@@ -749,25 +750,18 @@ private fun SettingsPanel(c: PlayerController, view: String?, cat: String, first
                     }
                 }
             }
-            "subtrack" -> {
-                Head("Untertitel") { onView("subs") }
-                OptionRow("Aus", c.subIndex < 0, if (c.subIndex < 0) Modifier.focusRequester(first) else Modifier) { c.chooseSub(-1); onView("subs") }
-                src?.subs?.forEach { s ->
-                    OptionRow(s.label, c.subIndex == s.index, if (c.subIndex == s.index) Modifier.focusRequester(first) else Modifier) { c.chooseSub(s.index); onView("subs") }
-                }
-            }
             "subs" -> {
                 Head("Untertitel")
-                val cur = src?.subs?.firstOrNull { it.index == c.subIndex }
-                de.jellydroid.launcher.ui.NavRow("Spur", cur?.label?.take(18) ?: "Aus", Modifier.focusRequester(first)) { onView("subtrack") }
+                val subs = src?.subs.orEmpty()
+                DD("pSub", "Spur", listOf("Aus") + subs.map { it.label }, subs.indexOfFirst { it.index == c.subIndex } + 1, Modifier.focusRequester(first)) { c.chooseSub(if (it == 0) -1 else subs[it - 1].index) }
                 de.jellydroid.launcher.ui.StepperRow("Größe", SUBSIZE[c.subSize]) { c.stepSubSize(it) }
                 de.jellydroid.launcher.ui.StepperRow("Synchronisation", ms(c.subDelayMs)) { c.stepSubDelay(it) }
             }
             else -> {
                 Text("Einstellungen", style = LauncherType.Headline.copy(fontSize = 20.sp, lineHeight = 24.sp), color = Color.White, modifier = Modifier.padding(start = 8.dp, top = 10.dp, bottom = 12.dp))
                 // Eine Liste (ohne Chips): Qualität, Audio, Untertitel, Zoom, Sleeptimer, Leistungsanzeige, Dateiinfo
-                val q = c.qualities().getOrNull(c.quality)
-                de.jellydroid.launcher.ui.NavRow("Qualität", q?.short ?: "Original", Modifier.focusRequester(first)) { onView("quality") }
+                // Qualität direkt als Aufklappliste (kein Untermenü)
+                DD("pQual", "Qualität", c.qualities().map { it.label }, c.quality, Modifier.focusRequester(first)) { c.chooseQuality(it) }
                 val a = src?.audio?.firstOrNull { it.index == c.audioIndex }
                 de.jellydroid.launcher.ui.NavRow("Audio", (a?.language ?: a?.label ?: "–").replaceFirstChar { it.uppercase() }.take(14)) { onView("audio") }
                 val sub = src?.subs?.firstOrNull { it.index == c.subIndex }
@@ -779,6 +773,8 @@ private fun SettingsPanel(c: PlayerController, view: String?, cat: String, first
                 de.jellydroid.launcher.ui.NavRow("Dateiinfo", "") { onView("info") }
             }
         }
+        // Offene Liste ragt über das letzte Feld hinaus: Platz zum Mitscrollen
+        if (de.jellydroid.launcher.ui.Dropdowns.open != null) Spacer(Modifier.height(240.dp))
     }
 }
 

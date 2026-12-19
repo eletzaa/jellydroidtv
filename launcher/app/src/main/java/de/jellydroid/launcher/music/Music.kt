@@ -2,6 +2,7 @@ package de.jellydroid.launcher.music
 
 import android.content.Context
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import de.jellydroid.launcher.home.HaEntity
@@ -17,11 +18,61 @@ object Music {
     /** Vollbild-Player offen. */
     var fullscreen by mutableStateOf(false)
 
-    /** Receiver-Eintrag, wenn darüber gerade Musik läuft oder pausiert ist, sonst null. */
+    private fun HaEntity.playing() = state == "playing" || state == "paused"
+
+    /**
+     * Eintrag, über den gerade Musik läuft, sonst null. Nur mit „Musikplayer in Jellydroid“ (Music Assistant).
+     * 1. Spielt der gewählte Music-Assistant-Player: der (Titel, Spulen, Qualität).
+     * 2. Rückfall für Wiedergabe direkt am Receiver (z. B. Tidal Connect): der Receiver, aber nur wenn
+     *    sein Eingang nicht der TV-Eingang ist (sonst meldet er „playing“ mit dem TV-Namen). Ohne Spulen und Chips.
+     */
     fun active(context: Context): HaEntity? {
-        val id = HaPrefs(context).activeReceiver.ifBlank { return null }
-        val e = HomeAssistant.states[id] ?: return null
-        return e.takeIf { it.state == "playing" || it.state == "paused" }
+        val prefs = HaPrefs(context)
+        if (!prefs.maUse) return null
+        prefs.maPlayer.takeIf { it.isNotBlank() }?.let { HomeAssistant.states[it] }
+            ?.takeIf { it.playing() && it.title.isNotBlank() }?.let { return it }
+        val r = prefs.activeReceiver.ifBlank { return null }.let { HomeAssistant.states[it] } ?: return null
+        if (!r.playing()) return null
+        val src = r.attrs.optString("source")
+        val tvIn = prefs.receiverSource
+        if (tvIn.isNotBlank() && src.equals(tvIn, ignoreCase = true)) return null
+        if (tvIn.isBlank() && TV_INPUT.containsMatchIn(src)) return null
+        if (r.title.isBlank() || r.title.equals(src, ignoreCase = true) || r.title.equals("URL Stream", ignoreCase = true)) return null
+        return r
+    }
+
+    private val TV_INPUT = Regex("^(tv|hdmi|game|cbl|sat|blu|dvd|media player|aux)", RegexOption.IGNORE_CASE)
+
+    val HaEntity.isMusicAssistant get() = attrs.has("mass_player_type")
+    /**
+     * HA-Merkmal SEEK (2): HEOS und Denon/Marantz können nicht spulen. Music Assistant meldet SEEK immer,
+     * zeigt aber auch fremde Wiedergabe (z. B. Spotify Connect direkt am Gerät); spulen kann es nur
+     * seine eigene Warteschlange, also nur wenn deren aktueller Titel der laufende ist.
+     */
+    val HaEntity.canSeek get() =
+        if (isMusicAssistant) maOwn[id + "|" + title] == true
+        else (attrs.optLong("supported_features", 0L) and 2L) != 0L
+
+    /** Player|Titel, bei denen die Musik-Assistant-Warteschlange selbst spielt. */
+    private val maOwn = mutableStateMapOf<String, Boolean>()
+
+    /** Qualität aus Music Assistant (get_queue), je Player und Titel. */
+    val maQuality = mutableStateMapOf<String, List<String>>()
+    private val maAsked = HashSet<String>()
+
+    fun loadQuality(e: HaEntity) {
+        if (!e.isMusicAssistant) return
+        val key = e.id + "|" + e.title
+        if (!maAsked.add(key)) return
+        HomeAssistant.callWithResponse("music_assistant", "get_queue", e.id) { resp ->
+            val cur = resp?.optJSONObject(e.id)?.optJSONObject("current_item")
+            // Nur, wenn die eigene Warteschlange wirklich diesen Titel spielt (sonst alte Werte eines früheren Titels)
+            val name = cur?.optString("name").orEmpty()
+            if (cur == null || !name.contains(e.title, ignoreCase = true)) return@callWithResponse
+            maOwn[key] = true
+            val q = cur.optJSONObject("stream_details")?.let { qualityOf(it) }.orEmpty()
+            if (q.isNotEmpty()) maQuality[key] = q
+        }
     }
 
     fun prev(e: HaEntity) = HomeAssistant.call("media_player", "media_previous_track", e.id)
@@ -53,9 +104,11 @@ object Music {
      * Qualitäts-Chips (Format zuerst). Nicht jeder Receiver meldet Format oder Bitrate (HEOS z. B. nicht):
      * fehlt es, gibt es keine Chips statt geratener Werte.
      */
-    fun HaEntity.quality(): List<String> {
-        fun s(vararg keys: String) = keys.firstNotNullOfOrNull { k -> attrs.opt(k)?.toString()?.takeIf { it.isNotBlank() && it != "null" } }
-        val format = s("audio_format", "media_format", "codec", "audio_codec")?.uppercase() ?: return emptyList()
+    fun HaEntity.quality(): List<String> = maQuality[id + "|" + title] ?: qualityOf(attrs)
+
+    private fun qualityOf(attrs: JSONObject): List<String> {
+        fun s(vararg keys: String) = keys.firstNotNullOfOrNull { k -> attrs.opt(k)?.toString()?.takeIf { it.isNotBlank() && it != "null" && it != "0" } }
+        val format = s("audio_format", "media_format", "codec", "audio_codec", "content_type")?.uppercase() ?: return emptyList()
         val bits = s("bit_depth", "bits_per_sample")?.let { "$it Bit" }
         val rate = s("sample_rate", "samplerate")?.toDoubleOrNull()?.let { r ->
             val k = if (r > 1000) r / 1000 else r
