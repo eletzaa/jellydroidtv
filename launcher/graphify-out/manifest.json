@@ -78,9 +78,9 @@
     "semantic_hash": ""
   },
   "app/build.gradle.kts": {
-    "mtime": 1797722586.0782144,
-    "seen": 1797722743.7019684,
-    "ast_hash": "d84a003d432772dc0a6ef652c625ca27",
+    "mtime": 1797723737.4671416,
+    "seen": 1797723857.1876535,
+    "ast_hash": "af2847460a4886548c1239108a082778",
     "semantic_hash": ""
   },
   "bauen.ps1": {
@@ -234,15 +234,15 @@
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/BootReceiver.kt": {
-    "mtime": 1797646922.9003665,
-    "seen": 1797647607.289584,
-    "ast_hash": "ebbcc5ac2a992167423f338e8e6fc8a1",
+    "mtime": 1797723737.4548771,
+    "seen": 1797723857.1876552,
+    "ast_hash": "2d49410296621f62b4690a2751a8cb84",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/HomeButtonService.kt": {
-    "mtime": 1797646922.9002442,
-    "seen": 1797647607.2895849,
-    "ast_hash": "9e17a6d41560ea893a441ebd1dd5d321",
+    "mtime": 1797723737.4550936,
+    "seen": 1797723857.1876562,
+    "ast_hash": "2ba82e15f586a3aedbbae6c631429a1c",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/JellydroidApp.kt": {
@@ -282,9 +282,9 @@
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/data/SetupImport.kt": {
-    "mtime": 1797722554.5978625,
-    "seen": 1797722743.70198,
-    "ast_hash": "8121d785be67db23b6512b88ba99665e",
+    "mtime": 1797723737.4545286,
+    "seen": 1797723857.1876638,
+    "ast_hash": "146ad5d3fb03ad6bde4e241f1b55ea60",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/data/Sun.kt": {
@@ -318,9 +318,9 @@
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/home/HaPrefs.kt": {
-    "mtime": 1797722551.4052224,
-    "seen": 1797722743.7019868,
-    "ast_hash": "ec4d4ec7c86360cc253ac0f2e4ce77f5",
+    "mtime": 1797723737.4556048,
+    "seen": 1797723857.1876702,
+    "ast_hash": "338956f62fcceeb97c3d4239c0f631f6",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/home/HaSetupServer.kt": {
@@ -426,9 +426,9 @@
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/ui/ConfigScreen.kt": {
-    "mtime": 1797722551.4057288,
-    "seen": 1797722743.7020164,
-    "ast_hash": "965961cf7cafbc5a55d7a14e471274da",
+    "mtime": 1797723737.4559038,
+    "seen": 1797723857.1876962,
+    "ast_hash": "c543c9ce27332495a8984ac76dcdb412",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/ui/Discover.kt": {
@@ -551,16 +551,10 @@
     "ast_hash": "40fca8971536983d8611560c61052859",
     "semantic_hash": ""
   },
-  "app/src/main/java/de/jellydroid/launcher/home/ReceiverPower.kt": {
-    "mtime": 1797710027.859157,
-    "seen": 1797710185.9828568,
-    "ast_hash": "f247d615855b1e40c3fb431968b8d556",
-    "semantic_hash": ""
-  },
   "app/src/main/java/de/jellydroid/launcher/music/Music.kt": {
-    "mtime": 1797722551.4048083,
-    "seen": 1797722743.702,
-    "ast_hash": "7b2926824ef30d4e327d8f76572fd7a0",
+    "mtime": 1797723737.4564495,
+    "seen": 1797723857.1876814,
+    "ast_hash": "06db073c7eb218c904e935ddc5f9369d",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/music/MusicUi.kt": {

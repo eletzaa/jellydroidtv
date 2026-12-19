@@ -21,40 +21,27 @@ object Music {
     private fun HaEntity.playing() = state == "playing" || state == "paused"
 
     /**
-     * Eintrag, über den gerade Musik läuft, sonst null. Es gibt genau einen Player: den Receiver aus der Konfiguration
-     * (mit Ein/Aus). Die Pille erscheint, wenn der Receiver spielt und nicht auf dem TV-Eingang steht.
-     * Titel, Cover, Spulen und Qualität kommen vom Music-Assistant-Eintrag mit dem Namen des Receivers,
-     * sonst zeigt die Pille die Quelle des Receivers (z. B. NET) ohne Spulen und Chips.
+     * Eintrag, über den gerade Musik läuft, sonst null. Es gibt einen Player: den Receiver (HEOS) aus der Konfiguration.
+     * Die Pille erscheint, wenn er spielt und nicht auf einem Eingang des Receivers steht (TV, Xbox …).
+     * Spielt Music Assistant selbst auf diesem Receiver, kommen Spulen und Qualität von dort.
      */
     fun active(context: Context): HaEntity? {
         val prefs = HaPrefs(context)
-        if (!prefs.maUse) return null
         val r = prefs.activeReceiver.ifBlank { return null }.let { HomeAssistant.states[it] } ?: return null
-        if (!r.playing() || r.onTvInput(prefs)) return null
+        if (!r.playing() || r.onTvInput()) return null
         HomeAssistant.states.values
-            .firstOrNull { it.isMusicAssistant && it.name.equals(r.name, ignoreCase = true) && it.playing() && !it.onTvInput(prefs) && it.title.isNotBlank() }
+            .firstOrNull { it.isMusicAssistant && it.name.equals(r.name, ignoreCase = true) && it.playing() && !it.onTvInput() && it.title.isNotBlank() }
             ?.let { return it }
-        val src = r.attrs.optString("source")
-        if (r.title.isNotBlank() && !r.title.equals("URL Stream", ignoreCase = true) && !r.title.equals(src, ignoreCase = true)) return r
-        // Nur Netzwerk-Quellen (nicht z. B. die Xbox am Receiver)
-        if (!NET_SOURCE.containsMatchIn(src)) return null
-        return r.copy(attrs = JSONObject(r.attrs.toString()).put("media_title", src))
+        if (r.title.isBlank() || r.title.equals("URL Stream", ignoreCase = true)) return null
+        return r
     }
 
-    private val NET_SOURCE = Regex("^(net|heos|spotify|bluetooth|usb|ipod|online|airplay|tidal|music assistant)", RegexOption.IGNORE_CASE)
 
     /**
-     * Steht der Eintrag auf dem TV-Eingang des Receivers? Dann meldet er „playing“ mit dem TV-Namen als Titel.
+     * Steht der Eintrag auf einem Eingang des Receivers (TV, Xbox …)? Dann meldet er „playing“ mit dem TV-Namen als Titel.
      * Music Assistant und HEOS kennzeichnen Eingänge mit media_content_id „inputs/…“.
      */
-    fun HaEntity.onTvInput(prefs: HaPrefs): Boolean {
-        if (attrs.optString("media_content_id").startsWith("inputs/")) return true
-        val src = attrs.optString("source")
-        val tvIn = prefs.receiverSource
-        return if (tvIn.isNotBlank()) src.equals(tvIn, ignoreCase = true) else TV_INPUT.containsMatchIn(src)
-    }
-
-    private val TV_INPUT = Regex("^(tv|hdmi|game|cbl|sat|blu|dvd|media player|aux)", RegexOption.IGNORE_CASE)
+    fun HaEntity.onTvInput(): Boolean = attrs.optString("media_content_id").startsWith("inputs/")
 
     val HaEntity.isMusicAssistant get() = attrs.has("mass_player_type")
     /**

@@ -315,24 +315,13 @@ private fun HomeAssistantPage(fr: FocusRequester, onBack: () -> Unit) {
             dd("haEv", "Klingel (Ereignis)", ha.doorbellEvents, prefs.doorbellEvent, "keine") { prefs.set("doorbell_event", it) }
             dd("haOp", "Türöffner", ha.doorOpeners, prefs.doorButton, "keiner") { prefs.set("door_button", it) }
         }
-        Section("Receiver")
-        ToggleRow("Receiver verwenden", prefs.receiverUse) { prefs.setBool("receiver_use", it); tick++ }
-        if (prefs.receiverUse) {
+        Section("Musikplayer")
+        ToggleRow("Musikplayer in Jellydroid", prefs.maUse) { prefs.setBool("ma_use", it); tick++ }
+        if (prefs.maUse) {
             val tv = prefs.mediaPlayer
-            dd("haRc", "Receiver", ha.mediaPlayers.filter { it.first != tv && canSwitch(it.first) }, prefs.receiver, if (prefs.receiver.isBlank()) "nicht gewählt" else null) { prefs.set("receiver", it) }
-            ToggleRow("Mit dem Fernseher einschalten", prefs.receiverOn) { prefs.setBool("receiver_on", it); tick++ }
-            val sources = ha.sourcesOf(prefs.receiver).map { it to it }
-            dd("haRcIn", "Eingang", sources, prefs.receiverSource, if (prefs.receiverSource.isBlank()) "nicht gewählt" else null) { prefs.set("receiver_source", it) }
-            ToggleRow("Mit dem Fernseher ausschalten", prefs.receiverOff) { prefs.setBool("receiver_off", it); tick++ }
-            ToggleRow("Musikplayer in Jellydroid", prefs.maUse) { prefs.setBool("ma_use", it); tick++ }
+            dd("haRc", "Receiver", ha.mediaPlayers.filter { it.first != tv }, prefs.receiver, if (prefs.receiver.isBlank()) "nicht gewählt" else null) { prefs.set("receiver", it) }
         }
     }
-}
-
-/** Nur Player, die ein- und ausschalten können (TURN_ON 128, TURN_OFF 256); ohne Angabe bleibt er in der Liste. */
-private fun canSwitch(id: String): Boolean {
-    val f = de.jellydroid.launcher.home.HomeAssistant.states[id]?.attrs?.optLong("supported_features", -1L) ?: -1L
-    return f < 0 || (f and 384L) == 384L
 }
 
 // ---------- Bausteine nach der Radius-Regel (außen = innen + Abstand) ----------

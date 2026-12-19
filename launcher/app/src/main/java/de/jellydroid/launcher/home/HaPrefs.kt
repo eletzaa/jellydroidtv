@@ -29,16 +29,11 @@ class HaPrefs(context: Context) {
     /** Standardraum aus der Launcher Konfiguration (area_id); leer = zuletzt gewählten Raum behalten. */
     val defaultRoom get() = p.getString("default_room", "")!!
     val doorbellPopup get() = p.getBoolean("doorbell_popup", true)
-    /** Receiver (V1.22): schaltet mit dem Fernseher ein/aus, Quelle für den Musikplayer der Leiste. */
-    val receiverUse get() = p.getBoolean("receiver_use", false)
-    val receiver get() = p.getString("receiver", "")!!
-    val receiverOn get() = p.getBoolean("receiver_on", true)
-    val receiverSource get() = p.getString("receiver_source", "")!!
-    val receiverOff get() = p.getBoolean("receiver_off", true)
-    /** Musikplayer in Jellydroid (V1.23): Kapsel und Vollbild über den Receiver (Titel von Music Assistant). */
+    /** Musikplayer in Jellydroid (V1.23): Kapsel und Vollbild; Quelle ist der Receiver-Player (HEOS). */
     val maUse get() = p.getBoolean("ma_use", false)
-    /** Gewählter Receiver, wenn "Receiver verwenden" an ist, sonst leer. */
-    val activeReceiver get() = if (receiverUse) receiver else ""
+    val receiver get() = p.getString("receiver", "")!!
+    /** Gewählter Receiver, wenn der Musikplayer an ist, sonst leer. */
+    val activeReceiver get() = if (maUse) receiver else ""
 
     fun set(key: String, value: String) = p.edit().putString(key, value).apply()
     fun setPopup(v: Boolean) = p.edit().putBoolean("doorbell_popup", v).apply()
