@@ -162,15 +162,16 @@ PowerShell öffnen und den Block einfügen. Er lädt den Installer und die aktue
 
 ```powershell
 [Net.ServicePointManager]::SecurityProtocol = 'Tls12'; $ProgressPreference = 'SilentlyContinue'
-$repo = 'eletzaa/jellydroidtv'; $raw = "https://raw.githubusercontent.com/$repo/main"
+$repo = 'eletzaa/jellydroidtv'; $stand = (Invoke-RestMethod "https://api.github.com/repos/$repo/commits/main").sha
+$raw = "https://raw.githubusercontent.com/$repo/$stand"
 $ziel = Join-Path $env:USERPROFILE 'Downloads\Jellydroid'
-$baum = (Invoke-RestMethod "https://api.github.com/repos/$repo/git/trees/main?recursive=1").tree
+$baum = (Invoke-RestMethod "https://api.github.com/repos/$repo/git/trees/${stand}?recursive=1").tree
 $teile = $baum | Where-Object { $_.type -eq 'blob' -and $_.path -like 'installer/*' -and $_.path -notlike 'installer/launcher-schnittstelle/*' }
 $apk = $baum | Where-Object { $_.path -match '^launcher/ausgabe/Jellydroid-V[\d.]+\.apk$' } | Select-Object -First 1
 foreach ($f in @($teile) + $apk) {
   $datei = if ($f -eq $apk) { Join-Path $ziel (Split-Path $f.path -Leaf) } else { Join-Path $ziel ($f.path.Substring(10) -replace '/', '\') }
   New-Item -ItemType Directory -Force (Split-Path $datei) | Out-Null
-  $url = "$raw/" + (($f.path -split '/' | ForEach-Object { [uri]::EscapeDataString($_) }) -join '/') + "?v=$(Get-Date -Format yyyyMMddHHmmss)"
+  $url = "$raw/" + (($f.path -split '/' | ForEach-Object { [uri]::EscapeDataString($_) }) -join '/')
   Write-Host "Lade $($f.path)"; Invoke-WebRequest $url -OutFile $datei -UseBasicParsing
   if ((Get-Item $datei).Length -ne $f.size) { throw "Unvollständig: $($f.path). Bitte noch einmal starten." }
 }
@@ -184,17 +185,19 @@ Terminal öffnen, den Block einfügen und mit Enter starten. Er braucht nur pyth
 
 ```bash
 python3 - <<'PY' && bash ~/Downloads/Jellydroid/installer-linux.sh
-import json, os, re, time, urllib.parse, urllib.request
-repo = 'eletzaa/jellydroidtv'; raw = f'https://raw.githubusercontent.com/{repo}/main'
+import json, os, re, urllib.parse, urllib.request
+repo = 'eletzaa/jellydroidtv'; api = f'https://api.github.com/repos/{repo}'
+laden = lambda u: json.load(urllib.request.urlopen(u))
+stand = laden(f'{api}/commits/main')['sha']; raw = f'https://raw.githubusercontent.com/{repo}/{stand}'
 ziel = os.path.expanduser('~/Downloads/Jellydroid')
-baum = json.load(urllib.request.urlopen(f'https://api.github.com/repos/{repo}/git/trees/main?recursive=1'))['tree']
+baum = laden(f'{api}/git/trees/{stand}?recursive=1')['tree']
 teile = [f for f in baum if f['type'] == 'blob' and f['path'].startswith('installer/') and not f['path'].startswith('installer/launcher-schnittstelle/')]
 teile += [f for f in baum if re.fullmatch(r'launcher/ausgabe/Jellydroid-V[\d.]+\.apk', f['path'])][:1]
 for f in teile:
     datei = os.path.join(ziel, os.path.basename(f['path']) if f['path'].endswith('.apk') else f['path'][10:])
     os.makedirs(os.path.dirname(datei), exist_ok=True)
     print('Lade', f['path'])
-    urllib.request.urlretrieve(f"{raw}/{urllib.parse.quote(f['path'])}?v={int(time.time())}", datei)
+    urllib.request.urlretrieve(f"{raw}/{urllib.parse.quote(f['path'])}", datei)
     if os.path.getsize(datei) != f['size']: raise SystemExit(f"Unvollständig: {f['path']}. Bitte noch einmal starten.")
 PY
 ```
