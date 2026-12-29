@@ -1182,14 +1182,29 @@ async function sendSetup(setup) {
     log('  Vorkonfiguration übertragen: ' + (await adb('-s', S.geraet, 'push', '@temp/setup.json', `${SETUP_PFAD}/setup.json`)).trim().split('\n').pop());
     await api('loeschen', { pfad: '@temp/setup.json' }).catch(() => { });
   }
+  await sh(`rm -f ${SETUP_PFAD}/setup-ergebnis.txt`);
   await sh(`am force-stop ${LAUNCHER_PKG}`);
   await sh(`am start -n ${LAUNCHER_PKG}/.MainActivity`);
   await sleep(5000);
   await restartHomeDienst();
   if (leer) return true;
-  if (!/No such file/.test(await sh(`ls ${SETUP_PFAD}/setup.json`))) {
+  // Der erste Start nach einer Installation kann auf langsamen Fernsehern dauern: bis zu 60 s warten.
+  // Der Launcher löscht die Datei, sobald er sie übernommen hat.
+  const setupDa = async () => !/No such file/.test(await sh(`ls ${SETUP_PFAD}/setup.json`));
+  let da = await setupDa();
+  if (da) log('  Der Launcher startet noch, bitte warten');
+  for (let i = 1; da && i <= 20; i++) {
+    if (i % 7 === 0) await sh(`am start -n ${LAUNCHER_PKG}/.MainActivity`);
+    await sleep(3000);
+    da = await setupDa();
+  }
+  if (da) {
+    // Ursache nur ins Protokoll: Verbindung, Prozess, Datei, letzter Absturz des Launchers
+    const diag = [await adb('-s', S.geraet, 'get-state'), 'Prozess: ' + (await sh(`pidof ${LAUNCHER_PKG}`)).trim(),
+      await sh(`ls -l ${SETUP_PFAD}`), (await sh('logcat -b crash -d -t 200')).split('\n').slice(-40).join('\n')];
+    for (const z of diag.join('\n').split('\n')) if (z.trim()) await api('log', { zeile: '    ' + z.trimEnd() }).catch(() => { });
     await sh(`rm -f ${SETUP_PFAD}/setup.json`);
-    logErr('  Diese Launcher-Version kennt die Vorkonfiguration nicht. Die Datei wurde wieder gelöscht.');
+    logErr('  Der Launcher hat die Einstellungen nicht übernommen. Bitte „Launcher aktualisieren“ noch einmal starten.');
     return false;
   }
   // Ab V1.4 schreibt der Launcher setup-ergebnis.txt („ok“ oder „fehler: …“)
