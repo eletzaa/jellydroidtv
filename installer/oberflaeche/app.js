@@ -63,7 +63,7 @@ const S = {               // Fernseher und Anmeldungen
   sbKey: null, sbName: '', konfiguriert: [], updWahl: [], sicherOrdner: '', sicherungen: [],
 };
 const IN = {
-  light: false, mode: 'pre', flow: PRE.slice(), pos: 0, done: false, running: false, log: [], busy: '', hint: '', ask: '', dd: '', ok: false,
+  light: false, mode: 'pre', flow: PRE.slice(), pos: 0, done: false, running: false, log: [], busy: '', hint: '', ask: '', dd: '', ddq: '', ok: false,
   prep: [false, false, false, false],
   ip: '', found: [], pair: false, pairHost: '', pairCode: '', conn: 'idle', connMsg: '',
   apps: null, expert: false, risk: false,
@@ -154,8 +154,38 @@ const iTrash = on => `<span class="itrash${on ? ' on' : ''}" title="${on ? 'Wird
 const iTip = t => `<span class="itip" data-a="tip" data-tip="${ie(t)}" tabindex="0" aria-label="${ie(t)}">${ic('info', 16)}</span>`;
 function iDrop(key, l, list, leer, tip) {
   const v = IN[key], open = IN.dd === key, t = x => x ? x : leer;
-  return `<div class="idd${open ? ' open' : ''}">${iRow('dd:' + key, `<span class="ilt">${ie(l)}${tip ? iTip(tip) : ''}</span>`, `<span class="iddv">${ie(t(list[v]))}<i>${ic('chevD', 12)}</i></span>`)}
-    ${open ? `<div class="iddl">${list.map((x, i) => `<div class="iddo${i === v ? ' sel' : ''}" data-a="ddSel:${key}:${i}" tabindex="0">${ie(t(x))}${i === v ? ic('check', 14) : ''}</div>`).join('')}</div>` : ''}</div>`;
+  return `<div class="idd${open ? ' open' : ''}">${iRow('dd:' + key, `<span class="ilt">${ie(l)}${tip ? iTip(tip) : ''}</span>`, `<span class="iddv"><span class="iddt">${ie(t(list[v]))}</span><i>${ic('chevD', 12)}</i></span>`)}
+    ${open ? `<div class="iddl"><div class="idds" hidden>${ic('search', 15)}<input id="iDdq" type="text" placeholder="Suchen" aria-label="Suchen" autocomplete="off" spellcheck="false"><span class="sclr" title="Leeren" hidden>${ic('close', 11)}</span></div><div class="iddb">${list.map((x, i) => `<div class="iddo${i === v ? ' sel' : ''}" data-a="ddSel:${key}:${i}" tabindex="0">${ie(t(x))}${i === v ? ic('check', 14) : ''}</div>`).join('')}<div class="iddn" hidden>Keine Treffer</div></div></div>` : ''}</div>`;
+}
+// Aufklappliste offen: Suche einblenden, sobald nicht alle Einträge hineinpassen
+function ddBind(l) {
+  const box = l.querySelector('.iddb'), zeile = l.querySelector('.idds'), q = zeile.querySelector('input'), x = zeile.querySelector('.sclr');
+  const norm = t => t.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[_.\s-]+/g, ' ').trim();
+  const sel = box.querySelector('.sel');
+  if (sel) box.scrollTop = sel.offsetTop - box.clientHeight / 2 + sel.offsetHeight / 2;
+  if (box.scrollHeight <= box.clientHeight + 1) return;
+  zeile.hidden = false;
+  const filter = () => {
+    const w = norm(q.value).split(' ').filter(Boolean); let n = 0;
+    box.querySelectorAll('.iddo').forEach(o => { const t = norm(o.textContent); o.hidden = !w.every(y => t.includes(y)); if (!o.hidden) n++; });
+    box.querySelector('.iddn').hidden = n > 0; x.hidden = !q.value; box.scrollTop = 0;
+  };
+  if (IN.ddq) { q.value = IN.ddq; filter(); }   // Text nach einem Neuzeichnen behalten
+  q.addEventListener('input', () => { IN.ddq = q.value; filter(); });
+  x.addEventListener('mousedown', e => { e.preventDefault(); q.value = IN.ddq = ''; filter(); });
+  // Enter nimmt den ersten Treffer, Pfeil runter geht in die Liste
+  q.addEventListener('keydown', e => {
+    const o = box.querySelector('.iddo:not([hidden])'); if (!o) return;
+    if (e.key === 'Enter' && q.value.trim()) { e.preventDefault(); e.stopPropagation(); act(o.dataset.a); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); o.focus(); }
+  });
+  box.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    const a = [...box.querySelectorAll('.iddo:not([hidden])')], z = a[a.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1)];
+    if (z) z.focus(); else if (e.key === 'ArrowUp') q.focus();
+  });
+  q.focus({ preventScroll: true });
 }
 const busyBtn = (act, t, tBusy, p) => iBtn(act, IN.busy === act ? tBusy : t, p, IN.busy && IN.busy !== act ? '' : IN.busy === act ? ' busy' : '');
 
@@ -414,7 +444,7 @@ function render() {
   if (!el && fsel && fsel.startsWith('ddSel:')) el = document.querySelector(`#app [data-a="dd:${CSS.escape(fsel.split(':')[1])}"]`);
   if (IN.ask) el = document.querySelector('#app [data-a="askNo"]');
   if (el) { el.focus({ preventScroll: true }); if (fid && caret != null) try { el.setSelectionRange(caret, caret); } catch { } }
-  if (IN.dd) { const l = document.querySelector('#app .iddl'); if (l) l.scrollIntoView({ block: 'nearest' }); }
+  if (IN.dd) { const l = document.querySelector('#app .iddl'); if (l) { ddBind(l); l.scrollIntoView({ block: 'nearest' }); } }
   if (pg === 'sidebar') sbBind();
 }
 let renderPending = false;
@@ -482,7 +512,7 @@ async function act(a) {
     case 'next': return next();
     case 'askYes': IN.ask = ''; return go(IN.pos + 1);
     case 'askNo': IN.ask = ''; break;
-    case 'dd': IN.dd = IN.dd === v ? '' : v; break;
+    case 'dd': IN.dd = IN.dd === v ? '' : v; IN.ddq = ''; break;
     case 'ddSel': IN[v] = +a.split(':')[2]; IN.dd = ''; if (v === 'haRc') receiverNeu(); if (v === 'haPw') eingangNeu(); break;
     case 'jump': if (n < IN.pos && !IN.running && !IN.done) return go(n); return;
     case 'prep': IN.prep[n] = !IN.prep[n]; break;
@@ -769,7 +799,7 @@ async function haListen() {
   const wahl = (list, merk, re) => { let i = list.indexOf(merk || ''); if (i < 0 || !merk) i = list.findIndex(x => x && re.test(x)); return Math.max(0, i); };
   IN.haTv = wahl(S.haTv, M().haTv, /philips|tv|fernseh/i);
   IN.haBellEnt = wahl(S.haBell, M().haBell, /ding|klingel|doorbell/i);
-  IN.haDoor = wahl(S.haDoor, M().haDoor, /intercom|door|tuer|tür/i);
+  IN.haDoor = wahl(S.haDoor, M().haDoor, /^(?!.*(sensor|window|fenster|identif)).*(intercom|door|tuer|tür)/i);
   S.haRc = [''].concat(S.haTv);
   IN.haRc = wahl(S.haRc, M().haRc, /heos|marantz|denon|yamaha|onkyo|receiver|avr|sonos/i);
   await playerLesen(st);
