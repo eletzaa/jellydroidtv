@@ -318,3 +318,20 @@ body.light { background: #E4E8EC; }
 .iwin .crow.info { cursor: default; }
 .iwin .crow.info:hover { background: rgba(var(--ink),.04); }
 .iwin .crow.info .v { padding-right: 4px; }
+/* Suche in der Aufklappliste */
+.iddv{max-width:360px}
+.iddt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iddv i{flex:none}
+.iddl{width:360px;max-height:308px;overflow:hidden;background:rgb(22,26,36)}
+.iwin.light .iddl{background:rgb(230,233,238)}
+.idds{flex:none;height:40px;border-radius:20px;padding:0 8px 0 14px;margin-bottom:4px;display:flex;align-items:center;gap:10px;background:rgba(var(--ink),.08);box-shadow:inset 0 0 0 1px rgba(var(--ink),.2)}
+.idds:focus-within{background:rgba(var(--ink),.14);box-shadow:inset 0 0 0 2px rgba(var(--ink),.9)}
+.idds[hidden],.iddo[hidden],.iddn[hidden],.idds .sclr[hidden]{display:none}
+.idds>.i{flex:none;color:var(--dim)}
+.idds input{flex:1;min-width:0;background:none;border:0;outline:0;font:400 15px Txt, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;color:rgb(var(--ink))}
+.idds input::placeholder{color:rgba(var(--ink),.4)}
+.idds .sclr{margin-right:0;width:24px;height:24px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:rgba(var(--ink),.12);cursor:pointer}
+.iddb{position:relative;flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:2px;border-radius:20px}
+.iddb::-webkit-scrollbar{width:10px}.iddb::-webkit-scrollbar-thumb{border:3px solid transparent;border-radius:5px;background:rgba(var(--ink),.3) padding-box}
+.iddo{height:auto;min-height:40px;flex:none;gap:8px;padding:4px 12px 4px 16px;overflow-wrap:anywhere}
+.iddn{padding:10px 16px;color:var(--dim);font-size:14px}
