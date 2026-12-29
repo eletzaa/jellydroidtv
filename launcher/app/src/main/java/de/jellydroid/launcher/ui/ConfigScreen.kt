@@ -315,11 +315,21 @@ private fun HomeAssistantPage(fr: FocusRequester, onBack: () -> Unit) {
             dd("haEv", "Klingel (Ereignis)", ha.doorbellEvents, prefs.doorbellEvent, "keine") { prefs.set("doorbell_event", it) }
             dd("haOp", "Türöffner", ha.doorOpeners, prefs.doorButton, "keiner") { prefs.set("door_button", it) }
         }
-        Section("Musikplayer")
+        Section("Receiver")
         ToggleRow("Musikplayer in Jellydroid", prefs.maUse) { prefs.setBool("ma_use", it); tick++ }
-        if (prefs.maUse) {
+        ToggleRow("Receiver automatisch ein/aus", prefs.receiverAuto) { prefs.setBool("receiver_auto", it); tick++ }
+        if (prefs.maUse || prefs.receiverAuto) {
             val tv = prefs.mediaPlayer
-            dd("haRc", "Receiver", ha.mediaPlayers.filter { it.first != tv }, prefs.receiver, if (prefs.receiver.isBlank()) "nicht gewählt" else null) { prefs.set("receiver", it) }
+            dd("haRc", "Receiver", ha.mediaPlayers.filter { it.first != tv }, prefs.receiver, if (prefs.receiver.isBlank()) "nicht gewählt" else null) { prefs.setPlayer("receiver", it) }
+            if (prefs.receiverAuto && prefs.receiver.isNotBlank()) {
+                // Ein/Aus-Player findet die Zuordnung; nur ohne eindeutigen Treffer wird gewählt
+                if (ha.matchedPower(prefs.receiver) == null) {
+                    dd("haRcPw", "Ein/Aus über", ha.powerPlayers().filter { it.first != tv }, prefs.receiverPower, if (prefs.receiverPower.isBlank()) "nicht gewählt" else null) { prefs.setPlayer("receiver_power", it) }
+                }
+                ha.powerPlayer(prefs)?.let { pw ->
+                    dd("haRcIn", "Eingang des Fernsehers", ha.sourcesOf(pw).map { it to it }, prefs.receiverSource, if (prefs.receiverSource.isBlank()) "nicht gewählt" else null) { prefs.set("receiver_source", it) }
+                }
+            }
         }
     }
 }

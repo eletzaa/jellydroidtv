@@ -50,6 +50,8 @@ class HomeButtonService : AccessibilityService() {
         de.jellydroid.launcher.home.HomeAssistant.onDoorbell = { name -> showDoorbell(name) }
         // Hält die Verbindung zu Home Assistant, damit die Klingel auch in anderen Apps ankommt
         de.jellydroid.launcher.home.HomeAssistant.start(this)
+        // Receiver mit dem Fernseher ein- und ausschalten (falls in der Konfiguration an)
+        de.jellydroid.launcher.home.ReceiverPower.register(this)
         // Nach dem Hochfahren ist der Google-Launcher oft schon vorne, bevor Android diesen Dienst bindet.
         // Dann kommt kein Fenster-Ereignis mehr: einmal nachsehen, was gerade vorne ist.
         handler.postDelayed({

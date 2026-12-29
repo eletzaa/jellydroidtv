@@ -309,5 +309,12 @@ body.light { background: #E4E8EC; }
 .ilt { display: inline-flex; align-items: center; gap: 8px; }
 .itip { position: relative; display: inline-flex; width: 24px; height: 24px; border-radius: 12px; align-items: center; justify-content: center; color: var(--dim); outline: none; cursor: help; }
 .itip:hover, .itip:focus-visible { color: rgb(var(--ink)); background: rgba(var(--ink),.12); }
-.itipb { position: fixed; left: 0; top: 0; transform: translateY(4px); width: 340px; padding: 14px 16px; border-radius: 16px; background: rgba(20,24,34,.97); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 12px 32px rgba(0,0,0,.35); color: #F4F6FB; font-family: Text, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; font-weight: 400; font-size: 14px; line-height: 1.45; white-space: normal; text-align: left; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; z-index: 10000; }
+.itipb { position: fixed; left: 0; top: 0; transform: translateY(4px); width: 420px; box-sizing: border-box; padding: 14px 16px; border-radius: 16px; background: rgba(20,24,34,.97); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 12px 32px rgba(0,0,0,.35); color: #F4F6FB; font-family: Text, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; font-weight: 400; font-size: 14px; line-height: 1.45; white-space: pre-line; text-align: left; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; z-index: 10000; }
 .itipb.on { opacity: 1; transform: none; }
+.crow.fo .itip { color: inherit; }
+/* Gefundener Eintrag: Wert mit grünem Haken */
+.iok { display: inline-flex; align-items: center; gap: 10px; }
+.iok i { width: 24px; height: 24px; border-radius: 50%; background: rgb(95, 211, 154); color: rgb(13, 18, 32); display: flex; align-items: center; justify-content: center; }
+.iwin .crow.info { cursor: default; }
+.iwin .crow.info:hover { background: rgba(var(--ink),.04); }
+.iwin .crow.info .v { padding-right: 4px; }

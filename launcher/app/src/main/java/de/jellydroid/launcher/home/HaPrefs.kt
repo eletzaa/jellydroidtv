@@ -32,10 +32,17 @@ class HaPrefs(context: Context) {
     /** Musikplayer in Jellydroid (V1.23): Kapsel und Vollbild; Quelle ist der Receiver-Player (HEOS). */
     val maUse get() = p.getBoolean("ma_use", false)
     val receiver get() = p.getString("receiver", "")!!
+    /** Receiver mit dem Fernseher ein- und ausschalten (V1.27), dazu sein Eingang für den Fernseher. */
+    val receiverAuto get() = p.getBoolean("receiver_auto", false)
+    val receiverSource get() = p.getString("receiver_source", "")!!
+    /** Von Hand gewählter Media Player mit Ein/Aus; zählt nur, wenn die Zuordnung keinen eindeutigen findet. */
+    val receiverPower get() = p.getString("receiver_power", "")!!
     /** Gewählter Receiver, wenn der Musikplayer an ist, sonst leer. */
     val activeReceiver get() = if (maUse) receiver else ""
 
     fun set(key: String, value: String) = p.edit().putString(key, value).apply()
+    /** Media Player wählen; die feste Kennung dazu merkt sich HomeAssistant neu. */
+    fun setPlayer(key: String, id: String) = p.edit().putString(key, id).remove(key + "_ref").apply()
     fun setPopup(v: Boolean) = p.edit().putBoolean("doorbell_popup", v).apply()
     fun setBool(key: String, v: Boolean) = p.edit().putBoolean(key, v).apply()
 

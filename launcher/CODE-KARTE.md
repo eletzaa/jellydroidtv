@@ -32,7 +32,9 @@ Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.22.
 ## Home Assistant (home/)
 - `HomeAssistant.kt`: WebSocket-Singleton, Zustände, Räume (`rooms`, `selectRoom`), `iconOf`, Dienstaufrufe
 - `HaPrefs.kt`: Prefs "ha" (Adresse, Token, media_player, room, default_room = Standardraum, Klingel, Receiver ab V1.22).
-- `ReceiverPower.kt` (V1.22): Receiver mit dem Fernseher ein (Bildschirm an/Neustart, Eingang wählen) und aus (nur wenn noch auf dem TV-Eingang) `HaSetupServer.kt` + `Qr.kt`: Handy-Anmeldung (HA-Adresse je `state` gemerkt)
+- `PlayerMatch.kt` (V1.27): ordnet Media Player desselben Geräts über Player-ID, Geräte-Kennung und Seriennummer zu (Music Assistant, Ein/Aus), merkt sich feste Kennungen
+- `ReceiverPower.kt` (V1.27): Receiver mit dem Fernseher ein (Bildschirm an/Neustart, Eingang wählen, laufende Musik bleibt) und aus (nur auf dem TV-Eingang)
+- `HaSetupServer.kt` + `Qr.kt`: Handy-Anmeldung (HA-Adresse je `state` gemerkt)
 - `MdiIcons.kt`: HA-Symbole über die Schrift `res/font/mdi_icons.ttf` + `assets/mdi.txt`
 
 ## Medien (jellyfin/)

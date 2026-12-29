@@ -89,8 +89,10 @@ object SetupImport {
                 }
                 for (k in listOf("media_player", "doorbell_event", "door_button", "default_room")) if (h.has(k)) e.putString(k, h.optString(k).trim())
                 if (h.has("doorbell_popup")) e.putBoolean("doorbell_popup", h.optBoolean("doorbell_popup", true))
-                // Musikplayer mit Receiver
-                if (h.has("receiver")) e.putString("receiver", h.optString("receiver").trim())
+                // Receiver: Musikplayer und automatisches Ein/Aus
+                for (k in listOf("receiver", "receiver_power")) if (h.has(k)) e.putString(k, h.optString(k).trim()).remove(k + "_ref")
+                if (h.has("receiver_source")) e.putString("receiver_source", h.optString("receiver_source").trim())
+                if (h.has("receiver_auto")) e.putBoolean("receiver_auto", h.optBoolean("receiver_auto", false))
                 if (h.has("ma_use")) e.putBoolean("ma_use", h.optBoolean("ma_use", false))
                 e.apply()
             }
