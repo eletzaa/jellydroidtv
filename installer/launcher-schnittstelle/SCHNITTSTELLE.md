@@ -38,7 +38,10 @@ Alle Felder sind optional. Fehlt ein Feld, bleibt der bisherige Wert.
     "door_button": "button.haustuer_oeffnen",   // Türöffner: button.* (press) oder lock.* (unlock)
     "default_room": "wohnzimmer",              // ab V1.8: Standardraum (area_id), leer = zuletzt gewählter
     "ma_use": true,                            // ab V1.23: Musikplayer in Jellydroid (Standard aus)
-    "receiver": "media_player.receiver"        // Receiver-Player (HEOS); ab V1.26 ohne automatisches Ein-/Ausschalten
+    "receiver": "media_player.receiver",       // Media Player des Receivers, für Musikplayer und Ein/Aus
+    "receiver_auto": true,                     // ab V1.27: Receiver mit dem Fernseher ein- und ausschalten
+    "receiver_power": "",                      // ab V1.27: von Hand gewählter Media Player mit Ein/Aus, leer = automatisch
+    "receiver_source": "TV Audio"              // ab V1.27: Eingang des Fernsehers am Receiver
   }
 }
 ```
@@ -56,6 +59,10 @@ Alle Felder sind optional. Fehlt ein Feld, bleibt der bisherige Wert.
   selbst neue Zugriffstokens. Alternativ übergibt er einen langlebigen Token. Ohne Anmeldung werden nur die Auswahlen
   übernommen, angemeldet wird dann am Fernseher per QR-Code. Die Adresse steht nur in dieser Datei, die der
   Launcher nach dem Lesen löscht. Die Sidebar braucht für den WLAN-Namen `pm grant de.jellydroid.launcher android.permission.ACCESS_FINE_LOCATION`.
+
+- Zuordnung der Media Player (ab V1.27, `home/PlayerMatch.kt` und `oberflaeche/app.js`, gleiche Regeln): Music Assistant
+  über die Player-ID (`unique_id`), Ein/Aus über dieselbe Geräte-Kennung oder Seriennummer im Register von Home Assistant.
+  Kann der Receiver selbst ein- und ausschalten und den Eingang wählen, gilt er selbst.
 
 - `installer-stand.txt` (gleicher Ordner, eine Zeile `funktionen=airplay sidebar homeassistant`): schreibt der
   Installer, damit er beim nächsten Update weiß, welche Funktionen schon eingerichtet sind. Der Launcher muss

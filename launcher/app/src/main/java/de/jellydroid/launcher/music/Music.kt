@@ -29,8 +29,8 @@ object Music {
         val prefs = HaPrefs(context)
         val r = prefs.activeReceiver.ifBlank { return null }.let { HomeAssistant.states[it] } ?: return null
         if (!r.playing() || r.onTvInput()) return null
-        HomeAssistant.states.values
-            .firstOrNull { it.isMusicAssistant && it.name.equals(r.name, ignoreCase = true) && it.playing() && !it.onTvInput() && it.title.isNotBlank() }
+        HomeAssistant.musicAssistantOf(r.id)
+            ?.takeIf { it.isMusicAssistant && it.playing() && !it.onTvInput() && it.title.isNotBlank() }
             ?.let { return it }
         if (r.title.isBlank() || r.title.equals("URL Stream", ignoreCase = true)) return null
         return r

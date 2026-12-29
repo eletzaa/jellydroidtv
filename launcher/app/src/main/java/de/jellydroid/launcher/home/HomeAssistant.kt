@@ -67,6 +67,9 @@ object HomeAssistant {
     private var areaNames = HashMap<String, String>()
     /** Symbol aus dem Entitätsregister (in HA selbst gesetzt), hat Vorrang vor dem Attribut. */
     private var registryIcons = HashMap<String, String>()
+    /** Media Player mit ihren festen Kennungen, für die Zuordnung (PlayerMatch). */
+    private var players by mutableStateOf(emptyMap<String, PlayerInfo>())
+    private var registryReload = false
     private val roomDomains = listOf("climate", "scene", "light", "switch")
 
     fun prefs(context: Context) = HaPrefs(context)
@@ -165,6 +168,7 @@ object HomeAssistant {
             "result" -> pending.remove(m.optInt("id"))?.invoke(m)
             "event" -> {
                 val ev = m.optJSONObject("event") ?: return
+                if (ev.optString("event_type") == "entity_registry_updated") { reloadRegistry(socket); return }
                 if (ev.optString("event_type") != "state_changed") return
                 val d = ev.optJSONObject("data") ?: return
                 val id = d.optString("entity_id")
@@ -195,13 +199,56 @@ object HomeAssistant {
         send(socket, "config/device_registry/list") { r -> devices = r.optJSONArray("result") ?: JSONArray(); done() }
         send(socket, "config/entity_registry/list") { r -> entities = r.optJSONArray("result") ?: JSONArray(); done() }
         send(socket, "subscribe_events", JSONObject().put("event_type", "state_changed"))
+        send(socket, "subscribe_events", JSONObject().put("event_type", "entity_registry_updated"))
     }
+
+    /** Eintrag in HA umbenannt oder neu: Register nach kurzer Sammelpause neu lesen. */
+    private fun reloadRegistry(socket: WebSocket) {
+        if (registryReload) return
+        registryReload = true
+        main.postDelayed({
+            registryReload = false
+            if (ws === socket && status == HaStatus.Ready) send(socket, "config/device_registry/list") { d ->
+                d.optJSONArray("result")?.let { devices = it }
+                send(socket, "config/entity_registry/list") { r -> r.optJSONArray("result")?.let { entities = it; computeRoom() } }
+            }
+        }, 2_000)
+    }
+
+    /** Gemerkte Media Player auf ihre heutige entity_id bringen (in HA umbenannt) bzw. ihre feste Kennung merken. */
+    private fun syncPlayers(prefs: HaPrefs) {
+        for (key in listOf("receiver", "receiver_power")) {
+            val id = prefs.p.getString(key, "")!!.ifBlank { null } ?: continue
+            val ref = prefs.p.getString(key + "_ref", "")!!
+            val now = if (ref.isBlank()) id else PlayerMatch.resolve(players, ref) ?: id
+            val info = players[now] ?: continue
+            if (now != id) Log.i(TAG, "$key: $id heißt jetzt $now")
+            prefs.p.edit().putString(key, now).putString(key + "_ref", PlayerMatch.ref(info)).apply()
+        }
+    }
+
+    /** Music-Assistant-Eintrag zum Player, über die Player-ID. */
+    fun musicAssistantOf(id: String): HaEntity? = PlayerMatch.musicAssistant(players, id)?.let { states[it] }
+
+    private fun features(id: String) = states[id]?.attrs?.optLong("supported_features", 0L) ?: 0L
+
+    /** Eindeutig zugeordneter Media Player mit Ein/Aus und Eingangswahl zum Receiver, sonst null. */
+    fun matchedPower(receiver: String): String? = PlayerMatch.power(players, receiver, ::features)
+
+    /** Wie [matchedPower], ohne Treffer der von Hand gewählte. */
+    fun powerPlayer(prefs: HaPrefs): String? =
+        matchedPower(prefs.receiver) ?: prefs.receiverPower.takeIf { PlayerMatch.canPower(features(it)) }
+
+    /** Alle Media Player, die Ein, Aus und Eingangswahl können. */
+    fun powerPlayers(): List<Pair<String, String>> = mediaPlayers.filter { PlayerMatch.canPower(features(it.first)) }
 
     private fun JSONObject.toEntity() = HaEntity(optString("entity_id"), optString("state"), optJSONObject("attributes") ?: JSONObject())
 
     private fun computeRoom() {
         val ctx = app ?: return
         val prefs = HaPrefs(ctx)
+        players = PlayerMatch.parse(entities, devices)
+        syncPlayers(prefs)
         val deviceArea = HashMap<String, String>()
         for (i in 0 until devices.length()) devices.getJSONObject(i).let { d ->
             d.optString("area_id").takeIf { it.isNotBlank() && it != "null" }?.let { deviceArea[d.optString("id")] = it }

@@ -59,7 +59,7 @@ const S = {               // Fernseher und Anmeldungen
   geraet: '', verbunden: false, hersteller: '', modell: '', android: '', pakete: [], deaktiviert: [], launcherDa: false, altLauncherDa: false, instVer: null,
   jfToken: '', jfUser: '', jfUserName: '', jfDevice: '', jfServerId: '',
   seerrCookie: '', seerrUserId: -1, seerrName: '',
-  haUrl: '', haClient: '', haRefresh: '', haToken: '', haAccess: '', haTv: [], haBell: [''], haDoor: [''], haRc: [''],
+  haUrl: '', haClient: '', haRefresh: '', haToken: '', haAccess: '', haTv: [], haBell: [''], haDoor: [''], haRc: [''], haPw: [''], haIn: [''], players: [], pwId: '', haSt: {},
   sbKey: null, sbName: '', konfiguriert: [], updWahl: [], sicherOrdner: '', sicherungen: [],
 };
 const IN = {
@@ -72,7 +72,7 @@ const IN = {
   sbLearn: '', sbOk: false, sbOrder: Object.keys(SB_STANDARD), sbSize: { ...SB_STANDARD },
   jfUrl: '', jfMsg: '', jfKind: '', jfCode: '', jfLogin: 0, jfName: '', jfPw: '', qcRun: false, qcNew: false,
   seerrUrl: '', seerrMode: 0, seerrUser: '', seerrPw: '', seerrMsg: '', seerrKind: '',
-  ha: true, haUrl: '', haFound: [], haScanned: false, haMsg: '', haKind: '', haOk: false, haTv: 0, haBell: true, haBellEnt: 0, haDoor: 0, haRc: 0, maUse: false,
+  ha: true, haUrl: '', haFound: [], haScanned: false, haMsg: '', haKind: '', haOk: false, haTv: 0, haBell: true, haBellEnt: 0, haDoor: 0, haRc: 0, haPw: 0, haIn: 0, maUse: false, rcAuto: false,
   upd: null, updFeat: [], backup: 0, rApps: true, rSet: true, rHome: false, rDel: false, rApk: false,
   note: '', noteKind: '',
 };
@@ -280,13 +280,31 @@ function sbText() {
 function haText() {
   if (!IN.ha) return 'Home Assistant aus';
   if (!IN.haOk) return 'Home Assistant später am Fernseher anmelden';
-  return 'Home Assistant wird eingerichtet' + (IN.maUse && S.haRc[IN.haRc] ? ', Musikplayer in Jellydroid' : '');
+  return 'Home Assistant wird eingerichtet';
 }
-// Musikplayer in Jellydroid: ein Receiver-Player (HEOS), Pille erscheint, wenn er außerhalb des TV-Eingangs spielt
-const RC_TIP = 'Der Media Player Ihres Receivers in Home Assistant, bei Marantz und Denon der Eintrag der Integration „HEOS“. Spielt er etwas, das nicht über einen Eingang des Receivers kommt (also nicht der Fernseher-Ton), zeigt Jellydroid die Musik-Pille mit Titel und Cover. Ein- und Ausschalten übernimmt Jellydroid nicht.';
+// Receiver: Musikplayer in Jellydroid und automatisches Ein/Aus nutzen denselben Media Player
+const RC_TIP = 'Der Media Player des Receivers muss an Home Assistant melden, ob gerade etwas läuft und welcher Titel es ist. Außerdem muss er Play, Pause, Vor und Zurück annehmen. Starten Sie zum Beispiel am Handy über Spotify Connect ein Lied auf dem Receiver, erscheint es oben in der Leiste von Jellydroid und Sie können es mit der Fernbedienung pausieren oder überspringen.\n\nIst der Receiver auch in Music Assistant eingerichtet, erkennt Jellydroid ihn dort an der Player-ID. Starten Sie zum Beispiel ein Album aus Music Assistant, können Sie zusätzlich im Titel spulen und sehen die Tonqualität, etwa FLAC mit 24 Bit und 96 kHz.';
+const RC_TIP_PWR = 'Dieser Media Player muss den Receiver ein- und ausschalten und den Eingang wählen können. Schalten Sie zum Beispiel abends den Fernseher ein, geht der Receiver mit an und wechselt auf den Eingang des Fernsehers. Schalten Sie den Fernseher aus, geht auch der Receiver aus.\n\nKann der oben gewählte Receiver das alles selbst, verwendet Jellydroid ihn auch hier. Sonst sucht Jellydroid in Home Assistant den Media Player mit derselben Seriennummer. Ohne eindeutigen Treffer wählen Sie ihn hier aus.';
+const RC_TIP_IN = 'Über diesen Eingang kommt der Ton des Fernsehers. Steht der Receiver auf einem anderen Eingang, bleibt er beim Ausschalten des Fernsehers an. Hören Sie zum Beispiel gerade Musik, läuft sie weiter.';
 function haReceiverHTML() {
-  return `${iSec('Musikplayer')}<div class="icol">${iSw('maUse', 'Musikplayer in Jellydroid', IN.maUse)}${IN.maUse ? (S.haRc.length > 1 ? iDrop('haRc', 'Receiver', S.haRc, 'Keiner', RC_TIP) : iRow('', `<span class="ilt">Receiver${iTip(RC_TIP)}</span>`, '<span class="v">keiner gefunden</span>')) : ''}</div>
-    <div class="irow">${iBtn('maDemo', `<span class="pic l">${ic('play', 14)}</span>Vorschau Music Assistant`)}</div>`;
+  const an = IN.maUse || IN.rcAuto, rc = S.haRc[IN.haRc], pw = IN.rcAuto && rc;
+  const info = (l, tip, v) => iRow('', `<span class="ilt">${ie(l)}${iTip(tip)}</span>`, v, 'info');
+  const keiner = pw && !S.pwId && S.haPw.length < 2;
+  return `${iSec('Receiver')}<div class="icol">${iSw('maUse', 'Musikplayer in Jellydroid', IN.maUse)}${iSw('rcAuto', 'Receiver automatisch ein/aus', IN.rcAuto)}
+    ${an ? (S.haRc.length > 1 ? iDrop('haRc', 'Receiver', S.haRc, 'Bitte wählen', RC_TIP) : info('Receiver', RC_TIP, '<span class="v">keiner gefunden</span>')) : ''}
+    ${!pw ? '' : S.pwId ? info('Ein/Aus über', RC_TIP_PWR, `<span class="v iok">${ie(S.pwId)}<i>${ic('check', 13)}</i></span>`) : keiner ? info('Ein/Aus über', RC_TIP_PWR, '<span class="v">nicht gefunden</span>') : iDrop('haPw', 'Ein/Aus über', S.haPw, 'Bitte wählen', RC_TIP_PWR)}
+    ${pw && S.haIn.length > 1 ? iDrop('haIn', 'Eingang des Fernsehers', S.haIn, 'Bitte wählen', RC_TIP_IN) : ''}</div>
+    ${keiner ? iNote('Fügen Sie in Home Assistant die Integration hinzu, mit der sich Ihr Receiver ein- und ausschalten lässt.', 'warn') : ''}
+    <div class="irow">${keiner ? busyBtn('rcScan', 'Erneut suchen', 'Suche …', true) : ''}${iBtn('maDemo', `<span class="pic l">${ic('play', 14)}</span>Vorschau Music Assistant`)}</div>`;
+}
+// Weiter auf der Seite Home Assistant: was für „Receiver automatisch ein/aus“ noch fehlt
+function receiverFehlt() {
+  if (!IN.ha || !IN.haOk || !IN.rcAuto) return '';
+  if (!S.haRc[IN.haRc]) return 'Wählen Sie den Receiver';
+  if (!S.pwId && S.haPw.length < 2) return '„Receiver automatisch ein/aus“ braucht einen Eintrag mit Ein/Aus';
+  if (!S.pwId && !S.haPw[IN.haPw]) return 'Wählen Sie den Eintrag unter „Ein/Aus über“';
+  if (S.haIn.length > 1 && !S.haIn[IN.haIn]) return 'Wählen Sie den Eingang des Fernsehers';
+  return '';
 }
 // Vorschau des Musikplayers
 /* Vorschau (animiert): Hinweis > Zoom zur Leiste > Musik-Kapsel kommt > Fokus vom Profilbild aufs Cover
@@ -335,7 +353,13 @@ function plan() {
     out.push(S.jfToken ? `Jellyfin - Angemeldet als ${S.jfUserName}` : 'Jellyfin später im Launcher anmelden');
     out.push(S.seerrCookie ? `Seerr - Angemeldet als ${S.seerrName}` : 'Seerr später im Launcher anmelden');
   }
-  if (f.includes('homeassistant')) out.push(haText());
+  if (f.includes('homeassistant')) {
+    out.push(haText());
+    if (IN.ha && IN.haOk && S.haRc[IN.haRc]) {
+      if (IN.maUse) out.push('Musikplayer in Jellydroid');
+      if (IN.rcAuto) out.push(`Receiver schaltet mit dem Fernseher ein${S.haIn[IN.haIn] ? ` (${S.haIn[IN.haIn]})` : ''} und aus`);
+    }
+  }
   if (f.includes('sidebar')) { const k = IN.sbOrder.filter(id => IN.sbSize[id] !== 'off'); out.push(k.length ? 'Sidebar mit ' + k.map(id => SB_NAMEN[id]).join(', ') : 'Sidebar ohne Kacheln'); }
   if (f.includes('sidebar') && S.sbKey != null) out.push('Sidebar-Taste: ' + (S.sbKey <= 0 ? 'Standard' : S.sbName));
   if (f.includes('bloatware')) { const n = auswahl().length; if (n) out.push(`${n} Apps entfernen, Animationen verkürzen`); else out.push('Animationen verkürzen'); }
@@ -431,8 +455,7 @@ function leave(n) {
   if (n === 'sidebar') m.sbKacheln = sbFormat();
   if (n === 'airplay') { m.airplay = IN.airplay; m.airplayName = (IN.airName || '').trim() || 'Jellydroid'; IN.airName = m.airplayName; }
   if (n === 'konten') { IN.jfUrl = normUrl(IN.jfUrl); IN.seerrUrl = normUrl(IN.seerrUrl); m.seerrUser = IN.seerrUser; m.seerrArt = IN.seerrMode ? 'lokal' : 'jellyfin'; IN.qcRun = false; IN.jfCode = ''; }
-  if (n === 'homeassistant') { m.maUse = IN.maUse; }
-  if (n === 'homeassistant') { if (S.haRc.length > 1) m.haRc = S.haRc[IN.haRc] || ''; }
+  if (n === 'homeassistant') { m.maUse = IN.maUse; m.rcAuto = IN.rcAuto; if (IN.haOk) receiverMerken(); }
   if (n === 'homeassistant') { m.ha = IN.ha; m.haPopup = IN.haBell; if (S.haTv.length) m.haTv = S.haTv[IN.haTv] || ''; m.haBell = S.haBell[IN.haBellEnt] || ''; m.haDoor = S.haDoor[IN.haDoor] || ''; }
   saveMerk();
 }
@@ -443,6 +466,7 @@ async function act(a) {
   const [k, v] = a.split(':'), n = v != null ? +v : null;
   if (k === 'sbAdd') { IN.sbSize[v] = SB_STANDARD[v]; return rerender(); }
   if (k !== 'dd' && k !== 'ddSel') IN.dd = '';
+  if (IN.flow[IN.pos] === 'homeassistant' && k !== 'next') IN.hint = '';
   switch (k) {
     case 'mode': {
       const m = MODES.find(x => x[0] === v);
@@ -459,7 +483,7 @@ async function act(a) {
     case 'askYes': IN.ask = ''; return go(IN.pos + 1);
     case 'askNo': IN.ask = ''; break;
     case 'dd': IN.dd = IN.dd === v ? '' : v; break;
-    case 'ddSel': IN[v] = +a.split(':')[2]; IN.dd = ''; break;
+    case 'ddSel': IN[v] = +a.split(':')[2]; IN.dd = ''; if (v === 'haRc') receiverNeu(); if (v === 'haPw') eingangNeu(); break;
     case 'jump': if (n < IN.pos && !IN.running && !IN.done) return go(n); return;
     case 'prep': IN.prep[n] = !IN.prep[n]; break;
     case 'scan': return job(k, doScan);
@@ -492,7 +516,8 @@ async function act(a) {
     case 'haPick': IN.haUrl = IN.haFound[n]; break;
     case 'haLogin': return job(k, doHaLogin);
     case 'haBell': IN.haBell = !IN.haBell; break;
-    case 'maUse': IN[k] = !IN[k]; break;
+    case 'maUse': case 'rcAuto': IN[k] = !IN[k]; break;
+    case 'rcScan': return job(k, doRcScan);
     case 'maDemo': return demoOpen();
     case 'feat': IN.updFeat[n] = !IN.updFeat[n]; break;
     case 'bk': IN.backup = n; await diffSicherung(); break;
@@ -511,6 +536,7 @@ function next() {
   if (pg === 'bloatware' && auswahl().length && !IN.risk) { IN.hint = 'Bestätigen Sie, dass Sie den Hinweis gelesen haben'; return render(); }
   if (pg === 'konten' && (!S.jfToken || !S.seerrCookie)) { IN.ask = [!S.jfToken && 'Jellyfin', !S.seerrCookie && 'Seerr'].filter(Boolean).join(' und '); return render(); }
   if (pg === 'homeassistant' && IN.ha && IN.haUrl.trim() && !IN.haOk) { IN.ask = 'Home Assistant'; return render(); }
+  if (pg === 'homeassistant' && receiverFehlt()) { IN.hint = receiverFehlt(); return render(); }
   if (pg === 'update') updateWeiter();
   if (IN.mode === 'pre' && IN.pos === IN.flow.length - 1) return zumMenue();
   return go(IN.pos + 1);
@@ -744,10 +770,87 @@ async function haListen() {
   IN.haTv = wahl(S.haTv, M().haTv, /philips|tv|fernseh/i);
   IN.haBellEnt = wahl(S.haBell, M().haBell, /ding|klingel|doorbell/i);
   IN.haDoor = wahl(S.haDoor, M().haDoor, /intercom|door|tuer|tür/i);
-  // Nur Player, die ein- und ausschalten können (TURN_ON 128 + TURN_OFF 256)
   S.haRc = [''].concat(S.haTv);
   IN.haRc = wahl(S.haRc, M().haRc, /heos|marantz|denon|yamaha|onkyo|receiver|avr|sonos/i);
+  await playerLesen(st);
+  receiverNeu();
   IN.haOk = true;
+}
+
+/* ---------- Zuordnung der Media Player (gleiche Regeln wie im Launcher: home/PlayerMatch.kt) ---------- */
+const F_POWER = 128 | 256 | 2048;   // Einschalten, Ausschalten, Eingang wählen
+// Register gibt Home Assistant nur über WebSocket heraus
+function haRegister() {
+  return new Promise((ok, err) => {
+    const ws = new WebSocket(S.haUrl.replace(/^http/i, 'ws') + '/api/websocket'), out = {};
+    const t = setTimeout(() => { ws.close(); err(new Error('Zeit abgelaufen')); }, 15000);
+    const ende = f => { clearTimeout(t); ws.close(); f(); };
+    ws.onerror = () => ende(() => err(new Error('keine Verbindung')));
+    ws.onclose = () => ende(() => err(new Error('getrennt')));
+    ws.onmessage = e => {
+      const m = JSON.parse(e.data);
+      if (m.type === 'auth_required') ws.send(JSON.stringify({ type: 'auth', access_token: S.haAccess }));
+      if (m.type === 'auth_invalid') ende(() => err(new Error('Token ungültig')));
+      if (m.type === 'auth_ok') ['entity', 'device'].forEach((x, i) => ws.send(JSON.stringify({ id: i + 1, type: `config/${x}_registry/list` })));
+      if (m.type === 'result') {
+        if (!m.success) return ende(() => err(new Error('Register nicht lesbar')));
+        out[m.id] = m.result; if (out[1] && out[2]) ende(() => ok({ entities: out[1], devices: out[2] }));
+      }
+    };
+  });
+}
+function playerInfos(entities, devices) {
+  const dev = new Map(devices.map(d => [d.id, d]));
+  return entities.filter(e => e.entity_id.startsWith('media_player.') && !e.disabled_by).map(e => {
+    const d = dev.get(e.device_id) || {}, uid = String(e.unique_id ?? '');
+    const keys = [uid, ...(d.identifiers || []).map(x => x[1]), ...(d.connections || []).map(x => x[1])]
+      .map(x => String(x ?? '').trim().toLowerCase().replace(/^uuid:/, '')).filter(x => x.length >= 6);
+    return { id: e.entity_id, uid, keys, serial: String(d.serial_number ?? '').trim().toLowerCase() };
+  });
+}
+const kannPower = id => ((S.haSt[id]?.supported_features || 0) & F_POWER) === F_POWER;
+// Media Player mit Ein/Aus zum Receiver: er selbst oder der eindeutige Eintrag desselben Geräts, sonst ''
+function powerFinden(id) {
+  if (!id) return '';
+  if (kannPower(id)) return id;
+  const a = S.players.find(p => p.id === id); if (!a) return '';
+  // Seriennummer steht am Gerät oder als eigener Teil in der Kennung („Modell-Seriennummer-Zone“)
+  const mitSerie = (p, sn) => sn.length >= 6 && (p.serial === sn || p.keys.some(k => new RegExp('(^|[^a-z0-9])' + sn.replace(/[^a-z0-9]/g, '\\$&') + '($|[^a-z0-9])').test(k)));
+  const hits = S.players.filter(b => b.id !== id && kannPower(b.id) && (a.keys.some(k => b.keys.includes(k)) || mitSerie(b, a.serial) || mitSerie(a, b.serial)));
+  const haupt = hits.filter(b => b.uid.endsWith('-Main'));
+  return (hits.length === 1 ? hits[0] : haupt.length === 1 ? haupt[0] : { id: '' }).id;
+}
+async function playerLesen(st) {
+  S.haSt = Object.fromEntries(st.filter(e => e.entity_id.startsWith('media_player.')).map(e => [e.entity_id, e.attributes || {}]));
+  // Ohne Register geht es weiter: dann wählt man den Eintrag für Ein/Aus selbst
+  S.players = await haRegister().then(r => playerInfos(r.entities, r.devices)).catch(e => { api('log', { zeile: 'Home Assistant: Register nicht gelesen (' + e.message + ')' }).catch(() => { }); return []; });
+}
+function receiverNeu() {
+  S.pwId = powerFinden(S.haRc[IN.haRc]);
+  S.haPw = [''].concat(Object.keys(S.haSt).filter(id => kannPower(id) && id !== S.haTv[IN.haTv]));
+  IN.haPw = Math.max(0, S.haPw.indexOf(M().haPw || ''));
+  eingangNeu();
+}
+// Eingang des Fernsehers: gemerkter, sonst der gerade gewählte TV-Eingang, sonst ein Eingang namens „TV“
+function eingangNeu() {
+  const pw = S.haSt[S.pwId || S.haPw[IN.haPw]], rc = S.haSt[S.haRc[IN.haRc]] || {};
+  S.haIn = [''].concat((pw && pw.source_list) || []);
+  const jetzt = [rc, pw || {}].find(a => a.media_content_id === 'inputs/tvaudio')?.source;
+  IN.haIn = Math.max(0, [M().haIn, jetzt].map(x => x ? S.haIn.indexOf(x) : -1).find(i => i > 0) ?? S.haIn.findIndex(x => /^tv([ -]?audio)?$/i.test(x)));
+}
+function receiverMerken() {
+  const m = M();
+  if (S.haRc.length > 1) m.haRc = S.haRc[IN.haRc] || '';
+  if (!IN.rcAuto) return;
+  m.haPw = S.pwId ? '' : S.haPw[IN.haPw] || '';
+  if (S.haIn.length > 1) m.haIn = S.haIn[IN.haIn] || '';
+}
+// Erneut suchen: Zugriffstoken gelten nur 30 Minuten, darum vorher ein neues holen
+async function doRcScan() {
+  const t = await http(S.haUrl + '/auth/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(S.haRefresh)}&client_id=${encodeURIComponent(S.haClient)}` });
+  const j = t.json(); if (j && j.access_token) S.haAccess = j.access_token;
+  // Auswahl der Seite behalten
+  leave('homeassistant'); await haListen();
 }
 async function doHaScan() {
   IN.haKind = ''; IN.haMsg = 'Suche Home Assistant im Netzwerk …'; render();
@@ -810,13 +913,15 @@ async function fillUpdate() {
 }
 function updateWeiter() {
   S.updWahl = IN.upd.feat.filter((f, i) => IN.updFeat[i]).map(f => f.key);
-  const seiten = [];
+  const wahl = S.updWahl.slice(), seiten = [];
   for (const k of S.updWahl) { const f = D.funktionen.find(x => x.key === k); if (f && !seiten.includes(f.seite)) seiten.push(f.seite); }
   // Eine Seite richtet alle ihre Funktionen ein (Sidebar: Taste und Kacheln)
   for (const f of funktionenBis(D.apk?.version)) if (seiten.includes(f.seite) && !S.updWahl.includes(f.key)) S.updWahl.push(f.key);
   IN.flow = ['update', ...seiten, 'ausfuehren'];
   // Seiten mit den zuletzt gemerkten Werten vorbelegen
   vorbelegen();
+  // Kennung nicht „receiver“: die steht seit V1.22 im Stand älterer Fernseher und gälte dort als eingerichtet
+  if (wahl.includes('receiverauto') && M().rcAuto == null) IN.rcAuto = true;
 }
 
 /* ---------- Wiederherstellen ---------- */
@@ -1006,7 +1111,12 @@ async function addFunktionSetup(setup, key) {
       if (!IN.ha) return;
       const ha = { media_player: S.haTv[IN.haTv] || m.haTv || '', doorbell_popup: !!IN.haBell, doorbell_event: IN.haBell ? (S.haBell[IN.haBellEnt] ?? m.haBell ?? '') : '', door_button: S.haDoor[IN.haDoor] ?? m.haDoor ?? '' };
       ha.ma_use = !!IN.maUse;
-      if (IN.maUse) ha.receiver = S.haRc[IN.haRc] || m.haRc || '';
+      if (IN.maUse || IN.rcAuto) ha.receiver = S.haRc[IN.haRc] || m.haRc || '';
+      // Ein/Aus nur mit Anmeldung, sonst bleibt, was am Fernseher eingestellt ist
+      if (IN.haOk) {
+        ha.receiver_auto = !!IN.rcAuto;
+        if (IN.rcAuto) Object.assign(ha, { receiver_power: S.pwId ? '' : S.haPw[IN.haPw] || '', receiver_source: S.haIn[IN.haIn] || '' });
+      }
       if (S.haUrl && S.haRefresh) Object.assign(ha, { url: S.haUrl, client_id: S.haClient, refresh_token: S.haRefresh });
       else if (S.haUrl && S.haToken) Object.assign(ha, { url: S.haUrl, token: S.haToken });
       setup.homeassistant = ha;
@@ -1268,7 +1378,7 @@ function vorbelegen() {
   const sb = sbParse(m.sbKacheln); IN.sbOrder = sb.order; IN.sbSize = sb.size;
   IN.airplay = m.airplay !== false; IN.airName = m.airplayName || 'Jellydroid';
   IN.ha = m.ha !== false; IN.haBell = m.haPopup !== false;
-  IN.maUse = m.maUse === true;
+  IN.maUse = m.maUse === true; IN.rcAuto = m.rcAuto === true;
   IN.seerrUser = m.seerrUser || ''; IN.seerrMode = m.seerrArt === 'lokal' ? 1 : 0;
 }
 
@@ -1279,7 +1389,7 @@ function tipShow(e) {
   let b = document.getElementById('itipg');
   if (!b) { b = document.createElement('div'); b.id = 'itipg'; b.className = 'itipb'; document.body.appendChild(b); }
   b.textContent = t.dataset.tip;
-  const r = t.getBoundingClientRect(), w = 340, h = b.offsetHeight;
+  const r = t.getBoundingClientRect(), w = 420, h = b.offsetHeight;
   const x = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2));
   b.style.left = x + 'px'; b.style.top = (r.top - h - 10 > 12 ? r.top - h - 10 : r.bottom + 10) + 'px';
   b.classList.add('on');

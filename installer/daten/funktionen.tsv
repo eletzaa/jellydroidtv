@@ -17,3 +17,4 @@ player	1.18	Eigener Player (Wiedergabe direkt im Launcher)	-
 sidebarkacheln	1.20	Sidebar-Kacheln (Größe, Reihenfolge, Audioausgang)	sidebar
 musikplayer	1.22	Musikplayer in Jellydroid	homeassistant
 aufklapplisten	1.22	Aufklapplisten in der Konfiguration, Player-Einstellungen in einer Liste	-
+receiverauto	1.27	Receiver automatisch ein/aus	homeassistant
