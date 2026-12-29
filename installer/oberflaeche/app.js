@@ -59,7 +59,7 @@ const S = {               // Fernseher und Anmeldungen
   geraet: '', verbunden: false, hersteller: '', modell: '', android: '', pakete: [], deaktiviert: [], launcherDa: false, altLauncherDa: false, instVer: null,
   jfToken: '', jfUser: '', jfUserName: '', jfDevice: '', jfServerId: '',
   seerrCookie: '', seerrUserId: -1, seerrName: '',
-  haUrl: '', haClient: '', haRefresh: '', haToken: '', haAccess: '', haTv: [], haBell: [''], haDoor: [''], haRc: [''], haPw: [''], haIn: [''], players: [], pwId: '', haSt: {},
+  haUrl: '', haClient: '', haRefresh: '', haToken: '', haAccess: '', haTv: [], haBell: [''], haDoor: [''], haRc: [''], haPw: [''], haIn: [''], players: [], haReg: {}, haKlasse: {}, pwId: '', haSt: {},
   sbKey: null, sbName: '', konfiguriert: [], updWahl: [], sicherOrdner: '', sicherungen: [],
 };
 const IN = {
@@ -513,7 +513,7 @@ async function act(a) {
     case 'askYes': IN.ask = ''; return go(IN.pos + 1);
     case 'askNo': IN.ask = ''; break;
     case 'dd': IN.dd = IN.dd === v ? '' : v; IN.ddq = ''; break;
-    case 'ddSel': IN[v] = +a.split(':')[2]; IN.dd = ''; if (v === 'haRc') receiverNeu(); if (v === 'haPw') eingangNeu(); break;
+    case 'ddSel': IN[v] = +a.split(':')[2]; IN.dd = ''; if (v === 'haRc') receiverNeu(); if (v === 'haPw') eingangNeu(); if (v === 'haBellEnt' && !IN.haDoor) tuerNeu(); break;
     case 'jump': if (n < IN.pos && !IN.running && !IN.done) return go(n); return;
     case 'prep': IN.prep[n] = !IN.prep[n]; break;
     case 'scan': return job(k, doScan);
@@ -798,11 +798,10 @@ async function haListen() {
   S.haDoor = [''].concat(st.filter(e => /^(button|lock)\./.test(e.entity_id)).map(e => e.entity_id));
   const wahl = (list, merk, re) => { let i = list.indexOf(merk || ''); if (i < 0 || !merk) i = list.findIndex(x => x && re.test(x)); return Math.max(0, i); };
   IN.haTv = wahl(S.haTv, M().haTv, /philips|tv|fernseh/i);
-  IN.haBellEnt = wahl(S.haBell, M().haBell, /ding|klingel|doorbell/i);
-  IN.haDoor = wahl(S.haDoor, M().haDoor, /^(?!.*(sensor|window|fenster|identif)).*(intercom|door|tuer|tür)/i);
   S.haRc = [''].concat(S.haTv);
   IN.haRc = wahl(S.haRc, M().haRc, /heos|marantz|denon|yamaha|onkyo|receiver|avr|sonos/i);
-  await playerLesen(st);
+  await registerLesen(st);
+  klingelNeu(); tuerNeu(M().haDoor);
   receiverNeu();
   IN.haOk = true;
 }
@@ -850,10 +849,30 @@ function powerFinden(id) {
   const haupt = hits.filter(b => b.uid.endsWith('-Main'));
   return (hits.length === 1 ? hits[0] : haupt.length === 1 ? haupt[0] : { id: '' }).id;
 }
-async function playerLesen(st) {
+async function registerLesen(st) {
   S.haSt = Object.fromEntries(st.filter(e => e.entity_id.startsWith('media_player.')).map(e => [e.entity_id, e.attributes || {}]));
   // Ohne Register geht es weiter: dann wählt man den Eintrag für Ein/Aus selbst
-  S.players = await haRegister().then(r => playerInfos(r.entities, r.devices)).catch(e => { api('log', { zeile: 'Home Assistant: Register nicht gelesen (' + e.message + ')' }).catch(() => { }); return []; });
+  S.haKlasse = Object.fromEntries(st.map(e => [e.entity_id, (e.attributes || {}).device_class || '']));
+  S.haReg = {};
+  S.players = await haRegister().then(r => { S.haReg = Object.fromEntries(r.entities.map(e => [e.entity_id, e])); return playerInfos(r.entities, r.devices); }).catch(e => { api('log', { zeile: 'Home Assistant: Register nicht gelesen (' + e.message + ')' }).catch(() => { }); return []; });
+}
+// Vorauswahl Klingel und Türöffner über Geräteklasse und Gerät in Home Assistant, nicht über Namen.
+// Nur ein eindeutiger Treffer zählt, sonst steht dort „Keine“ bzw. „Keiner“.
+function klingelNeu() {
+  const da = S.haBell.indexOf(M().haBell || ''), k = S.haBell.filter(id => S.haKlasse[id] === 'doorbell');
+  IN.haBellEnt = da > 0 ? da : k.length === 1 ? S.haBell.indexOf(k[0]) : 0;
+}
+function tuerNeu(gemerkt) {
+  const geraet = id => S.haReg[id]?.device_id || '', auf = {};
+  for (const id in S.haReg) if (geraet(id)) (auf[geraet(id)] ||= []).push(id);
+  // Tür- oder Fenstersensor: Kontaktsensor am Gerät, aber kein Schloss
+  const sensor = d => { const g = auf[d] || []; return g.some(x => x.startsWith('binary_sensor.') && ['door', 'window', 'opening'].includes(S.haKlasse[x])) && !g.some(x => x.startsWith('lock.')); };
+  const keinOeffner = id => ['identify', 'restart', 'update'].includes(S.haKlasse[id]);
+  const moeglich = S.haDoor.filter(id => id && !keinOeffner(id) && !S.haReg[id]?.entity_category && !sensor(geraet(id)));
+  if (gemerkt && S.haDoor.includes(gemerkt) && !keinOeffner(gemerkt)) { IN.haDoor = S.haDoor.indexOf(gemerkt); return; }
+  // Gleiches Gerät wie die Klingel (Gegensprechanlage) geht vor
+  const kl = geraet(S.haBell[IN.haBellEnt]), dort = kl ? moeglich.filter(id => geraet(id) === kl) : [], w = dort.length ? dort : moeglich;
+  IN.haDoor = w.length === 1 ? S.haDoor.indexOf(w[0]) : 0;
 }
 function receiverNeu() {
   S.pwId = powerFinden(S.haRc[IN.haRc]);
