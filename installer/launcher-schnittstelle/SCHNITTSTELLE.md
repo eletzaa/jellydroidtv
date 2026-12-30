@@ -65,8 +65,9 @@ Alle Felder sind optional. Fehlt ein Feld, bleibt der bisherige Wert.
   Kann der Receiver selbst ein- und ausschalten und den Eingang wählen, gilt er selbst.
 
 - `installer-stand.txt` (gleicher Ordner, eine Zeile `funktionen=airplay sidebar homeassistant`): schreibt der
-  Installer, damit er beim nächsten Update weiß, welche Funktionen schon eingerichtet sind. Der Launcher muss
-  sie nicht lesen und darf sie nicht löschen. Beim Update schickt der Installer eine setup.json, die nur die
+  Installer, damit er beim nächsten Update weiß, welche Funktionen schon eingerichtet sind. Ab V1.31
+  liest der Launcher sie und trägt Funktionen ein oder aus, die am Fernseher oder in der Jellydroid App eingerichtet
+  wurden (`update/Features.kt`). Fehlt sie, legt er sie nicht an. Beim Update schickt der Installer eine setup.json, die nur die
   Felder der neu eingerichteten Funktionen enthält.
 
 - `setup-ergebnis.txt` (ab V1.4, gleicher Ordner): schreibt der Launcher nach dem Lesen von setup.json, Inhalt

@@ -61,12 +61,17 @@ import android.view.KeyEvent as AKey
 
 /** Zentrale Konfiguration: Design, Filter für Beliebt und Genres, sichtbare Reihen. */
 @Composable
-fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, onDismiss: () -> Unit) {
-    var page by remember { mutableStateOf("main") } // main, jellyfin, seerr
+fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, start: String = "main", installed: String? = null, onDismiss: () -> Unit) {
+    var page by remember { mutableStateOf(start) } // main, jellyfin, seerr, …
+    // Von welcher Seite eine Unterseite geöffnet wurde (Einrichten › Home Assistant)
+    var parent by remember { mutableStateOf("main") }
+    val setupKeys = remember { mutableStateOf<List<String>?>(null) }
+    fun back() { if (page == "main" || page == start) onDismiss() else { page = parent; parent = if (page == "einrichten" && start != "einrichten") "updates" else "main" } }
+    fun open(p: String) { parent = page; page = p }
     var seerrLogin by remember { mutableStateOf(false) }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { Dropdowns.open = null } }
     LaunchedEffect(page) { Dropdowns.open = null }
-    Dialog(onDismissRequest = { if (Dropdowns.open != null) Dropdowns.open = null else if (page == "main") onDismiss() else page = "main" }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = { if (Dropdowns.open != null) Dropdowns.open = null else back() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val fr = remember(page) { FocusRequester() }
         LaunchedEffect(page) { runCatching { fr.requestFocus() } }
         val context = LocalContext.current
@@ -84,12 +89,16 @@ fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, onDi
                     .padding(24.dp),
             ) {
               when (page) {
-                "jellyfin" -> JellyfinPage(cfg, jf, fr, onBack = { page = "main" })
-                "seerr" -> SeerrPage(cfg, seerr, fr, onLogin = { seerrLogin = true }, onBack = { page = "main" })
-                "name" -> NamePage(cfg, fr, onBack = { page = "main" })
-                "airplay" -> AirPlayPage(cfg, fr, onBack = { page = "main" })
-                "ha" -> HomeAssistantPage(fr, onBack = { page = "main" })
-                "handy" -> PhonePage(fr, onBack = { page = "main" })
+                "jellyfin" -> JellyfinPage(cfg, jf, fr, onBack = ::back)
+                "seerr" -> SeerrPage(cfg, seerr, fr, onLogin = { seerrLogin = true }, onBack = ::back)
+                "name" -> NamePage(cfg, fr, onBack = ::back)
+                "airplay" -> AirPlayPage(cfg, fr, onBack = ::back)
+                "ha" -> HomeAssistantPage(fr, onBack = ::back)
+                "handy" -> PhonePage(fr, onBack = ::back)
+                "updates" -> UpdatePage(fr, onBack = ::back, onSetup = { setupKeys.value = null; open("einrichten") })
+                "einrichten" -> SetupPage(
+                    remember { setupKeys.value ?: de.jellydroid.launcher.update.Features.open(context).map { it.key }.also { setupKeys.value = it } },
+                    installed, fr, onBack = ::back, onPage = ::open)
                 else -> {
                 Text("Launcher Konfiguration", style = LauncherType.Headline.copy(fontSize = 28.sp), color = Ink)
 
@@ -104,17 +113,19 @@ fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, onDi
                 DropdownRow("place", "Standort für „Dynamisch“", Places.all.map { it.first }, cfg.place.coerceIn(0, Places.all.lastIndex)) { i -> cfg.updatePlace(i) }
 
                 Section("Fernseher")
-                NavRow("Name", cfg.tvName) { page = "name" }
+                NavRow("Name", cfg.tvName) { open("name") }
+                NavRow("Updates", de.jellydroid.launcher.update.Updates.release?.let { "V${it.version} verfügbar" }
+                    ?: ("V" + de.jellydroid.launcher.phone.PhoneCommands.version(context))) { open("updates") }
 
                 Section("Konten")
-                NavRow("Jellyfin-Mediathek", cfg.jellyfinUrl.removePrefix("https://")) { page = "jellyfin" }
-                NavRow("Seerr", if (seerr.loggedIn) "angemeldet" else "nicht angemeldet") { page = "seerr" }
+                NavRow("Jellyfin-Mediathek", cfg.jellyfinUrl.removePrefix("https://")) { open("jellyfin") }
+                NavRow("Seerr", if (seerr.loggedIn) "angemeldet" else "nicht angemeldet") { open("seerr") }
                 val haPrefs = remember { de.jellydroid.launcher.home.HaPrefs(context) }
                 NavRow("Home Assistant", when {
                     !haPrefs.configured -> "nicht verbunden"
                     de.jellydroid.launcher.home.HomeAssistant.roomName.isNotBlank() -> de.jellydroid.launcher.home.HomeAssistant.roomName
                     else -> "verbunden"
-                }) { page = "ha" }
+                }) { open("ha") }
 
                 Section("Handy")
                 val phone = de.jellydroid.launcher.phone.PhoneRemote
@@ -123,13 +134,13 @@ fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, onDi
                     phone.phones.isEmpty() -> "nicht verbunden"
                     phone.phones.size == 1 -> phone.phones.first().name
                     else -> "${phone.phones.size} Handys"
-                }) { page = "handy" }
+                }) { open("handy") }
 
                 Section("Sidebar")
                 MenuKeyRow()
 
                 Section("AirPlay")
-                NavRow("Bildschirm und Videos", if (cfg.airplayEnabled) "an" else "aus") { page = "airplay" }
+                NavRow("Bildschirm und Videos", if (cfg.airplayEnabled) "an" else "aus") { open("airplay") }
 
                 Section("Wiedergabe")
                 val apps = remember { JellyfinApps.installed(context) }
@@ -280,7 +291,7 @@ private fun PhonePage(fr: FocusRequester, onBack: () -> Unit) {
 
 /** Menü-Taste der Fernbedienung anlernen: OK drücken, dann die gewünschte Taste. */
 @Composable
-private fun MenuKeyRow() {
+internal fun MenuKeyRow(onLearned: () -> Unit = {}) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("config", android.content.Context.MODE_PRIVATE) }
     fun current(): String {
@@ -304,7 +315,7 @@ private fun MenuKeyRow() {
         if (!de.jellydroid.launcher.HomeButtonService.running) { hint = "Die Bedienungshilfe des Launchers ist aus"; return@NavRow }
         hint = null
         waiting = true
-        de.jellydroid.launcher.HomeButtonService.learnKey = { l -> label = l; waiting = false; hint = "Gespeichert" }
+        de.jellydroid.launcher.HomeButtonService.learnKey = { l -> label = l; waiting = false; hint = "Gespeichert"; onLearned() }
     }
     if (waiting) Text("Drück jetzt die Taste, die die Sidebar öffnen soll.", style = LauncherType.Body.copy(fontSize = 15.sp), color = Ink, modifier = Modifier.padding(start = 18.dp, bottom = 8.dp))
     hint?.let { Text(it, style = LauncherType.Body, color = InkDim, modifier = Modifier.padding(start = 18.dp, bottom = 8.dp)) }
@@ -520,13 +531,13 @@ private fun ChoiceBox(modifier: Modifier = Modifier, content: @Composable () -> 
 
 /** Knopf für Aktionen: Textknopf (40 hoch, rund). */
 @Composable
-private fun ConfigButton(text: String, primary: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun ConfigButton(text: String, primary: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
     PillButton(text, primary, onClick, modifier.padding(bottom = 8.dp))
 }
 
 /** Kopf der Untermenüs: runder Zurück-Knopf (Symbolknopf 48), Titel, rechts der Verbindungsstatus. */
 @Composable
-private fun PageHeader(title: String, onBack: () -> Unit, ok: Boolean?) {
+internal fun PageHeader(title: String, onBack: () -> Unit, ok: Boolean?) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onBack, size = 48.dp) { BackIcon(it, Modifier.size(20.dp)) }
         Spacer(Modifier.width(16.dp))
@@ -575,7 +586,7 @@ private fun StatusPill(ok: Boolean) {
 }
 
 @Composable
-private fun TextInput(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier,
+internal fun TextInput(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier,
                       keyboard: androidx.compose.ui.text.input.KeyboardType = androidx.compose.ui.text.input.KeyboardType.Uri) {
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     val interaction = remember { MutableInteractionSource() }
@@ -612,7 +623,7 @@ private fun TextInput(label: String, value: String, onChange: (String) -> Unit, 
 }
 
 @Composable
-private fun Section(title: String) {
+internal fun Section(title: String) {
     Spacer(Modifier.height(20.dp))
     Text(title.uppercase(), style = LauncherType.Eyebrow, color = InkDim)
     Spacer(Modifier.height(10.dp))

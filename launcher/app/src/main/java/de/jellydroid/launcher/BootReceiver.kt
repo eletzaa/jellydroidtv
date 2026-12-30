@@ -17,6 +17,10 @@ class BootReceiver : BroadcastReceiver() {
             // Fernseher frisch eingeschaltet (ohne Standby): Receiver mitschalten
             de.jellydroid.launcher.home.ReceiverPower.tvOn(context)
         }
+        // Selbst aktualisiert: gleich wieder nach vorne, mit den neuen Funktionen
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED && de.jellydroid.launcher.update.Updates.selfUpdated(context)) runCatching {
+            context.startActivity(Intent(context, MainActivity::class.java).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
         // goAsync erlaubt rund 10 s; die späteren Prüfungen laufen, solange der Prozess lebt.
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ pending.finish() }, 8_000)
     }

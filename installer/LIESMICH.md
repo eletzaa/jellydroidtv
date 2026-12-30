@@ -96,6 +96,13 @@ erscheint nicht, ändern lässt es sich über die Geführte Einrichtung oder in 
 `oberflaeche/app.js` eine Seite (`page()`, Name in `STEPS` und `SEITEN`) und ihre setup.json-Felder in
 `addFunktionSetup`. Ohne Seite (`-`) wird sie nur als neu angezeigt.
 
+Damit sie sich auch nach einem Update ohne Installer einrichten lässt, kommt sie in `update/Features.kt` des Launchers
+dazu, mit demselben Schlüssel. Der Fernseher und die Jellydroid App zeigen die Felder von dort.
+
+**Updates ohne Installer (ab V1.31):** Der Launcher sucht beim Start in `launcher/ausgabe` nach einer neueren APK, die
+Jellydroid App solange sie offen ist. Installiert wird am Fernseher, vor Android 12 mit einer Nachfrage von Android.
+Der Installer erlaubt das bei der Einrichtung und beim Aktualisieren (`appops … REQUEST_INSTALL_PACKAGES`).
+
 Alte APKs liegen in `launcher/ausgabe/archiv/`. Der Installer schaut dort nicht hinein.
 
 ## Umstieg auf V1.10 (neue App-Kennung)
