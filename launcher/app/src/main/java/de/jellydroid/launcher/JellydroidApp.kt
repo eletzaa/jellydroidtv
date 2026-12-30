@@ -15,6 +15,7 @@ class JellydroidApp : Application() {
         playerUmstellen()
         de.jellydroid.launcher.data.SetupImport.run(this)
         de.jellydroid.launcher.ui.AppFonts.load(this)
+        de.jellydroid.launcher.phone.PhoneRemote.start(this)
     }
 
     /**

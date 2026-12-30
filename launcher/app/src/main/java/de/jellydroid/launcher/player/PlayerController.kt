@@ -92,6 +92,7 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
 
     private var subLines: List<SubLine> = emptyList()
     private var subJob: Job? = null
+    private var openJob: Job? = null
     private var lastReport = 0L
     private var started = false
 
@@ -143,34 +144,50 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
         }
 
     init {
+        active = this
         scope.launch { while (isActive) { tick(); delay(100) } }
     }
 
     // ---------- Laden ----------
 
-    fun open(itemId: String, fromStart: Boolean) {
+    /** Wie ein Titel startet. null = wie üblich (gemerkte Stelle, Standardspuren). */
+    data class Start(val posMs: Long? = null, val audio: Int? = null, val sub: Int? = null, val playing: Boolean = true)
+
+    /** Spielt einen Titel; läuft schon einer, wird der vorher bei Jellyfin beendet. */
+    fun open(itemId: String, opt: Start = Start()) {
+        val old = item; val oldSrc = source; val pos = exo.currentPosition
+        if (old != null) exo.stop()
         loading = true; error = null
-        scope.launch {
+        openJob?.cancel()
+        openJob = scope.launch {
+            if (old != null && oldSrc != null && started) { started = false; withContext(Dispatchers.IO) { runCatching { api.stopped(old, oldSrc, pos) } } }
             try {
                 val it = withContext(Dispatchers.IO) { api.item(itemId) }
-                start(it, if (fromStart || it.durationMs > 0 && it.resumeMs > it.durationMs * 0.95) 0L else it.resumeMs)
-                it.seriesId?.let { sid -> episodes = runCatching { withContext(Dispatchers.IO) { api.episodes(sid) } }.getOrDefault(emptyList()) }
+                if (it.seriesId != old?.seriesId) episodes = emptyList()
+                val resume = if (it.durationMs > 0 && it.resumeMs > it.durationMs * 0.95) 0L else it.resumeMs
+                start(it, opt.posMs?.let { p -> if (it.durationMs > 0) p.coerceAtMost((it.durationMs - 1000).coerceAtLeast(0)) else p } ?: resume, opt)
+                it.seriesId?.let { sid -> episodes = runCatching { withContext(Dispatchers.IO) { api.episodes(sid) } }.getOrDefault(episodes) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 error = e.message ?: "Titel nicht abspielbar"; loading = false
             }
         }
     }
 
-    private suspend fun start(it: PlayItem, posMs: Long) {
+    private suspend fun start(it: PlayItem, posMs: Long, opt: Start) {
         item = it; durationMs = it.durationMs; positionMs = posMs
         intro = null; outro = null; nextShownAt = 0L; nextElapsedMs = 0L; nextOff = false; started = false; droppedFrames = 0; audioDecoded = false
         subLines = emptyList(); subText = null; exoCues = null
         audioIndex = -1; subIndex = -1
-        val src = withContext(Dispatchers.IO) { api.playbackInfo(it, DeviceProfile.build(context, maxChannels()), qualities().getOrNull(quality)?.bitrate, null, null, false) }
-        audioIndex = src.defaultAudio
+        val src = withContext(Dispatchers.IO) { api.playbackInfo(it, DeviceProfile.build(context, maxChannels()), qualities().getOrNull(quality)?.bitrate, opt.audio, null, false) }
+        audioIndex = opt.audio?.takeIf { a -> src.audio.any { t -> t.index == a } } ?: src.defaultAudio
         // Standard-Untertitel nur, wenn erzwungen (z. B. fremdsprachige Stellen)
-        subIndex = src.subs.firstOrNull { it.index == src.defaultSub && it.isForced }?.index ?: -1
-        play(src, posMs)
+        subIndex = opt.sub?.takeIf { s -> s < 0 || src.subs.any { t -> t.index == s } }?.coerceAtLeast(-1)
+            ?: src.subs.firstOrNull { it.index == src.defaultSub && it.isForced }?.index ?: -1
+        play(src, posMs, opt.playing)
+        // Bild-Untertitel kann nur Jellyfin einbrennen, wenn umgerechnet wird
+        if (opt.sub != null && !src.directPlay && currentSub()?.isImageSub == true) reload()
         if (subIndex >= 0) loadSubs()
         scope.launch {
             val (i, o) = withContext(Dispatchers.IO) { api.segments(it.id) }
@@ -178,13 +195,13 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
         }
     }
 
-    private fun play(src: Source, posMs: Long) {
+    private fun play(src: Source, posMs: Long, playing: Boolean = true) {
         source = src
         val mi = MediaItem.Builder().setUri(src.url)
         if (!src.directPlay) mi.setMimeType(MimeTypes.APPLICATION_M3U8)
         exo.setMediaItem(mi.build(), posMs)
         exo.prepare()
-        exo.playWhenReady = true
+        exo.playWhenReady = playing
         applyTracks()
     }
 
@@ -207,7 +224,7 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
                 } else {
                     withContext(Dispatchers.IO) { runCatching { api.stopped(it, old, pos) } }
                     started = false
-                    play(src, pos)
+                    play(src, pos, exo.playWhenReady)
                 }
             } catch (e: Exception) {
                 error = e.message ?: "Umschalten fehlgeschlagen"; loading = false
@@ -284,6 +301,7 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
         if (nextShownAt > 0 && ms < nextAtMs()) { nextShownAt = 0L; nextElapsedMs = 0L }
         reportSoon()
     }
+    fun pause() = exo.pause()
     fun jump(deltaMs: Long) = seekTo(exo.currentPosition + deltaMs)
     fun skipIntro() { intro?.let { seekTo(it.endMs) } }
 
@@ -303,19 +321,7 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
     fun playPrev() { prevEpisode()?.let { playEpisode(it.id) } }
     fun dismissNext() { nextOff = true; nextShownAt = 0L; nextElapsedMs = 0L }
 
-    fun playEpisode(id: String) {
-        val old = item; val oldSrc = source; val pos = exo.currentPosition
-        exo.stop()
-        loading = true; error = null
-        scope.launch {
-            if (old != null && oldSrc != null) withContext(Dispatchers.IO) { runCatching { api.stopped(old, oldSrc, pos) } }
-            try {
-                val it = withContext(Dispatchers.IO) { api.item(id) }
-                start(it, if (it.durationMs > 0 && it.resumeMs > it.durationMs * 0.95) 0L else it.resumeMs)
-                it.seriesId?.let { sid -> episodes = runCatching { withContext(Dispatchers.IO) { api.episodes(sid) } }.getOrDefault(episodes) }
-            } catch (e: Exception) { error = e.message ?: "Folge nicht abspielbar"; loading = false }
-        }
-    }
+    fun playEpisode(id: String) = open(id)
 
     /** Ab hier erscheint die Karte „Nächste Folge“: Abspann laut Jellyfin, sonst 30 s vor Schluss. */
     private fun nextAtMs(): Long = outro?.startMs?.takeIf { it > 0 } ?: (durationMs - 30_000)
@@ -372,12 +378,14 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
     fun exit() {
         if (exited) return
         exited = true
+        if (active === this) active = null
         val it = item; val src = source; val pos = exo.currentPosition
         exo.pause()
         if (it != null && src != null && started) {
             // eigener Scope: die Activity ist gleich weg, die Meldung soll trotzdem ankommen
             CoroutineScope(Dispatchers.IO).launch { runCatching { api.stopped(it, src, pos) } }
         }
+        started = false // sonst meldet tick() die Pause noch nach dem Ende
         Handler(context.mainLooper).post { exo.release() }
         onExit()
     }
@@ -385,6 +393,8 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
     fun bufferSec(): Long = ((exo.bufferedPosition - exo.currentPosition) / 1000).coerceAtLeast(0)
 
     companion object {
+        /** Der laufende Player (für die Handy-App). Nur im Hauptthread benutzen. */
+        var active: PlayerController? = null; private set
         val ZOOM = listOf(50, 75, 90, 100, 110, 120, 130, 140, 150, 175, 200)
         fun mbit(bps: Long) = String.format(java.util.Locale.GERMANY, "%.1f Mbit/s", bps / 1_000_000.0).replace(",0 ", " ")
         fun resLabel(w: Int, h: Int) = when {

@@ -28,6 +28,7 @@ class HomeButtonService : AccessibilityService() {
 
     private val sidebar by lazy { de.jellydroid.launcher.sidebar.OverlayWindow(this, fullScreen = true) }
     private val bell by lazy { de.jellydroid.launcher.sidebar.OverlayWindow(this, fullScreen = false) }
+    private val phoneCode by lazy { de.jellydroid.launcher.sidebar.OverlayWindow(this, fullScreen = false) }
     private val sidebarVisible = androidx.compose.runtime.mutableStateOf(false)
 
     override fun onCreate() {
@@ -37,14 +38,22 @@ class HomeButtonService : AccessibilityService() {
 
     override fun onDestroy() {
         running = false
+        instance = null
+        de.jellydroid.launcher.phone.PhoneRemote.hintHost = null
+        de.jellydroid.launcher.phone.PhoneRemote.dismissHint()
         de.jellydroid.launcher.sidebar.SidebarController.overlayHost = null
         de.jellydroid.launcher.home.HomeAssistant.onDoorbell = null
-        sidebar.hide(); bell.hide()
+        sidebar.hide(); bell.hide(); phoneCode.hide()
         super.onDestroy()
     }
 
     override fun onServiceConnected() {
         running = true
+        instance = this
+        de.jellydroid.launcher.phone.PhoneRemote.hintHost = { h ->
+            phoneCode.hide()
+            if (h != null) phoneCode.show { de.jellydroid.launcher.sidebar.PhoneCodeCard(h, onClose = { de.jellydroid.launcher.phone.PhoneRemote.dismissHint() }) }
+        }
         Log.i(TAG, "Bedienungshilfe verbunden, Filter=${serviceInfo?.flags}")
         de.jellydroid.launcher.sidebar.SidebarController.overlayHost = { view -> showSidebar(view); true }
         de.jellydroid.launcher.home.HomeAssistant.onDoorbell = { name -> showDoorbell(name) }
@@ -83,18 +92,20 @@ class HomeButtonService : AccessibilityService() {
             }
         }
         if (event.keyCode in sidebarKeys()) {
-            if (event.action == KeyEvent.ACTION_UP) {
-                if (sidebar.showing) closeSidebar() else showSidebar(de.jellydroid.launcher.sidebar.SideView.Main)
-            }
+            if (event.action == KeyEvent.ACTION_UP) toggleSidebar()
             return true
         }
         if (event.keyCode != KeyEvent.KEYCODE_HOME) return false
-        if (event.action == KeyEvent.ACTION_UP) {
-            if (sidebar.showing) closeSidebar()
-            openLauncher("Home-Taste")
-        }
+        if (event.action == KeyEvent.ACTION_UP) home("Home-Taste")
         return true
     }
+
+    /** Paket der App im Vordergrund, null = noch kein Fensterwechsel gesehen. */
+    val frontPackage get() = foregroundPackage
+
+    fun home(reason: String) { closeOverlays(); openLauncher(reason) }
+    fun closeOverlays() { if (sidebar.showing) closeSidebar() }
+    fun toggleSidebar() { if (sidebar.showing) closeSidebar() else showSidebar(de.jellydroid.launcher.sidebar.SideView.Main) }
 
     /** Gelernte Taste, sonst die üblichen Codes der Menü-/Einstellungstaste. */
     private fun sidebarKeys(): Set<Int> {
@@ -191,6 +202,8 @@ class HomeButtonService : AccessibilityService() {
         const val TAG = "JellydroidHome"
         /** true, solange Android den Dienst gebunden hat (gleicher Prozess wie der Launcher). */
         @Volatile var running = false
+        /** Der laufende Dienst (Handy-App: Zurück, Home, Text, Ausschalten). */
+        @Volatile var instance: HomeButtonService? = null; private set
         /** Android TV (Philips u. a.) und Google TV (Chromecast mit Google TV, Android 12+). */
         val STOCK_LAUNCHERS = setOf("com.google.android.tvlauncher", "com.google.android.apps.tv.launcherx")
         private val RETRY_DELAYS_MS = listOf(1_200L, 3_000L, 5_600L)

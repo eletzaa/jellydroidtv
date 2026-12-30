@@ -17,8 +17,8 @@ android {
         applicationId = "de.jellydroid.launcher"
         minSdk = 28
         targetSdk = 34
-        versionCode = 127
-        versionName = "1.27"
+        versionCode = 128
+        versionName = "1.28"
     }
 
     // Signaturschlüssel liegt NICHT im Repo (öffentlich). Reihenfolge:
@@ -86,4 +86,7 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:$media3")
     implementation("androidx.media3:media3-exoplayer-hls:$media3")
     implementation("androidx.media3:media3-ui:$media3")
+    // Handy-Schnittstelle am Rechner prüfen (./gradlew testReleaseUnitTest)
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }

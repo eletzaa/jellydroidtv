@@ -95,6 +95,8 @@ class LauncherConfig(context: Context) {
     }
 
     companion object {
+        /** Die Konfiguration der laufenden Oberfläche, damit Änderungen vom Handy sofort sichtbar sind. */
+        var live: LauncherConfig? = null
         val VOTE_STEPS = listOf(50, 100, 200, 300, 500, 1000, 2000)
         val YEAR_STEPS = listOf(1, 2, 3, 5, 10, 0)
     }

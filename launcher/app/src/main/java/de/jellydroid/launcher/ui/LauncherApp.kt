@@ -48,7 +48,7 @@ fun LauncherApp(homePresses: Int, configRequests: Int = 0) {
     val repo = remember { AppRepository(context.applicationContext) }
     val actions = remember { SystemActions(context) }
     val scope = rememberCoroutineScope()
-    val cfg = remember { de.jellydroid.launcher.data.LauncherConfig(context.applicationContext) }
+    val cfg = remember { de.jellydroid.launcher.data.LauncherConfig(context.applicationContext).also { de.jellydroid.launcher.data.LauncherConfig.live = it } }
     val jf = remember { JellyfinState(JellyfinClient(context.applicationContext, cfg.jellyfinUrl), scope, de.jellydroid.launcher.jellyfin.LocalMarks(context.applicationContext)) }
     jf.playerApp = cfg.jellyfinApp
     val seerr = remember {
@@ -57,6 +57,12 @@ fun LauncherApp(homePresses: Int, configRequests: Int = 0) {
     var configOpen by remember { mutableStateOf(false) }
     val search = remember { SearchState() }
     SearchEffects(search, seerr)
+    // Handy-App › Tastatur: ohne Eingabefeld öffnet sich die Suche
+    androidx.compose.runtime.DisposableEffect(search) {
+        val f: (String) -> Unit = { search.open = true; search.query = it }
+        de.jellydroid.launcher.phone.PhoneCommands.search = f
+        onDispose { if (de.jellydroid.launcher.phone.PhoneCommands.search === f) de.jellydroid.launcher.phone.PhoneCommands.search = null }
+    }
     // Zurück schließt die Suche (die Tastatur schließt Android vorher selbst)
     androidx.activity.compose.BackHandler(enabled = search.open && !search.popup && search.details == null) { search.close() }
     val searchP by androidx.compose.animation.core.animateFloatAsState(if (search.open) 1f else 0f, androidx.compose.animation.core.tween(450), label = "dim")

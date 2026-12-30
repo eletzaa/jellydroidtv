@@ -88,6 +88,7 @@ fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, onDi
                 "seerr" -> SeerrPage(cfg, seerr, fr, onLogin = { seerrLogin = true }, onBack = { page = "main" })
                 "airplay" -> AirPlayPage(cfg, fr, onBack = { page = "main" })
                 "ha" -> HomeAssistantPage(fr, onBack = { page = "main" })
+                "handy" -> PhonePage(fr, onBack = { page = "main" })
                 else -> {
                 Text("Launcher Konfiguration", style = LauncherType.Headline.copy(fontSize = 28.sp), color = Ink)
 
@@ -110,6 +111,15 @@ fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, onDi
                     de.jellydroid.launcher.home.HomeAssistant.roomName.isNotBlank() -> de.jellydroid.launcher.home.HomeAssistant.roomName
                     else -> "verbunden"
                 }) { page = "ha" }
+
+                Section("Handy")
+                val phone = de.jellydroid.launcher.phone.PhoneRemote
+                NavRow("Handy verbinden", when {
+                    !phone.enabled -> "aus"
+                    phone.phones.isEmpty() -> "nicht verbunden"
+                    phone.phones.size == 1 -> phone.phones.first().name
+                    else -> "${phone.phones.size} Handys"
+                }) { page = "handy" }
 
                 Section("Sidebar")
                 MenuKeyRow()
@@ -218,6 +228,48 @@ private fun AirPlayPage(cfg: LauncherConfig, fr: FocusRequester, onBack: () -> U
     Section("Name")
     TextInput("Name auf dem iPhone", name, { name = it })
     ConfigButton("Name übernehmen") { cfg.updateAirplayName(name); name = cfg.airplayName }
+}
+
+/** Untermenü Handy: QR-Code und Code für die Jellydroid-App, Name, verbundene Handys. */
+@Composable
+private fun PhonePage(fr: FocusRequester, onBack: () -> Unit) {
+    val phone = de.jellydroid.launcher.phone.PhoneRemote
+    var name by remember { mutableStateOf(phone.name) }
+    PageHeader("Handy verbinden", onBack, ok = null)
+    Section("Jellydroid-App")
+    Box(Modifier.focusRequester(fr)) { ToggleRow("Verbindung mit Handys", phone.enabled) { phone.updateEnabled(it) } }
+    if (phone.enabled) {
+        // Codes gelten nur, solange diese Seite offen ist
+        androidx.compose.runtime.DisposableEffect(Unit) { phone.openPage(); onDispose { phone.closePage() } }
+        phone.page?.let { p ->
+            val link = remember(p, phone.name) { phone.link(p) }
+            if (link == null) Text("Kein Netzwerk", style = LauncherType.Body, color = InkDim, modifier = Modifier.padding(start = 20.dp, top = 8.dp))
+            else Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                val bmp = remember(link) { de.jellydroid.launcher.home.qrBitmap(link, 480).asImageBitmap() }
+                androidx.compose.foundation.Image(bmp, "QR-Code", Modifier.size(200.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).padding(8.dp))
+                Column {
+                    Text("Mit der Jellydroid-App scannen", style = LauncherType.Body.copy(fontSize = 15.sp), color = Ink)
+                    Spacer(Modifier.height(14.dp))
+                    Text("Oder Code eingeben", style = LauncherType.Body, color = InkDim)
+                    Text(p.code, style = LauncherType.Headline.copy(fontSize = 44.sp, letterSpacing = 6.sp), color = Ink)
+                }
+            }
+        }
+        if (phone.phones.isNotEmpty()) {
+            Section("Verbundene Handys")
+            phone.phones.forEach { h ->
+                androidx.compose.runtime.key(h.id) {
+                    RowFrame(focused = false) {
+                        Text(h.name, style = RowLabel, color = Ink, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        Choice("Entfernen", false) { runCatching { fr.requestFocus() }; phone.remove(h) }
+                    }
+                }
+            }
+        }
+        Section("Name")
+        TextInput("Name in der App", name, { name = it })
+        ConfigButton("Name übernehmen") { phone.updateName(name); name = phone.name }
+    }
 }
 
 /** Menü-Taste der Fernbedienung anlernen: OK drücken, dann die gewünschte Taste. */
