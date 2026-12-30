@@ -56,11 +56,11 @@ iPhone, iPad und Mac spiegeln ihren Bildschirm samt Ton auf den Fernseher, ohne 
 
 ### Handy
 
-Für iPhone und Android entsteht eine eigene Jellydroid-App. Sie spielt Filme und Serien aus Jellyfin ab, auch als Download, und stellt Anfragen an Seerr. Ein QR-Code unter Launcher Konfiguration › Handy verbinden koppelt sie mit dem Fernseher. Dann steuert sie ihn, übergibt Filme und Serien an derselben Stelle und holt sie wieder zurück. Alles läuft verschlüsselt im Heimnetz. Die [Schnittstelle](docs/HANDY-SCHNITTSTELLE.md) ist offen beschrieben.
+Für iPhone und Android entsteht eine eigene Jellydroid App. Sie spielt Filme und Serien aus Jellyfin ab, auch als Download, und stellt Anfragen an Seerr. Ein QR-Code im Installer oder unter Launcher Konfiguration › Handy verbinden koppelt sie mit dem Fernseher. Dann steuert sie ihn, übergibt Filme und Serien an derselben Stelle und holt sie wieder zurück. Alles läuft verschlüsselt im Heimnetz. Die [Schnittstelle](docs/HANDY-SCHNITTSTELLE.md) ist offen beschrieben.
 
 ### Installer
 
-Der Installer öffnet sich als Fenster im Browser und führt durch alles: Verbindung, Sicherung, Apps entfernen, Launcher, AirPlay, Schrift, Streamingdienste, Jellyfin und Seerr, Home Assistant und die Kacheln der Sidebar. Geräte wie Chromecast mit Google TV koppelt er per Code über kabelloses Debugging. Geändert wird erst nach Zustimmung, und alles lässt sich zurücknehmen.
+Der Installer öffnet sich als Fenster im Browser und führt durch alles: Verbindung, Sicherung, Apps entfernen, Name und Design, AirPlay, Jellyfin und Seerr, Home Assistant, die Kacheln der Sidebar und die Jellydroid App. Geräte wie Chromecast mit Google TV koppelt er per Code über kabelloses Debugging. Geändert wird erst nach Zustimmung, und alles lässt sich zurücknehmen.
 
 ![Installer](docs/bilder/installer.jpg)
 

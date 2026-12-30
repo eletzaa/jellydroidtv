@@ -3,7 +3,7 @@
 # eingerichtet ist (installer-stand.txt im Launcher-Ordner am TV), und bietet nur Neues zur Einrichtung an.
 # seite = Installer-Seite zum Einrichten (Windows-Seite bzw. Linux-Schritt step_<seite>), "-" = keine Einrichtung nötig.
 # Neue Funktion im Launcher: hier eine Zeile ergänzen, bei Bedarf eine Installer-Seite dazu bauen.
-airplay	1.2	AirPlay (Bildschirm vom iPhone, iPad oder Mac)	airplay
+airplay	1.2	AirPlay (Bildschirm vom iPhone, iPad oder Mac)	launcher
 sidebar	1.3	Sidebar mit Schnellmenü	-
 homeassistant	1.3	Home Assistant in der Sidebar (Licht, Heizung, Türklingel)	homeassistant
 sidebartaste	1.4	Taste für die Sidebar	sidebar
@@ -18,4 +18,6 @@ sidebarkacheln	1.20	Sidebar-Kacheln (Größe, Reihenfolge, Audioausgang)	sidebar
 musikplayer	1.22	Musikplayer in Jellydroid	homeassistant
 aufklapplisten	1.22	Aufklapplisten in der Konfiguration, Player-Einstellungen in einer Liste	-
 receiverauto	1.27	Receiver automatisch ein/aus	homeassistant
-handyapp	1.28	Handy verbinden (Jellydroid-App für iOS und Android)	-
+handyapp	1.28	Handy verbinden (Jellydroid App für iOS und Android)	-
+tvname	1.29	Name des Fernsehers für AirPlay und Jellydroid App	launcher
+profilbild	1.29	Profilbild aus Jellyfin	-

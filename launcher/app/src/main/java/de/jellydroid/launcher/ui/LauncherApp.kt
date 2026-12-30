@@ -49,7 +49,7 @@ fun LauncherApp(homePresses: Int, configRequests: Int = 0) {
     val actions = remember { SystemActions(context) }
     val scope = rememberCoroutineScope()
     val cfg = remember { de.jellydroid.launcher.data.LauncherConfig(context.applicationContext).also { de.jellydroid.launcher.data.LauncherConfig.live = it } }
-    val jf = remember { JellyfinState(JellyfinClient(context.applicationContext, cfg.jellyfinUrl), scope, de.jellydroid.launcher.jellyfin.LocalMarks(context.applicationContext)) }
+    val jf = remember { JellyfinState(JellyfinClient(context.applicationContext, cfg.jellyfinUrl), scope, de.jellydroid.launcher.jellyfin.LocalMarks(context.applicationContext), context.applicationContext) }
     jf.playerApp = cfg.jellyfinApp
     val seerr = remember {
         de.jellydroid.launcher.jellyfin.SeerrState(de.jellydroid.launcher.jellyfin.SeerrClient(context.applicationContext, cfg.seerrUrl), jf.client, cfg, scope)

@@ -68,14 +68,16 @@ class LauncherConfig(context: Context) {
 
     /** AirPlay-Empfänger (Bildschirmsynchronisierung vom iPhone/Mac). */
     var airplayEnabled by mutableStateOf(p.getBoolean("airplay_enabled", true)); private set
-    var airplayName by mutableStateOf(p.getString("airplay_name", AirPlay.DEFAULT_NAME)!!); private set
     var airplayPin by mutableStateOf(p.getBoolean("airplay_pin", false)); private set
 
     /** Die Sidebar schaltet AirPlay direkt in den Prefs; beim Zurückkehren neu lesen. */
     fun reloadExternal() { airplayEnabled = p.getBoolean("airplay_enabled", true) }
     fun updateAirplayEnabled(v: Boolean) { airplayEnabled = v; p.edit().putBoolean("airplay_enabled", v).apply(); syncAirPlay(app) }
-    fun updateAirplayName(v: String) { airplayName = v.trim().ifBlank { AirPlay.DEFAULT_NAME }; p.edit().putString("airplay_name", airplayName).apply(); syncAirPlay(app) }
     fun updateAirplayPin(v: Boolean) { airplayPin = v; p.edit().putBoolean("airplay_pin", v).apply(); syncAirPlay(app) }
+
+    /** Name des Fernsehers für AirPlay und die Jellydroid App. */
+    var tvName by mutableStateOf(TvName.get(app)); private set
+    fun updateTvName(v: String) { TvName.set(app, v); tvName = TvName.get(app) }
 
     /** Zähler, der bei jeder Änderung hochgeht (Seerr-Reihen neu laden). */
     var version by mutableStateOf(0); private set
@@ -108,7 +110,7 @@ fun syncAirPlay(context: Context) {
     AirPlay.apply(
         context,
         enabled = p.getBoolean("airplay_enabled", true),
-        name = p.getString("airplay_name", AirPlay.DEFAULT_NAME)!!,
+        name = TvName.get(context),
         requirePin = p.getBoolean("airplay_pin", false),
     )
 }

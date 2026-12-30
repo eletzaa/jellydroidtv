@@ -20,7 +20,7 @@ sealed interface JellyfinStatus {
 }
 
 /** Hält Anmeldung und Reihen; die Oberfläche beobachtet nur diese Werte. */
-class JellyfinState(val client: JellyfinClient, private val scope: CoroutineScope, val marks: LocalMarks? = null) {
+class JellyfinState(val client: JellyfinClient, private val scope: CoroutineScope, val marks: LocalMarks? = null, private val app: android.content.Context) {
     var status by mutableStateOf<JellyfinStatus>(if (client.isLoggedIn) JellyfinStatus.Loading else JellyfinStatus.LoggedOut)
         private set
     var continueWatching by mutableStateOf<List<MediaItem>>(emptyList()); private set
@@ -34,6 +34,7 @@ class JellyfinState(val client: JellyfinClient, private val scope: CoroutineScop
     private var qcJob: Job? = null
 
     fun refresh() {
+        scope.launch { ProfileImage.sync(app) }
         if (!client.isLoggedIn) {
             if (status !is JellyfinStatus.WaitingForCode) status = JellyfinStatus.LoggedOut
             return
