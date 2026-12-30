@@ -18,10 +18,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -81,7 +84,8 @@ fun splitGlyph(text: String): Pair<Char?, String> {
 @Composable
 fun PillButton(text: String, primary: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, fill: Boolean = false) {
     val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
+    // Nicht über interaction: das verpasst den Fokus, wenn der Knopf ihn schon beim Erscheinen bekommt
+    var focused by remember { mutableStateOf(false) }
     val shape = CircleShape
     val bg = when {
         focused -> Ink
@@ -92,6 +96,7 @@ fun PillButton(text: String, primary: Boolean, onClick: () -> Unit, modifier: Mo
     val (glyph, label) = splitGlyph(text)
     Row(
         modifier
+            .onFocusChanged { focused = it.isFocused }
             .height(40.dp)
             .clip(shape)
             .background(bg)

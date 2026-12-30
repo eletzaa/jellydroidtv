@@ -266,7 +266,7 @@ function page(n) {
         : iNote('Keine Jellydroid-APK beim Installer gefunden. Sie gehört als Jellydroid-V<Version>.apk neben den Installer.', 'err')}
       ${iSec('Design')}${iChips('theme', ['Dunkel', 'Hell', 'Dynamisch'], IN.theme)}
       ${IN.theme === 2 ? `<div class="icol">${iStep('place', 'Standort für „Dynamisch“', ORTE[IN.place])}</div>` : ''}` : ''}
-      ${mitFunktion('airplay') ? `${iSec('AirPlay')}<div class="icol">${iSw('airplay', 'Bildschirmsynchronisierung vom iPhone, iPad oder Mac', IN.airplay)}</div>` : ''}
+      ${mitFunktion('airplay') ? `${iSec('AirPlay')}<div class="icol">${iSw('airplay', 'Bildschirm und Videos vom iPhone, iPad oder Mac', IN.airplay)}</div>` : ''}
       ${voll ? kontenHTML() : ''}`;
     }
     case 'app': {

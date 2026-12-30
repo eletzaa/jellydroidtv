@@ -330,7 +330,7 @@ typedef struct language_s {
     const char *start;
     int len;
     bool is_default;
-    char code[6];
+    char code[36];
     char *name;
 } language_t;
 
@@ -399,7 +399,13 @@ language_t* master_playlist_process_language(const char * data, int *slices, int
         if (!(end = strchr(++ptr,'"'))) {
             break;
         }
-        strncpy(languages[i].code, ptr, end - ptr);
+        /* codes such as "zh-Hans" or "es-419" are longer than five characters */
+        size_t len_code = (size_t) (end - ptr);
+        if (len_code >= sizeof(languages[i].code)) {
+            len_code = sizeof(languages[i].code) - 1;
+        }
+        memcpy(languages[i].code, ptr, len_code);
+        languages[i].code[len_code] = '\0';
         if (!(ptr = strchr(ptr,'\n'))) {
             break;
         }
@@ -407,15 +413,20 @@ language_t* master_playlist_process_language(const char * data, int *slices, int
         languages[i].len = (int) (ptr + 1 - languages[i].start);
 	    length += languages[i].len;
     }
-    assert (count1 == count);
-    
+    if (count1 != count) {
+        /* not the expected structure: the caller keeps the playlist unchanged */
+        goto unexpected;
+    }
+
     languages[count + 1].start = ++ptr;
     languages[count + 1].len = strlen(ptr);
     *languages[count + 1].code = '\0';
     languages[count + 1].name = NULL;
 
     length += languages[count + 1].len;
-    assert(length == strlen(data));
+    if (length != strlen(data)) {
+        goto unexpected;
+    }
     *slices = count + 2;
 
     int copies = 0;
@@ -426,16 +437,28 @@ language_t* master_playlist_process_language(const char * data, int *slices, int
      }
 
     *language_count = count/copies;
-    assert(count == *language_count * copies);
+    if (count != *language_count * copies) {
+        goto unexpected;
+    }
 
     /* verify expected structure of language choice information */
     for (int i = 1; i <= count; i++) {
   	int j = i - *language_count;
         if (j > 0) {
-            assert (!strcmp(languages[i].code, languages[j].code));
+            if (strcmp(languages[i].code, languages[j].code)) {
+                goto unexpected;
+            }
         }
     }
     return languages;
+
+ unexpected:
+    for (int i = 1; i <= count; i++) {
+        free(languages[i].name);
+    }
+    free(languages);
+    *language_count = 0;
+    return NULL;
 }
 
 char * select_master_playlist_language(airplay_video_t *airplay_video, char *master_playlist) {
@@ -455,12 +478,16 @@ char * select_master_playlist_language(airplay_video_t *airplay_video, char *mas
     assert(airplay_video);
     printf("%d available languages:\n\n", language_count);
     int i_default = 1;
-    
+    int sender_choice = 0;
+
+    /* a language selected by the client (MediaSelectionOptions) takes priority
+       over the preferred languages list */
     const char *language_name = get_language_name(airplay_video);
     for (int i = 1; i <= language_count; i ++) {
         if (language_name) {
             if (!strcmp(language_name, languages[i].name)) {
                 i_default = i;
+                sender_choice = 1;
             }
         } else if (languages[i].is_default) {
             i_default = i;
@@ -470,7 +497,7 @@ char * select_master_playlist_language(airplay_video_t *airplay_video, char *mas
     printf("\n");
     assert(i_default >= 0);
 
-    const char *ptrc = airplay_video->lang;;
+    const char *ptrc = sender_choice ? NULL : airplay_video->lang;
     code = NULL;
     name = NULL;
     while (ptrc){
@@ -498,7 +525,7 @@ char * select_master_playlist_language(airplay_video_t *airplay_video, char *mas
     if (!code) {
         code = languages[i_default].code;
         name = languages[i_default].name; 
-        if (airplay_video->lang) {
+        if (airplay_video->lang && !sender_choice) {
             printf("no match with prefered language list %s\n", airplay_video->lang);
         }
         if (language_name) {
@@ -512,7 +539,7 @@ char * select_master_playlist_language(airplay_video_t *airplay_video, char *mas
     if (name != language_name) {   /* compare addresses */
         size_t len = strlen(name);
         char *new_language_name = (char *) calloc(len + 1, sizeof(char));
-        char *new_language_code = (char *) calloc(len + 1, sizeof(char));
+        char *new_language_code = (char *) calloc(strlen(code) + 1, sizeof(char));
         if (!new_language_name || !new_language_code) {
             printf("Memory allocation failure (new_language_name/code\n");
             exit (1);
@@ -836,6 +863,19 @@ char *adjust_master_playlist (char *fcup_response_data, int fcup_response_datale
         counter++;
         ptr++;
         ptr = strstr(ptr, uri_prefix);
+    }
+
+    /* No URI carries the prefix (e.g. relative media URIs): the copy loop below would never run and
+       the caller would get an unfilled buffer. Return the playlist unchanged instead. */
+    if (counter == 0) {
+        char *copy = (char *) malloc(fcup_response_datalen + 1);
+        if (!copy) {
+            printf("Memory allocation failure (new_master)\n");
+            exit(1);
+        }
+        memcpy(copy, fcup_response_data, fcup_response_datalen);
+        copy[fcup_response_datalen] = '\0';
+        return copy;
     }
 
     size_t len = uri_local_prefix_len - uri_prefix_len;

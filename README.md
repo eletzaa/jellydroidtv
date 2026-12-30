@@ -52,7 +52,7 @@ Licht, Schalter und Szenen erscheinen pro Raum, die Heizung lässt sich mit den 
 
 ### AirPlay
 
-iPhone, iPad und Mac spiegeln ihren Bildschirm samt Ton auf den Fernseher, ohne Zusatzgerät. Als Musik-Lautsprecher meldet sich Jellydroid nicht an.
+iPhone, iPad und Mac spiegeln ihren Bildschirm samt Ton auf den Fernseher, ohne Zusatzgerät. Videos aus Fotos, Safari und der YouTube-App spielt der Fernseher über AirPlay selbst ab. Kopiergeschützte Inhalte wie Netflix, Disney+ und Apple TV+ gehen nicht. Als Musik-Lautsprecher meldet sich Jellydroid nicht an.
 
 ### Handy
 

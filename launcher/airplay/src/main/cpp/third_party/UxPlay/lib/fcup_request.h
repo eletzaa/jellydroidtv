@@ -67,19 +67,19 @@ char *create_fcup_request(const char *url, int request_id, const char *client_se
     return plist_xml; //needs to be freed after use
 }
 
-int fcup_request(void *conn_opaque, const char *media_url, const char *client_session_id, int request_id) {
-
-    raop_conn_t *conn = (raop_conn_t *) conn_opaque;
-    raop_t *raop = conn->raop;
-    int datalen = 0;
+/* sends an event plist to the client on the reverse channel; frees the plist. Server thread only:
+   it reads the connection table, and another writer could break up a message */
+static int post_event(raop_t *raop, char *plist_xml, int datalen, const char *client_session_id) {
     int requestlen = 0;
 
     int socket_fd = httpd_get_connection_socket_by_type(raop->httpd, CONNECTION_TYPE_PTTH, 1);
     
-    logger_log(raop->logger, LOGGER_DEBUG, "fcup_request send socket = %d", socket_fd);
-    
-    /* create xml plist request data */
-    char *plist_xml = create_fcup_request(media_url, request_id, client_session_id, &datalen);
+    logger_log(raop->logger, LOGGER_DEBUG, "event send socket = %d", socket_fd);
+    if (socket_fd <= 0) {
+        logger_log(raop->logger, LOGGER_ERR, "no reverse connection for an event");
+        free(plist_xml);
+        return -1;
+    }
 
     /* use http_response tools for creating the reverse http request */
     http_response_t *request = http_response_create();
@@ -110,4 +110,23 @@ int fcup_request(void *conn_opaque, const char *media_url, const char *client_se
     logger_log(raop->logger, LOGGER_DEBUG,"fcup_request: send sent Request of %d bytes from socket %d\n",
                send_len, socket_fd);
     return 0;
+}
+
+int fcup_request(void *conn_opaque, const char *media_url, const char *client_session_id, int request_id) {
+    raop_conn_t *conn = (raop_conn_t *) conn_opaque;
+    int datalen = 0;
+    char *plist_xml = create_fcup_request(media_url, request_id, client_session_id, &datalen);
+    return post_event(conn->raop, plist_xml, datalen, client_session_id);
+}
+
+/* a client with a queue (Plex music) starts its next item only after this event */
+static int item_played_to_end_event(raop_t *raop, const char *client_session_id, const char *playback_uuid) {
+    char *plist_xml = NULL;
+    uint32_t datalen = 0;
+    plist_t root_node = plist_new_dict();
+    plist_dict_set_item(root_node, "type", plist_new_string("itemPlayedToEnd"));
+    plist_dict_set_item(root_node, "uuid", plist_new_string(playback_uuid));
+    plist_to_xml(root_node, &plist_xml, &datalen);
+    plist_free(root_node);
+    return post_event(raop, plist_xml, (int) datalen, client_session_id);
 }

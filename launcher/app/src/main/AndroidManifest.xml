@@ -98,6 +98,18 @@
             android:configChanges="keyboard|keyboardHidden|navigation|screenSize|smallestScreenSize|screenLayout|orientation|uiMode"
             android:resizeableActivity="false" />
 
+        <!-- AirPlay-Video (V1.30): läuft beim AirPlay-Empfänger im Prozess ":airplay" -->
+        <activity
+            android:name=".player.AirPlayVideoActivity"
+            android:process=":airplay"
+            android:exported="false"
+            android:taskAffinity="de.jellydroid.launcher.airplayvideo"
+            android:launchMode="singleTask"
+            android:excludeFromRecents="true"
+            android:screenOrientation="landscape"
+            android:configChanges="keyboard|keyboardHidden|navigation|screenSize|smallestScreenSize|screenLayout|orientation|uiMode"
+            android:resizeableActivity="false" />
+
         <!-- Schaltet den Bildschirm für die Handy-App ein (V1.28) -->
         <activity
             android:name=".phone.WakeActivity"

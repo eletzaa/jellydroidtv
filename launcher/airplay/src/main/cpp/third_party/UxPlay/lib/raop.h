@@ -44,6 +44,7 @@ typedef struct playback_info_s {
     double seek_duration;
     float rate;
     bool ready_to_play;
+    bool ended;              /* the player has reached the end of the item */
     bool playback_buffer_empty;
     bool playback_buffer_full;
     bool playback_likely_to_keep_up;

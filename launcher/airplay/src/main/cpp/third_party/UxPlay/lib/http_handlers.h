@@ -16,6 +16,8 @@
 
 /* this file is part of raop.c and should not be included in any other file */
 
+#include <math.h>
+
 #include "airplay_video.h"
 #include "fcup_request.h"
 
@@ -102,23 +104,31 @@ http_handler_server_info(raop_conn_t *conn, http_request_t *request, http_respon
     free(hw_addr);
 }    
 
+/* reads the number after the first '=' of a request url; false if it is missing, not finite or followed by other text */
+static bool
+get_query_number(const char *url, float *number) {
+    const char *value = strchr(url, '=');
+    if (!value) {
+        return false;
+    }
+    char *end = NULL;
+    float parsed = strtof(++value, &end);
+    if (end == value || (*end && *end != '&') || !isfinite(parsed)) {
+        return false;
+    }
+    *number = parsed;
+    return true;
+}
+
 static void
 http_handler_scrub(raop_conn_t *conn, http_request_t *request, http_response_t *response,
                    char **response_data, int *response_datalen) {
     raop_t *raop = conn->raop;
     const char *url = http_request_get_url(request);
-    const char *data = strstr(url, "?");
     float scrub_position = 0.0f;
-    if (data) {
-        data++;
-        const char *position = strstr(data, "=") + 1;
-        char *end = NULL;
-        double value = strtod(position, &end);
-        if (end && end != position) {
-            scrub_position = (float) value;
-            logger_log(raop->logger, LOGGER_DEBUG, "http_handler_scrub: got position = %.6f",
-                       scrub_position);	  
-        }
+    if (!get_query_number(url, &scrub_position) || scrub_position < 0.0f) {
+        logger_log(raop->logger, LOGGER_INFO, "http_handler_scrub: ignored a request without a valid position");
+        return;
     }
     logger_log(raop->logger, LOGGER_DEBUG, "**********************SCRUB %f ***********************",scrub_position);
     raop->callbacks.on_video_scrub(raop->callbacks.cls, scrub_position);
@@ -130,18 +140,12 @@ http_handler_rate(raop_conn_t *conn, http_request_t *request, http_response_t *r
 
     raop_t *raop = conn->raop;
     const char *url = http_request_get_url(request);
-    const char *data = strstr(url, "?");
     float rate_value = 0.0f;
-    if (data) {
-        data++;
-        const char *rate = strstr(data, "=") + 1;
-        char *end = NULL;
-        float value = strtof(rate, &end);
-        if (end && end != rate) {
-            rate_value =  value;
-            logger_log(raop->logger, LOGGER_DEBUG, "http_handler_rate: got rate = %.6f", rate_value);
-        }
+    if (!get_query_number(url, &rate_value)) {
+        logger_log(raop->logger, LOGGER_INFO, "http_handler_rate: ignored a request without a valid rate");
+        return;
     }
+    logger_log(raop->logger, LOGGER_DEBUG, "http_handler_rate: got rate = %.6f", rate_value);
     raop->callbacks.on_video_rate(raop->callbacks.cls, rate_value);
 }
 
@@ -180,7 +184,12 @@ http_handler_set_property(raop_conn_t *conn,
     */
 
     airplay_video_t *airplay_video = (airplay_video_t *) hls_get_current_video(raop);
-    assert(airplay_video);
+    /* The sender can deliver properties after its HLS playlist was removed.
+     * Treat these like other unhandled properties instead of aborting the server. */
+    if (!airplay_video) {
+        logger_log(raop->logger, LOGGER_INFO, "ignoring property %s without an active playlist", property);
+        goto post_error;
+    }
     if (!strcmp(property, "selectedMediaArray")) {
         /* verify that this request contains a binary plist*/
         char *header_str = NULL;
@@ -389,6 +398,7 @@ http_handler_playback_info(raop_conn_t *conn, http_request_t *request, http_resp
     //ayback_info.ready_to_play = true; // ???;
     //ayback_info.playback_likely_to_keep_up = true;
 
+    playback_info.ended = false;
     raop->callbacks.on_video_acquire_playback_info(raop->callbacks.cls, &playback_info);
     if (playback_info.duration == -1.0) {
         /* video has finished, reset */
@@ -401,6 +411,13 @@ http_handler_playback_info(raop_conn_t *conn, http_request_t *request, http_resp
         logger_log(raop->logger, LOGGER_DEBUG, "playback_info not available");
         return;
     }      
+
+    /* the client polls each second, also after the end: tell it once per end (a seek back starts anew) */
+    if (playback_info.ended && !raop->end_reported && raop->current_video >= 0) {
+        airplay_video_t *airplay_video = raop->airplay_video[raop->current_video];
+        item_played_to_end_event(raop, get_apple_session_id(airplay_video), get_playback_uuid(airplay_video));
+    }
+    raop->end_reported = playback_info.ended;
 
     playback_info.num_loaded_time_ranges = 1; 
     time_range_t time_ranges_loaded[1];
@@ -945,7 +962,12 @@ http_handler_play(raop_conn_t *conn, http_request_t *request, http_response_t *r
 
     /* we only support HLS if the playback location is terminated by "/master.m3u8" */
     const char *uri_suffix = strstr(playback_location, "/master.m3u8");
-    if (uri_suffix) {
+    /* A plain http(s) master playlist (e.g. a website video sent from Safari) is fetched by the player
+       directly, as an Apple TV does. Only other schemes (the YouTube app's) need the sender to relay
+       the playlists over FCUP, whose prefix rewriting cannot handle relative media URIs. */
+    bool direct_url = !strncmp(playback_location, "http://", strlen("http://")) ||
+                      !strncmp(playback_location, "https://", strlen("https://"));
+    if (uri_suffix && !direct_url) {
         size_t len = strlen(get_uri_local_prefix(airplay_video)) + strlen(uri_suffix);
         char *location = (char *) calloc(len + 1, sizeof(char));
         if (!location) {
@@ -976,7 +998,7 @@ http_handler_play(raop_conn_t *conn, http_request_t *request, http_response_t *r
                                       start_position_seconds);
         raop->callbacks.on_video_wait_ready(raop->callbacks.cls);
     } else {
-        logger_log(raop->logger, LOGGER_ERR, "Content-Location has unsupported form:\n%s\n", playback_location);
+        logger_log(raop->logger, LOGGER_ERR, "Content-Location has unsupported form");
         goto play_error;
     }
 
@@ -1034,7 +1056,9 @@ http_handler_hls(raop_conn_t *conn,  http_request_t *request, http_response_t *r
     }
     airplay_video_t *airplay_video = (airplay_video_t *) hls_get_current_video(raop);
     assert(airplay_video);
-    if (!strcmp(url, "/master.m3u8")){
+    /* match the path only: the sender's master URL may carry a query string ("/master.m3u8?t=...") */
+    size_t master_len = strlen("/master.m3u8");
+    if (!strncmp(url, "/master.m3u8", master_len) && (url[master_len] == '\0' || url[master_len] == '?')) {
         char * master_playlist  = get_master_playlist(airplay_video);
         if (master_playlist) {
             *response_data = master_playlist;

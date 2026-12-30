@@ -1,5 +1,5 @@
 // AirPlay-Empfänger für Jellydroid. Ablauf (Start, Callbacks, MAC-Adresse) nach android-airplay-server
-// von jqssun (GPL-3.0), auf das Nötige für Bildschirmsynchronisierung gekürzt.
+// von jqssun (GPL-3.0), auf Bildschirmsynchronisierung und Video gekürzt.
 package de.jellydroid.launcher.airplay
 
 import android.app.Notification
@@ -42,11 +42,16 @@ class AirPlayService : Service(), RaopCallbackHandler {
 
     lateinit var video: VideoRenderer; private set
     private val audio = AudioRenderer()
+    /** Wiedergabe von AirPlay-Video, gesteuert vom iPhone und von der Fernbedienung. */
+    private lateinit var cast: VideoCast
 
     override fun onCreate() {
         super.onCreate()
         instance = this
         video = VideoRenderer(this)
+        cast = VideoCast(this, onInfo = { i ->
+            if (handle != 0L) NativeBridge.nativeUpdatePlaybackInfo(handle, i.position, i.duration, i.rate, i.ready, i.ended)
+        })
         createChannel()
     }
 
@@ -94,10 +99,12 @@ class AirPlayService : Service(), RaopCallbackHandler {
         NativeBridge.nativeSetH265Enabled(handle, h265)
         // Ohne FFmpeg kein ALAC: iPhone und Mac schicken dann AAC.
         NativeBridge.nativeSetCodecs(handle, false, true)
-        NativeBridge.nativeSetHlsEnabled(handle, false)
-        NativeBridge.nativeSetLang(handle, resources.configuration.locales.toLanguageTags().replace(',', ':'))
+        // AirPlay-Video: Apps schicken den Link, der Fernseher spielt selbst
+        NativeBridge.nativeSetHlsEnabled(handle, true)
+        // Tonspur bestimmt das iPhone (oder die Vorgabe des Videos), sonst liefe bei YouTube oft die KI-Synchronisation
+        NativeBridge.nativeSetLang(handle, "")
         NativeBridge.nativeSetFeature(handle, NativeBridge.FT_MIRROR, true)
-        // Nur Spiegeln: Foto (1), FairPlay-Video (2) und Diashow (5) aus. Sonst schicken iPad-Apps
+        // Foto (1), FairPlay-Video (2) und Diashow (5) aus. Sonst schicken iPad-Apps
         // (z. B. ImmoScout) Bilder/Inhalte als eigene Ansicht statt den Bildschirm zu spiegeln.
         NativeBridge.nativeSetFeature(handle, 1, false)
         NativeBridge.nativeSetFeature(handle, 2, false)
@@ -127,6 +134,9 @@ class AirPlayService : Service(), RaopCallbackHandler {
     }
 
     private fun shutdown() {
+        // Wartet /play noch auf die Wiedergabe, gibt das den Server frei
+        if (handle != 0L) NativeBridge.nativeUpdatePlaybackInfo(handle, 0f, -1f, 0f, false, false)
+        cast.stop()
         audio.detachEngine()
         if (handle != 0L) {
             NativeBridge.nativeStop(handle)
@@ -150,6 +160,12 @@ class AirPlayService : Service(), RaopCallbackHandler {
     // ---- Bildfläche der Vollbild-Ansicht ----
     fun attachSurface(s: Surface) = video.setSurface(s)
     fun detachSurface(s: Surface) = video.clearSurface(s)
+
+    fun attachCastSurface(s: Surface) = cast.attach(s)
+    fun detachCastSurface(s: Surface) = cast.detach(s)
+    fun castToggle() { cast.togglePlay() }
+    fun castSeek(ms: Long) = cast.seekTo(ms / 1000f)
+    fun castStop() { cast.stop(); cast.dismiss() }
 
     /** Verbindung vom Fernseher aus beenden (Zurück-Taste in der Vollbild-Ansicht). */
     fun disconnect() {
@@ -187,6 +203,7 @@ class AirPlayService : Service(), RaopCallbackHandler {
     override fun onClientVolume(db: Float) {
         val gain = if (db <= -144f) 0f else 10f.pow(db.coerceIn(-30f, 0f) / 20f)
         audio.setClientGain(gain)
+        cast.setGain(gain)
     }
 
     override fun onClientVolumeQuery(): Float = 0f
@@ -205,6 +222,7 @@ class AirPlayService : Service(), RaopCallbackHandler {
         connections = (connections - 1).coerceAtLeast(0)
         if (connections == 0) {
             audio.stop()
+            cast.stop()
             wakeLock?.let { if (it.isHeld) it.release() }; wakeLock = null
             main.post { AirPlayState.reset(); AirPlayState.running = handle != 0L }
         }
@@ -226,11 +244,19 @@ class AirPlayService : Service(), RaopCallbackHandler {
         main.post { AirPlayState.mirroring = running }
     }
 
-    // AirPlay-Video (HLS-Links) ist nicht angemeldet; iPhone-Apps spiegeln dann den Bildschirm.
-    override fun onVideoPlay(location: String, startPositionSeconds: Float) = Unit
-    override fun onVideoScrub(positionSeconds: Float) = Unit
-    override fun onVideoRate(rate: Float) = Unit
-    override fun onVideoStop() = Unit
+    override fun onVideoPlay(location: String, startPositionSeconds: Float) {
+        // Herkunft fürs Logcat, die Adresse selbst nicht
+        Log.i(TAG, "AirPlay-Video startet (${location.substringBefore("://", "?")}) bei ${startPositionSeconds.toInt()} s")
+        cast.play(location, startPositionSeconds)
+        main.post { AirPlayState.pin = null }
+        // Kurz warten: Die Jellydroid App bricht direkt wieder ab, wenn sie den Titel selbst übergibt
+        main.removeCallbacks(openCast)
+        main.postDelayed(openCast, 500)
+    }
+
+    override fun onVideoScrub(positionSeconds: Float) { cast.seekTo(positionSeconds) }
+    override fun onVideoRate(rate: Float) { cast.setRate(rate) }
+    override fun onVideoStop() { cast.stop() }
     override fun onVideoSessionPoll() = Unit
 
     // ---- Hilfen ----
@@ -241,6 +267,14 @@ class AirPlayService : Service(), RaopCallbackHandler {
             startActivity(Intent(this, AirPlayActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION))
         }.onFailure { Log.w(TAG, "Vollbild konnte nicht geöffnet werden", it) }
+    }
+
+    private val openCast = Runnable {
+        if (AirPlayState.cast == null || AirPlayState.castVisible) return@Runnable
+        runCatching {
+            startActivity(Intent().setClassName(packageName, VIDEO_SCREEN)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION))
+        }.onFailure { Log.w(TAG, "Video-Ansicht konnte nicht geöffnet werden", it) }
     }
 
     @Suppress("DEPRECATION")
@@ -295,6 +329,8 @@ class AirPlayService : Service(), RaopCallbackHandler {
         private const val TAG = "JellydroidAirPlay"
         private const val CHANNEL = "airplay"
         private const val MAX_FPS = 60
+        /** Liegt im App-Modul, damit sie die Bausteine des Players nutzt. Läuft trotzdem im Prozess ":airplay". */
+        private const val VIDEO_SCREEN = "de.jellydroid.launcher.player.AirPlayVideoActivity"
 
         @Volatile var instance: AirPlayService? = null; private set
     }

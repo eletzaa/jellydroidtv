@@ -73,6 +73,12 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.tv:tv-material:1.0.0")
+    // AirPlay-Video: dieselbe Fassung wie der eigene Player im App-Modul
+    val media3 = "1.4.1"
+    implementation("androidx.media3:media3-exoplayer:$media3")
+    implementation("androidx.media3:media3-exoplayer-hls:$media3")
+    implementation("androidx.media3:media3-datasource-okhttp:$media3")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
     nativeDeps("com.google.oboe:oboe:1.9.3@aar")
     nativeDeps("com.android.ndk.thirdparty:openssl:1.1.1q-beta-1@aar")
 }
