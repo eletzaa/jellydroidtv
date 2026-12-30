@@ -301,7 +301,7 @@ function page(n) {
       if (!u) return `<h1 class="ih">Launcher aktualisieren</h1><div class="imuted">Lese den Stand am Fernseher …</div>`;
       return `<h1 class="ih">Launcher aktualisieren</h1><div class="icol">${iInfo('Installiert', u.inst)}${iInfo('Neu', D.apk ? 'V' + D.apk.version : 'keine APK gefunden')}</div>
       ${iNote(u.fehler, 'err')}${iNote(u.warn, 'warn')}
-      ${u.feat.length ? iSec('Jetzt einrichten') + `<div class="icol">${u.feat.map((f, i) => iRow('feat:' + i, `${ie(f.name)}<small>${f.neu ? 'neu ab V' + ie(f.ab) : 'schon eingerichtet'}</small>`, iVal(IN.updFeat[i], 'An', 'Aus'))).join('')}</div>` : ''}
+      ${u.feat.length ? iSec('Jetzt einrichten') + `<div class="icol">${u.feat.map((f, i) => iRow('feat:' + i, `${ie(f.name)}<small>${f.alt ? 'seit V' + ie(f.ab) + ', noch nicht eingerichtet' : 'neu ab V' + ie(f.ab)}</small>`, iVal(IN.updFeat[i], 'An', 'Aus'))).join('')}</div>` : ''}
       ${iNote(u.info)}`;
     }
     case 'wiederherstellen': {
@@ -987,17 +987,18 @@ async function fillUpdate() {
   else if (!S.launcherDa && S.altLauncherDa) u.fehler = 'Ab V1.10 hat Jellydroid eine neue App-Kennung. Bitte die Geführte Einrichtung nehmen, die alte Version wird dabei ersetzt.';
   else if (!S.launcherDa) u.fehler = 'Der Launcher ist noch nicht installiert. Bitte die Geführte Einrichtung nehmen.';
   else if (iv && vcmp(av, iv) < 0) u.warn = `Die mitgelieferte Version (V${av}) ist älter als die installierte.`;
-  else if (iv && vcmp(av, iv) === 0) u.warn = 'Diese Version ist schon installiert. Funktionen lassen sich trotzdem neu einrichten.';
+  else if (iv && vcmp(av, iv) === 0) u.warn = 'Diese Version ist schon installiert.';
   S.konfiguriert = S.launcherDa ? await konfiguriert() : [];
+  // Eingerichtetes erscheint nicht. Was die installierte Version schon konnte (alt), wird nur vorgeschlagen, Neues ist vorgewählt.
   for (const f of funktionenBis(av)) {
-    const neu = !S.konfiguriert.includes(f.key);
-    if (SEITEN.includes(f.seite)) u.feat.push({ ...f, neu });
-    else if (neu) u.neuOhne.push(f.key);
+    if (S.konfiguriert.includes(f.key)) continue;
+    if (SEITEN.includes(f.seite)) u.feat.push({ ...f, alt: !!iv && vcmp(f.ab, iv) <= 0 });
+    else u.neuOhne.push(f.key);
   }
-  IN.updFeat = u.feat.map(f => f.neu);
+  IN.updFeat = u.feat.map(f => !f.alt);
   const ohne = D.funktionen.filter(f => u.neuOhne.includes(f.key)).map(f => f.name);
   const z = [];
-  if (!u.feat.some(f => f.neu) && !u.fehler) z.push('Nichts einzurichten. Mit Weiter wird die neue Version aufgespielt, alle Einstellungen bleiben.');
+  if (!u.feat.length && !u.fehler) z.push(`Alles eingerichtet. Mit Weiter wird V${av} aufgespielt, alle Einstellungen bleiben.`);
   if (ohne.length) z.push('Neu in dieser Version: ' + ohne.join(', '));
   u.info = z.join(' ');
   IN.upd = u; rerender();
@@ -1179,9 +1180,8 @@ async function doLauncher() {
   if (S.seerrCookie) setup.seerr = { cookie: S.seerrCookie, user_id: S.seerrUserId };
   for (const f of D.funktionen) await addFunktionSetup(setup, f.key);
   if (await sendSetup(setup)) {
-    // Eingerichtet: Funktionen dieser Version, deren Seite in diesem Ablauf vorkam (oder die keine brauchen)
     const iv = await instVer();
-    await writeStand(funktionenBis(iv).filter(f => !SEITEN.includes(f.seite) || IN.flow.includes(f.seite)).map(f => f.key));
+    await writeStand(standNach(((await readStand()) || '').split(/\s+/), funktionenBis(iv).map(f => f.key)));
   }
   if (!S.jfToken) log('Jellyfin später im Launcher anmelden', 'warn');
 }
@@ -1251,6 +1251,26 @@ async function sendSetup(setup) {
   IN.ok = true;
   return true;
 }
+// Ist die Funktion nach diesem Ablauf eingerichtet? null = nichts übertragen, der bisherige Stand gilt weiter
+function eingerichtet(key) {
+  const seite = D.funktionen.find(f => f.key === key)?.seite;
+  if (!SEITEN.includes(seite)) return true;
+  if (!IN.flow.includes(seite)) return null;
+  if (seite === 'homeassistant' && !(IN.ha && IN.haOk)) return null;
+  switch (key) {
+    case 'airplay': return !!IN.airplay;
+    case 'tvname': return IN.tvName.trim() ? true : null;
+    case 'musikplayer': return !!IN.maUse;
+    case 'receiverauto': return !!IN.rcAuto;
+    default: return true;
+  }
+}
+// Neuer Stand: bisher Eingerichtetes, ergänzt um die bearbeiteten Funktionen, ohne die ausgeschalteten
+function standNach(vorher, bearbeitet) {
+  const da = new Set(vorher);
+  for (const k of bearbeitet) { const e = eingerichtet(k); if (e === true) da.add(k); else if (e === false) da.delete(k); }
+  return [...da];
+}
 async function writeStand(keys) {
   const f = [...new Set(keys.filter(Boolean))].join(' ');
   await sh(`mkdir -p ${SETUP_PFAD}; echo 'funktionen=${f}' > ${SETUP_PFAD}/installer-stand.txt`);
@@ -1275,9 +1295,9 @@ async function doUpdate() {
   const setup = { version: 1, config: {} };
   for (const k of S.updWahl) await addFunktionSetup(setup, k);
   if (await sendSetup(setup)) {
-    // Bisher eingerichtet + jetzt eingerichtet + neue Funktionen, die keine Einrichtung brauchen
+    // Dazu neue Funktionen, die keine Einrichtung brauchen
     const neuOhne = funktionenBis(nachher).filter(f => !SEITEN.includes(f.seite)).map(f => f.key);
-    await writeStand([...S.konfiguriert, ...S.updWahl, ...neuOhne]);
+    await writeStand(standNach(S.konfiguriert, [...S.updWahl, ...neuOhne]));
   }
 }
 async function doRestore() {
