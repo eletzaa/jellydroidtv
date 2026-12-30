@@ -30,13 +30,22 @@ const P = {
   sliders: '<path d="M4 6H7M11 6H20M4 12H13M17 12H20M4 18H5M9 18H20" stroke-width="1.8"/><circle cx="9" cy="6" r="2" stroke-width="1.8"/><circle cx="15" cy="12" r="2" stroke-width="1.8"/><circle cx="7" cy="18" r="2" stroke-width="1.8"/>',
   tv: '<rect x="2" y="4" width="20" height="13" rx="2" stroke-width="1.8"/><path d="M8 21H16M12 17V21" stroke-width="1.8"/>',
   close: '<path d="M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5" stroke-width="2.4"/>',
+  pause: '<path d="M8.5 5.5V18.5M15.5 5.5V18.5" stroke-width="3.4"/>',
+  prev: '<path d="M17.5 6L9.5 12L17.5 18Z" fill="currentColor" stroke-width="1.6"/><path d="M6 6V18" stroke-width="2.4"/>',
   next: '<path d="M6.5 6L14.5 12L6.5 18Z" fill="currentColor" stroke-width="1.6"/><path d="M18 6V18" stroke-width="2.6"/>',
   play: '<path d="M8 5.2V18.8L19 12Z" fill="currentColor" stroke-width="1.6"/>',
   plus: '<path d="M12 6V18M6 12H18" stroke-width="2.6"/>',
   check: '<path d="M6 12.5L10 16.5L18 8" stroke-width="2.6"/>',
+  eyeoff: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" stroke-width="2"/><circle cx="12" cy="12" r="2.8" stroke-width="2"/><path d="M4.5 4.5L19.5 19.5" stroke-width="2.4"/>',
+  youtube: '<path fill-rule="evenodd" fill="currentColor" stroke="none" d="M6 4.5H18A4.5 4.5 0 0 1 22.5 9V15A4.5 4.5 0 0 1 18 19.5H6A4.5 4.5 0 0 1 1.5 15V9A4.5 4.5 0 0 1 6 4.5ZM10 9V15L15.5 12Z"/>',
   speaker: '<path d="M4 9.5H7.5L12.5 5.5V18.5L7.5 14.5H4Z" stroke-width="1.9"/><path d="M16 9C17.2 10.6 17.2 13.4 16 15M18.8 6.5C21.2 9.6 21.2 14.4 18.8 17.5" stroke-width="1.9"/>',
   bt: '<path d="M7 7.5L17 16.5L12 21V3L17 7.5L7 16.5" stroke-width="1.9"/>',
   pen: '<path d="M4 20H8L19 9L15 5L4 16Z" stroke-width="2"/><path d="M13 7L17 11" stroke-width="2"/>',
+  trash: '<path d="M4 7H20M9.5 7V4.5H14.5V7M6.5 7L7.5 20H16.5L17.5 7M10.2 11V16M13.8 11V16" stroke-width="2"/>',
+  info: '<circle cx="12" cy="12" r="9" stroke-width="2"/><path d="M12 11V16.5" stroke-width="2.4"/><circle cx="12" cy="7.6" r="1.3" fill="currentColor" stroke="none"/>',
+  reset: '<path d="M4.5 12A7.5 7.5 0 1 0 7 6.4" stroke-width="2.2"/><path d="M6.5 2.8V6.8H10.5" stroke-width="2.2"/>',
+  install: '<path d="M12 3.5V14.5M7.5 10L12 14.5L16.5 10" stroke-width="2.4"/><path d="M4.5 15.5V19.5H19.5V15.5" stroke-width="2.4"/>',
+  party: '<path d="M4 20.5L9 6L18.5 15.5Z" stroke-width="2"/><path d="M6.4 13.5L11.5 18.6M7.9 9.3L15 16.3" stroke-width="1.6"/><path d="M14 4.5V2.5M18.5 9H20.5M17 6L18.5 4.5" stroke-width="2"/><circle cx="20" cy="13.5" r="1" fill="currentColor" stroke="none"/><circle cx="11" cy="2.8" r="1" fill="currentColor" stroke="none"/>',
   clock: '<circle cx="12" cy="12" r="7.5" stroke-width="2.2"/><path d="M12 8V12L14.8 13.8" stroke-width="2.2"/>',
 };
 const ic = (n, s, extra = '') => `<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"${extra}>${P[n]}</svg>`;
@@ -129,9 +138,9 @@ const HA = {
 };
 
 /* ---------- Zustand ---------- */
-const cfg = { theme: 'DARK', place: 0, app: 'Jellydroid', used: ['netflix','prime','disney'], rows: ['netflix'], minRating: 7, minVotes: 300, yearsBack: 3,
-  homeOnly: true, hideWatched: true, showRequests: true, genres: [28,35,18,53,878,80], airplay: true, airName: 'Jellydroid', airPin: false, side: { ha: '2x2', src: '2x2', net: '1x2', audio: '1x2', air: '2x2' }, sideOrder: ['ha', 'src', 'net', 'audio', 'air'], url: 'https://mediathek.example', seerrUrl: 'https://anfragen.example' };
-const VOTES = [50,100,200,300,500,1000,2000], YEARS = [1,2,3,5,10,0];
+const cfg = { handy: true, handys: ['iPhone von Lena'], handyName: 'Wohnzimmer', theme: 'DARK', place: 0, app: 'Jellydroid', used: ['netflix','prime','disney'], rows: ['netflix'], minRating: 7, minVotes: 300, yearsBack: 3,
+  homeOnly: true, hideWatched: true, showRequests: true, genres: [28,35,18,53,878,80], airplay: true, airName: 'Wohnzimmer', airPin: false, side: { ha: '2x2', src: '2x2', net: '1x2', audio: '1x2', air: '2x2' }, sideOrder: ['ha', 'src', 'net', 'audio', 'air'], url: 'https://mediathek.example', seerrUrl: 'https://anfragen.example' };
+const VOTES = [50,100,200,300,500,1000,2000], YEARS = [1,2,3,5,10,0], RATINGS = [5,5.5,6,6.5,7,7.5,8,8.5,9];
 const st = {
   tab: 0, jf: 'ready', seerr: true, ha: true, cwOn: true, barHidden: false,
   cw: CW.slice(), hidden: new Set(), notInt: new Set(),
@@ -163,6 +172,11 @@ const hitStatus = m => (!m.seerr || m.jf) ? 'ok' : m.ms > 1 ? 'req' : 'miss';
 const kindLine = m => [m.type === 'Series' ? 'Serie' : 'Film', m.year].filter(Boolean).join(' · ');
 const visible = list => list.filter(m => !st.notInt.has(m.title));
 const img = k => IMG[k] || '';
+const TRACKS = [['Weit weg von hier', 'Mara Lindqvist', 'polarlicht', 214, ['FLAC', '24 Bit · 96 kHz', '4,1 Mbit/s']], ['Nordwind', 'Ilse Vang', 'herbst', 187, ['MP3', '320 kbit/s']], ['Nachtschicht', 'Jonas Brekke', 'see', 242, ['FLAC', '16 Bit · 44,1 kHz', '0,9 Mbit/s']], ['Morgengrauen', 'Mara Lindqvist', 'berge', 199, ['AAC', '256 kbit/s']]];
+const MUS = { on: true, playing: true, i: 0, pos: 63, shown: false };
+// Musik-Kapsel nur über Music Assistant: Player aus Konfiguration › Home Assistant › Music Assistant
+const MA_PLAYERS = ['Marantz CINEMA 70s', 'Küche'];
+const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const cwList = () => st.jf === 'ready' && st.cwOn ? st.cw.filter(m => !st.hidden.has(m.title)) : [];
 function popular() { return visible(st.seerr ? POP : JFPOP); }
 function discRows() {
@@ -190,8 +204,8 @@ const el = k => tv.querySelector(`[data-k="${CSS.escape(k)}"]`);
 
 /* ---------- Bausteine ---------- */
 /* Symbol vor dem Text (▶ ＋ ◷ ✓) bekommt in der Pille einen eigenen Kreis (Entwurf 2026-12-06) */
-const GLY = { '▶': 'play', '＋': 'plus', '◷': 'clock', '✓': 'check' };
-const lbl = (t, s = 14) => { const g = GLY[[...t][0]]; return g ? `<span class="pic l ${g}">${ic(g, s)}</span>${esc(t.replace(/^\S+\s+/, ''))}` : esc(t); };
+const GLY = { '▶': 'play', '＋': 'plus', '◷': 'clock', '✓': 'check', '⊘': 'eyeoff', '⏯': 'youtube' };
+const lbl = (t, s = 14) => { const g = GLY[[...t][0]]; return g ? `<span class="pic l ${g}">${ic(g, g === 'youtube' ? 20 : s)}</span>${esc(t.replace(/^\S+\s+/, ''))}` : esc(t); };
 const pill = (k, text, primary, o) => `<div class="pill${primary ? ' p' : ''}"${F(k, o)}>${lbl(text)}</div>`;
 function meta(m, tech = []) {
   let h = '';
@@ -214,6 +228,35 @@ function chip(s, focusedRow, small) {
 
 /* ---------- Leiste ---------- */
 const TABS = ['Startseite', 'Entdecken', 'Apps'];
+function musicCap() {
+  if (!(MUS.on && st.ha && st.maUse !== false) || st.search.open) return '';
+  const t = TRACKS[MUS.i], r = k => 'mc' + k;
+  return `<div class="glass mcap${MUS.shown ? '' : ' in'}" id="mcap">
+    <div class="mcov"${F('mCov', { ok: openMusic })}><img src="${img(t[2])}" alt=""></div>
+    <div class="cbtn"${F('mPrev', { ok: () => musicStep(-1, 'mPrev') })}>${ic('prev', 16)}</div>
+    <div class="cbtn"${F('mPlay', { ok: () => { MUS.playing = !MUS.playing; renderBar(); focus('mPlay'); } })}>${ic(MUS.playing ? 'pause' : 'play', 16)}</div>
+    <div class="cbtn"${F('mNext', { ok: () => musicStep(1, 'mNext') })}>${ic('next', 16)}</div></div>`;
+}
+function musicStep(d, k) { MUS.i = (MUS.i + d + TRACKS.length) % TRACKS.length; MUS.pos = 0; renderBar(); focus(k); const f = st.dlg.find(x => x.t === 'music'); if (f) renderDlg(); }
+/* Vollbild-Player: nach 10 s ohne Taste verschwinden die Knöpfe, der Schimmer wird schwächer (nicht null); erste Taste weckt nur auf */
+let musT = 0;
+function musicArm() { clearTimeout(musT); musT = setTimeout(() => { MUS.idle = true; const e = $('.mfs'); if (e) e.classList.add('idle'); }, 10000); }
+function musicWake(key) {
+  if (!st.dlg.some(x => x.t === 'music')) return false;
+  const was = !!MUS.idle; MUS.idle = false; const e = $('.mfs'); if (e) e.classList.remove('idle'); musicArm();
+  return false;
+}
+function musicSeek(d) { const t = TRACKS[MUS.i]; MUS.pos = Math.max(0, Math.min(t[3] - 1, MUS.pos + d * 10)); const f = $('#mfFill'); if (f) { f.style.width = MUS.pos / t[3] * 100 + '%'; $('#mfPos').textContent = mmss(MUS.pos); } }
+function openMusic() { MUS.idle = false; pushDlg({ t: 'music', first: 'mfPlay' }); musicArm(); }
+function musicHTML() {
+  const t = TRACKS[MUS.i];
+  return `<div class="mfs${MUS.idle ? ' idle' : ''}"><div class="back48 mfb"${F('mfBack', { ok: popDlg })}>${ic('back', 20)}</div>
+    <div class="mfcw"><img class="mfg" src="${img(t[2])}" alt=""><div class="mfc"><img src="${img(t[2])}" alt=""></div></div>
+    <div class="mfx"><div class="mfr">${esc(st.maName || MA_PLAYERS[0])}</div><h2>${esc(t[0])}</h2><div class="mfa">${esc(t[1])}</div><div class="mfq">${t[4].map((x, i) => `<span${i ? '' : ' class="hi"'}>${esc(x)}</span>`).join('')}</div>
+      <div class="mft"${F('mfTl', { key: d => d === 'left' || d === 'right' ? (musicSeek(d === 'left' ? -1 : 1), true) : false, ok: () => { MUS.playing = !MUS.playing; renderBar(); renderDlg(); focus('mfTl'); } })}><div class="tr"><i class="fill" id="mfFill" style="width:${MUS.pos / t[3] * 100}%"></i></div><div class="mfn"><span id="mfPos">${mmss(MUS.pos)}</span><span>${mmss(t[3])}</span></div></div>
+      <div class="mfk"><div class="mfki"><div class="mfbn"${F('mfPrev', { ok: () => musicStep(-1, 'mfPrev') })}>${ic('prev', 26)}</div><div class="mfbn big"${F('mfPlay', { ok: () => { MUS.playing = !MUS.playing; renderBar(); renderDlg(); focus('mfPlay'); } })}>${ic(MUS.playing ? 'pause' : 'play', 32)}</div><div class="mfbn"${F('mfNext', { ok: () => musicStep(1, 'mfNext') })}>${ic('next', 26)}</div></div></div></div></div>`;
+}
+setInterval(() => { if (!MUS.on || !MUS.playing) return; const t = TRACKS[MUS.i]; MUS.pos = (MUS.pos + 1) % t[3]; const f = $('#mfFill'); if (f) { f.style.width = MUS.pos / t[3] * 100 + '%'; $('#mfPos').textContent = mmss(MUS.pos); } }, 1000);
 function renderBar(fromW) {
   const s = st.search, now = new Date();
   $('#bar').className = st.barHidden ? 'hide' : '';
@@ -224,11 +267,12 @@ function renderBar(fromW) {
     <div class="sfield"><input id="sq" placeholder="Filme und Serien" autocomplete="off" spellcheck="false" value="${esc(s.query)}"${F('sfield', { input: true, can: () => st.search.open, key: fieldKey })}>
       ${s.query ? `<div class="sclr"${F('sclr', { ok: () => { st.search.query = ''; runSearch(); renderBar(); focus('sfield'); } })}>${ic('close', 11)}</div>` : ''}</div>
   </div>
-  <div class="glass syscap" id="syscap"><span class="clock">${hhmm(now)}</span><span class="sdot"></span>
+  <div class="rgrp">${musicCap()}<div class="glass syscap" id="syscap"><span class="clock">${hhmm(now)}</span><span class="sdot"></span>
     <div class="cbtn"${F('acct', { ok: () => toast('Öffnet die Google-Kontoeinstellungen') })}><span class="av"><span>•</span></span></div>
     <div class="cbtn"${F('sideBtn', { ok: () => openSide('Main') })}>${ic('sidebar', 16)}</div>
     <div class="cbtn"${F('haBtn', { ok: () => openSide('Ha') })}>${ic('house', 16)}</div>
-  </div>`;
+  </div></div>`;
+  MUS.shown = !!(MUS.on && st.ha && st.maUse !== false && !s.open);
   const q = $('#sq');
   q.addEventListener('input', () => { st.search.query = q.value; runSearch(); const had = !!el('sclr'); if (had !== !!q.value) { renderBar(); focus('sfield'); } renderOver(); });
   if (s.open) sizeCapsule(true, fromW);
@@ -462,7 +506,7 @@ function pushDlg(d) { d.ret = FK; st.dlg.push(d); renderDlg(); }
 function popDlg() { const d = st.dlg.pop(); renderDlg(); if (d && d.t === 'popup') { st.search.popup = false; renderOver(); setTimeout(() => focus('more'), 120); return; } if (d && d.ret && el(d.ret)) focus(d.ret); else firstFocus(); }
 function renderDlg() {
   const L = $('#dlg');
-  L.innerHTML = st.dlg.map((d, i) => `<div class="scrim${d._shown ? ' still' : ''}" data-dlg="${i}" style="background:${d.t === 'menu' ? 'rgba(0,0,0,.53)' : 'rgba(0,0,0,.6)'}${d.t === 'login' ? ';align-items:flex-start' : ''}">${dlgHTML(d)}</div>`).join('');
+  L.innerHTML = st.dlg.map((d, i) => `<div class="scrim${d._shown ? ' still' : ''}" data-dlg="${i}" style="background:${d.t === 'music' ? '#000' : d.t === 'menu' ? 'rgba(0,0,0,.53)' : 'rgba(0,0,0,.6)'}${d.t === 'login' ? ';align-items:flex-start' : ''}">${dlgHTML(d)}</div>`).join('');
   st.dlg.forEach(d => d._shown = true);
   L.querySelectorAll('input[data-f]').forEach(inp => inp.addEventListener('input', () => { const r = REG[inp.dataset.k]; if (r && r.onInput) r.onInput(inp.value); }));
   const top = st.dlg[st.dlg.length - 1];
@@ -471,9 +515,11 @@ function renderDlg() {
 function dlgHTML(d) {
   if (d.t === 'detail') return detailHTML(d);
   if (d.t === 'menu') return menuHTML(d);
+  if (d.t === 'upd') return updHTML(d);
   if (d.t === 'cfg') return cfgHTML(d);
   if (d.t === 'login') return loginHTML(d);
   if (d.t === 'popup') return popupHTML(d);
+  if (d.t === 'music') return musicHTML(d);
   return '';
 }
 function openDetail(m, ctx) { pushDlg({ t: 'detail', item: m.id, ctx, first: 'dPlay' }); }
@@ -482,9 +528,8 @@ function detailHTML(d) {
   const series = m.series || m.type === 'Series';
   const acts = [];
   if (d.ctx === 'start') acts.push(['dDone', '✓  Gesehen', () => { popDlg(); complete(m); }]);
-  if (m.trailer) acts.push(['dTr', 'Trailer ansehen', () => toast('YouTube spielt den Trailer')]);
-  if (d.ctx === 'start' && series) acts.push(['dSw', 'Serie gesehen', () => { popDlg(); st.hidden.add(m.title); toast(`„${m.title}“ als gesehen markiert`); refreshAll(); }],
-    ['dSh', 'Serie ausblenden', () => { popDlg(); st.hidden.add(m.title); toast(`„${m.title}“ ausgeblendet`); refreshAll(); }]);
+  if (m.trailer) acts.push(['dTr', '⏯  Trailer ansehen', () => toast('YouTube spielt den Trailer')]);
+  if (d.ctx === 'start' && series) acts.push(['dSh', '⊘  Serie ausblenden', () => { popDlg(); st.hidden.add(m.title); toast(`„${m.title}“ ausgeblendet`); refreshAll(); }]);
   if (d.ctx === 'disc') acts.push(['dNi', 'Interessiert mich nicht', () => { popDlg(); st.notInt.add(m.title); toast(`„${m.title}“ wird nicht mehr empfohlen`); refreshAll(); }]);
   return `<div class="win detail"><div class="bd"><img src="${img(m.img)}" alt=""></div>
     <div class="col"><h2>${esc(m.title)}</h2>${m.type === 'Episode' ? `<div class="t-body" style="color:rgba(var(--ink),.75)">${esc(sub(m))}</div>` : ''}
@@ -521,9 +566,40 @@ function popupHTML() {
 }
 
 /* ---------- Launcher Konfiguration (ConfigScreen.kt) ---------- */
+/* ---------- Updates (V1.31): Prüfung beim Start, Update laden, neue Funktionen einrichten ---------- */
+const UPD = { inst: '1.31', neu: '1.32', phase: '', pct: 0, seen: false, done: {}, open: null, news: ['AirPlay für Videos (Fotos, Safari, YouTube)', 'Receiver automatisch ein/aus'] };
+const updDa = () => UPD.inst !== UPD.neu;
+const FN = [
+  { k: 'receiverauto', n: 'Receiver automatisch ein/aus', f: [['t', 'auto', 'Receiver automatisch ein/aus', false], ['d', 'rc', 'Receiver', ['nicht gewählt', 'Marantz Wohnzimmer', 'Küche'], 0], ['d', 'in', 'Eingang des Fernsehers', ['nicht gewählt', 'TV Audio', 'Blu-ray', 'Game'], 0]] },
+  { k: 'airplay', n: 'AirPlay', f: [['t', 'on', 'AirPlay-Empfänger', false], ['t', 'pin', 'Code beim Verbinden verlangen', false]] },
+  { k: 'sidebartaste', n: 'Taste für die Sidebar', f: [['tv', 'key', 'Menü-Taste anlernen', 'Menu (Standard)']] },
+];
+const fnOk = x => x.k === 'receiverauto' ? x.f[0][3] && x.f[1][4] > 0 && x.f[2][4] > 0 : x.k === 'airplay' ? x.f[0][3] : x.f[0][3] !== 'Menu (Standard)';
+const fnOffen = () => FN.filter(x => !fnOk(x));
+const updListe = () => (UPD.liste || (UPD.liste = fnOffen()));
+let updT = null;
+function updStart(then) {
+  if (UPD.phase) return; UPD.phase = 'laden'; UPD.pct = 0;
+  const paint = () => { const k = FK; if (st.dlg.length) { renderDlg(); if (k && el(k)) focus(k); } if (typeof renderApp === 'function') renderApp(); };
+  updT = setInterval(() => { UPD.pct = Math.min(100, UPD.pct + 7); if (UPD.pct >= 100) { clearInterval(updT); UPD.phase = 'install'; paint(); setTimeout(() => { UPD.phase = ''; UPD.inst = UPD.neu; UPD.liste = fnOffen(); st.dlg.length = 0; renderDlg(); if (typeof renderApp === 'function') renderApp(); pushDlg({ t: 'cfg', page: 'einrichten', first: 'fn0_0', solo: true }); }, 1500); return; } paint(); }, 160);
+  paint(); then && then();
+}
+const updText = () => UPD.phase === 'laden' ? `Wird geladen · ${UPD.pct} %` : UPD.phase === 'install' ? 'Wird installiert' : 'Jetzt aktualisieren';
+const updNews = () => UPD.news.map(n => `<div class="t-body" style="font-size:15px;line-height:22px;padding:3px 0">${esc(n)}</div>`).join('');
+function updHTML() {
+  return `<div class="win upd"><h3>Jellydroid V${UPD.neu} ist da</h3>${updNews()}<div style="height:18px"></div><div style="display:flex;gap:10px">${pill('uGo', updText(), true, { ok: () => updStart() })}${UPD.phase ? '' : pill('uSp', 'Später', false, { ok: popDlg })}</div></div>`;
+}
+const fnField = (x, i) => sec(x.n) + x.f.map((f, j) => { const k = `fn${i}_${j}`; if (j && x.f[0][0] === 't' && !x.f[0][3]) return ''; return f[0] === 't' ? toggle(k, f[2], f[3], v => { f[3] = v; }) : f[0] === 'd' ? ddown(k, f[2], f[3], f[4], v => { f[4] = v; }) : nav(k, f[2], f[3], () => { f[3] = 'jetzt Taste drücken …'; rerenderCfg(k); setTimeout(() => { f[3] = 'PROG_RED'; if (st.dlg.length) rerenderCfg(k); if (typeof renderApp === 'function') renderApp(); }, 1600); }); }).join('');
 function openCfg() { pushDlg({ t: 'cfg', page: 'main', first: 'th0' }); }
 const nav = (k, l, v, ok) => `<div class="crow"${F(k, { ok })}><span class="l">${esc(l)}</span><span class="v">${esc(v)}</span><span class="nav">${ic('chevR', 15)}</span></div>`;
 const stepper = (k, l, v, step) => `<div class="crow"${F(k, { key: d => d === 'left' || d === 'right' ? (step(d === 'left' ? -1 : 1), rerenderCfg(k), true) : false })}><span class="l">${esc(l)}</span><span class="rv stp" style="min-width:120px"><i>${ic('back', 12)}</i><span class="sv">${esc(v)}</span><i>${ic('chevR', 12)}</i></span></div>`;
+// Aufklappliste wie die Raumwahl der Sidebar: OK klappt auf, Auswahl schließt wieder, Zurück schließt ohne Änderung
+let cfgDD = null;
+const ddown = (k, l, opts, cur, set) => {
+  const open = cfgDD === k;
+  return `<div class="cddw">${`<div class="crow cdd${open ? ' open' : ''}"${F(k, { ok: () => { cfgDD = open ? null : k; rerenderCfg(open ? k : k + '_o' + cur); } })}><span class="l">${esc(l)}</span><span class="rv cddv">${esc(opts[cur])}<i>${ic('chevD', 12)}</i></span></div>`}
+    ${open ? `<div class="cdl">${opts.map((o, i) => `<div class="cdo${i === cur ? ' sel' : ''}"${F(k + '_o' + i, { ok: () => { cfgDD = null; set(i); rerenderCfg(k); } })}><span>${esc(o)}</span></div>`).join('')}</div>` : ''}</div>`;
+};
 const toggle = (k, l, on, set) => `<div class="crow"${F(k, { ok: () => { set(!on); rerenderCfg(k); } })}><span class="l">${esc(l)}</span><span class="rv${on ? ' on' : ''}" style="min-width:56px">${on ? 'An' : 'Aus'}</span></div>`;
 const choice = (k, l, sel, ok) => `<div class="choice${sel ? ' sel' : ''}"${F(k, { ok: () => { ok(); rerenderCfg(k); } })}>${esc(l)}</div>`;
 const cbtn = (k, l, primary, ok) => `<div><div class="cbtnr${primary ? ' p' : ''}"${F(k, { ok })}>${esc(l)}</div></div>`;
@@ -533,28 +609,28 @@ function phead(t, ok) {
   return `<div class="phead"><div class="back48"${F('pBack', { ok: () => cfgPage('main') })}>${ic('back', 20)}</div><h2>${esc(t)}</h2>${pillH}</div>`;
 }
 const sideSum = () => TILE_IDS.filter(k => cfg.side[k] !== 'off').length + ' Kacheln';
-function cfgPage(p) { const d = st.dlg.find(x => x.t === 'cfg'); d.page = p; d.qr = false; d.scroll = 0; d.focusFirst = true; d.first = { main: 'th0', jellyfin: 'tiUrl', seerr: 'tiSeerr', airplay: 'apOn', ha: 'haConn', sidebar: 'cs_ha' }[p]; renderDlg(); }
+function cfgPage(p) { cfgDD = null; const d = st.dlg.find(x => x.t === 'cfg'); d.page = p; d.qr = false; d.scroll = 0; d.focusFirst = true; d.first = { main: 'th0', jellyfin: 'tiUrl', seerr: 'tiSeerr', airplay: 'apOn', ha: 'haConn', sidebar: 'cs_ha', handy: 'hpOn', name: 'tiName', updates: updDa() ? 'uGo' : 'uChk', einrichten: 'fn0_0' }[p]; if (p === 'einrichten') UPD.liste = fnOffen(); renderDlg(); }
 function rerenderCfg(k) { renderDlg(); focus(k); }
 const tin = (k, label, val, set) => `<div class="tlab">${esc(label)}</div><div class="tin" data-tin="1"><input value="${esc(val)}"${F(k, { input: true, tin: true, onInput: set })} spellcheck="false"></div>`;
 function cfgHTML(d) {
   let h = '';
   const S = st;
   if (d.page === 'main') {
-    h = `<h2>Launcher Konfiguration</h2>${sec('Sidebar')}${nav('cHa', 'Home Assistant', S.ha ? ROOMS.find(r => r[0] === S.side.room)[1] : 'nicht verbunden', () => cfgPage('ha'))}
-    ${nav('cSideC', 'Sidebar konfigurieren', sideSum(), () => cfgPage('sidebar'))}
-    ${nav('cKey', 'Menü-Taste anlernen', d.learn ? 'jetzt Taste drücken …' : S.menuKey, () => { d.learn = true; rerenderCfg('cKey'); setTimeout(() => { d.learn = false; S.menuKey = 'PROG_RED'; d.hint = 'Gespeichert'; if (st.dlg.includes(d)) rerenderCfg(FK); }, 2200); })}
+    h = `<h2>Launcher Konfiguration</h2>${sec('Design')}<div class="cbox"><div class="r">${[['DARK','Dunkel'],['LIGHT','Hell'],['AUTO','Dynamisch']].map(([t, l], i) => choice('th' + i, l, cfg.theme === t, () => { cfg.theme = t; applyTheme(); })).join('')}</div></div>
+    ${ddown('cPlace', 'Standort für „Dynamisch“', PLACES.map(p => p[0]), cfg.place, i => { cfg.place = i; applyTheme(); })}
+    ${sec('Fernseher')}${nav('cName', 'Name', cfg.airName, () => cfgPage('name'))}${nav('cUpd', 'Updates', updDa() ? `V${UPD.neu} verfügbar` : `V${UPD.inst}`, () => cfgPage('updates'))}
+    ${sec('Konten')}${nav('cJf', 'Jellyfin-Mediathek', cfg.url.replace('https://', ''), () => cfgPage('jellyfin'))}${nav('cSeerr', 'Seerr', S.seerr ? 'angemeldet' : 'nicht angemeldet', () => cfgPage('seerr'))}${nav('cHa', 'Home Assistant', S.ha ? ROOMS.find(r => r[0] === S.side.room)[1] : 'nicht verbunden', () => cfgPage('ha'))}
+    ${sec('Handy')}${nav('cHandy', 'Handy verbinden', !cfg.handy ? 'aus' : cfg.handys.length === 0 ? 'nicht verbunden' : cfg.handys.length === 1 ? cfg.handys[0] : cfg.handys.length + ' Handys', () => cfgPage('handy'))}
+    ${sec('Sidebar')}${nav('cKey', 'Menü-Taste anlernen', d.learn ? 'jetzt Taste drücken …' : S.menuKey, () => { d.learn = true; rerenderCfg('cKey'); setTimeout(() => { d.learn = false; S.menuKey = 'PROG_RED'; d.hint = 'Gespeichert'; if (st.dlg.includes(d)) rerenderCfg(FK); }, 2200); })}
     ${d.learn ? '<div class="t-body" style="font-size:15px;padding:0 0 8px 18px">Drück jetzt die Taste, die die Sidebar öffnen soll.</div>' : ''}${d.hint && !d.learn ? `<div class="t-body" style="color:var(--dim);padding:0 0 8px 18px">${d.hint}</div>` : ''}
     ${S.menuKey !== 'Menu (Standard)' && !d.learn ? cbtn('cKeyReset', 'Standard wiederherstellen', false, () => { S.menuKey = 'Menu (Standard)'; d.hint = null; rerenderCfg('cKey'); }) : ''}
-    ${sec('Design')}<div class="cbox"><div class="r">${[['DARK','Dunkel'],['LIGHT','Hell'],['AUTO','Dynamisch']].map(([t, l], i) => choice('th' + i, l, cfg.theme === t, () => { cfg.theme = t; applyTheme(); })).join('')}</div></div>
-    ${stepper('cPlace', 'Standort für „Dynamisch“', PLACES[cfg.place][0], x => { cfg.place = Math.max(0, Math.min(PLACES.length - 1, cfg.place + x)); applyTheme(); })}
-    ${sec('Konten')}${nav('cJf', 'Jellyfin-Mediathek', cfg.url.replace('https://', ''), () => cfgPage('jellyfin'))}${nav('cSeerr', 'Seerr', S.seerr ? 'angemeldet' : 'nicht angemeldet', () => cfgPage('seerr'))}
-    ${sec('AirPlay')}${nav('cAir', 'Bildschirmsynchronisierung', cfg.airplay ? cfg.airName : 'aus', () => cfgPage('airplay'))}
-    ${sec('Wiedergabe')}${stepper('cApp', 'Abspielen mit', cfg.app, x => { const a = ['Jellydroid', 'Plezy', 'Jellyfin']; cfg.app = a[Math.max(0, Math.min(a.length - 1, a.indexOf(cfg.app) + x))]; })}
+    ${sec('AirPlay')}${nav('cAir', 'Bildschirm und Videos', cfg.airplay ? 'an' : 'aus', () => cfgPage('airplay'))}
+    ${sec('Wiedergabe')}${ddown('cApp', 'Abspielen mit', ['Jellydroid', 'Plezy', 'Jellyfin'], ['Jellydroid', 'Plezy', 'Jellyfin'].indexOf(cfg.app), i => { cfg.app = ['Jellydroid', 'Plezy', 'Jellyfin'][i]; })}
     ${sec('Streamingdienste')}${Object.entries(SERV).map(([k, n]) => `<div class="crow"><span class="l">${n}</span>${choice('su_' + k, 'Nutze ich', cfg.used.includes(k), () => tg(cfg.used, k))}<span style="width:8px"></span>${choice('sr_' + k, 'Reihe in Entdecken', cfg.rows.includes(k), () => { tg(cfg.rows, k); refreshAll(true); })}</div>`).join('')}
     ${sec('Beliebt und Genres auf Entdecken')}
-    ${stepper('cMin', 'Mindestbewertung (TMDB)', cfg.minRating.toFixed(1), x => { cfg.minRating = Math.max(5, Math.min(9, cfg.minRating + x * .5)); })}
-    ${stepper('cVotes', 'Mindestanzahl Bewertungen', String(cfg.minVotes), x => { const i = VOTES.indexOf(cfg.minVotes) + x; cfg.minVotes = VOTES[Math.max(0, Math.min(VOTES.length - 1, i))]; })}
-    ${stepper('cYears', 'Zeitraum', cfg.yearsBack === 0 ? 'beliebig' : cfg.yearsBack === 1 ? 'letztes Jahr' : `letzte ${cfg.yearsBack} Jahre`, x => { const i = YEARS.indexOf(cfg.yearsBack) + x; cfg.yearsBack = YEARS[Math.max(0, Math.min(YEARS.length - 1, i))]; })}
+    ${ddown('cMin', 'Mindestbewertung (TMDB)', RATINGS.map(r => r.toFixed(1)), RATINGS.indexOf(cfg.minRating), i => { cfg.minRating = RATINGS[i]; })}
+    ${ddown('cVotes', 'Mindestanzahl Bewertungen', VOTES.map(String), VOTES.indexOf(cfg.minVotes), i => { cfg.minVotes = VOTES[i]; })}
+    ${ddown('cYears', 'Zeitraum', YEARS.map(y => y === 0 ? 'beliebig' : y === 1 ? 'letztes Jahr' : `letzte ${y} Jahre`), YEARS.indexOf(cfg.yearsBack), i => { cfg.yearsBack = YEARS[i]; })}
     ${toggle('cHome', 'Nur Filme, die schon fürs Heimkino erschienen sind (Blu-ray/digital)', cfg.homeOnly, v => cfg.homeOnly = v)}
     ${toggle('cWatched', 'Bereits Gesehenes ausblenden', cfg.hideWatched, v => cfg.hideWatched = v)}
     ${(S.hidden.size + S.notInt.size) ? cbtn('cReset', 'Ausgeblendete Titel zurückholen', false, () => { S.hidden.clear(); S.notInt.clear(); refreshAll(true); rerenderCfg('cWatched'); }) : ''}
@@ -568,25 +644,40 @@ function cfgHTML(d) {
   } else if (d.page === 'seerr') {
     h = `${phead('Seerr', S.seerr)}${sec('Adresse')}${tin('tiSeerr', 'Seerr-Adresse', cfg.seerrUrl, v => d.url = v)}${cbtn('cSUrlOk', 'Adresse übernehmen', false, () => { if (d.url) cfg.seerrUrl = d.url; toast('Adresse übernommen'); })}
       ${sec('Anmeldung')}<div style="display:flex;gap:8px">${cbtn('cSLogin', S.seerr ? 'Neu anmelden' : 'Anmelden', true, () => pushDlg({ t: 'login' }))}${S.seerr ? cbtn('cSLogout', 'Abmelden', false, () => { S.seerr = false; $('#simSeerr').checked = false; refreshAll(true); rerenderCfg('cSLogin'); }) : ''}</div>`;
+  } else if (d.page === 'handy') {
+    h = `${phead('Handy verbinden', null)}${sec('Jellydroid App')}${toggle('hpOn', 'Verbindung mit Handys', cfg.handy, v => cfg.handy = v)}
+      ${!cfg.handy ? '' : `<div style="display:flex;align-items:center;gap:24px;margin-top:8px">${qrSvg(200)}<div><div class="t-body" style="font-size:15px">Mit der Jellydroid App scannen</div><div class="t-body" style="color:var(--dim);margin-top:14px">Oder Code eingeben</div><div class="t-head" style="font-size:44px;letter-spacing:6px;line-height:52px">A1B2C3</div></div></div>
+      ${cfg.handys.length ? sec('Verbundene Handys') + cfg.handys.map((n, i) => `<div class="crow"><span class="l">${esc(n)}</span><div class="choice"${F('hpX' + i, { ok: () => { cfg.handys.splice(i, 1); rerenderCfg('hpOn'); } })}>Entfernen</div></div>`).join('') : ''}`}`;
   } else if (d.page === 'sidebar') {
     h = `${phead('Sidebar konfigurieren', null)}${sec('Kacheln')}${[['ha', 'Home Assistant'], ['src', 'Quelle'], ['net', 'WLAN'], ['audio', 'Audioausgang'], ['air', 'AirPlay']].map(([id, l]) => stepper('cs_' + id, l, sizeL(cfg.side[id]), x => cfg.side[id] = SIZES[Math.max(0, Math.min(3, SIZES.indexOf(cfg.side[id]) + x))])).join('')}`;
+  } else if (d.page === 'name') {
+    h = `${phead('Name des Fernsehers', null)}${tin('tiName', 'Name für AirPlay und Jellydroid App', cfg.airName, v => d.name = v)}${cbtn('cNameOk', 'Name übernehmen', false, () => { cfg.airName = (d.name || '').trim() || cfg.airName; cfgPage('main'); })}`;
+  } else if (d.page === 'updates') {
+    const n = fnOffen().length;
+    h = `${phead('Updates', null)}${sec('Version')}<div class="crow"><span class="l">Installiert</span><span class="v" style="padding-right:12px">V${UPD.inst}</span></div>${updDa() ? `<div class="crow"><span class="l">Verfügbar</span><span class="v" style="padding-right:12px">V${UPD.neu}</span></div>${sec('Neu in V' + UPD.neu)}${updNews()}<div style="height:14px"></div>${cbtn('uGo', updText(), true, () => updStart())}` : cbtn('uChk', d.chk || 'Nach Updates suchen', false, () => { d.chk = 'Aktuell'; rerenderCfg('uChk'); })}
+      ${n ? sec('Einrichtung') + nav('uFn', 'Noch nicht eingerichtet', n === 1 ? '1 Funktion' : n + ' Funktionen', () => cfgPage('einrichten')) : ''}`;
+  } else if (d.page === 'einrichten') {
+    h = `${d.solo ? `<h2>V${UPD.inst} ist installiert</h2>` : phead('Funktionen einrichten', null)}${updListe().map(fnField).join('')}<div style="height:16px"></div>${cbtn('uDone', 'Fertig', true, popDlg)}`;
   } else if (d.page === 'airplay') {
-    h = `${phead('AirPlay', null)}${sec('Empfänger')}${toggle('apOn', 'AirPlay-Empfänger', cfg.airplay, v => { cfg.airplay = v; S.side.air = v; })}${toggle('apPin', 'Code beim Verbinden verlangen', cfg.airPin, v => cfg.airPin = v)}
-      ${sec('Name')}${tin('tiAir', 'Name auf dem iPhone', cfg.airName, v => d.name = v)}${cbtn('cAirOk', 'Name übernehmen', false, () => { cfg.airName = (d.name || '').trim() || 'Jellydroid'; rerenderCfg('cAirOk'); })}`;
+    h = `${phead('AirPlay', null)}${sec('Empfänger')}${toggle('apOn', 'AirPlay-Empfänger', cfg.airplay, v => { cfg.airplay = v; S.side.air = v; })}${toggle('apPin', 'Code beim Verbinden verlangen', cfg.airPin, v => cfg.airPin = v)}`;
   } else if (d.page === 'ha') {
     const room = ROOMS.find(r => r[0] === S.side.room);
     h = `${phead('Home Assistant', S.ha)}${sec('Anmeldung')}`;
     if (d.qr) h += `<div style="display:flex;align-items:center;gap:20px">${qrSvg(170)}<div><div class="t-body" style="font-size:15px">Mit dem Handy scannen</div><div class="t-body" style="color:var(--dim)">192.0.2.10:8765</div></div></div><div style="height:10px"></div>${cbtn('haConn', 'Abbrechen', false, () => { d.qr = false; rerenderCfg('haConn'); })}`;
     else h += `<div style="display:flex;gap:8px">${cbtn('haConn', S.ha ? 'Neu verbinden' : 'Mit dem Handy verbinden', true, () => { d.qr = true; rerenderCfg('haConn'); })}${S.ha ? cbtn('haOut', 'Abmelden', false, () => { S.ha = false; $('#simHa').checked = false; rerenderCfg('haConn'); }) : ''}</div>`;
     if (S.ha && !d.qr) {
-      d.dr = d.dr ?? ''; d.ev = d.ev ?? 'event.haustuer_klingel'; d.op = d.op ?? 'button.haustuer_oeffnen'; d.mp = d.mp ?? 0; d.pop = d.pop ?? true;
-      const drs = [['', 'zuletzt gewählter'], ...ROOMS], evs = [['', 'keine'], ['event.haustuer_klingel', 'Haustür Klingel']], ops = [['', 'keiner'], ['button.haustuer_oeffnen', 'Haustür öffnen']];
+      d.dr = d.dr ?? ''; d.ev = d.ev ?? 'event.haustuer_klingel'; d.op = d.op ?? 'button.haustuer_oeffnen'; d.mp = d.mp ?? 0; d.pop = d.pop ?? true; d.rcAuto = d.rcAuto ?? false; d.rcIn = d.rcIn ?? 0; d.maUse = d.maUse ?? true; d.ma = d.ma ?? 0;
+      const drs = [['', 'zuletzt gewählter'], ...ROOMS], evs = [['', 'keine'], ['event.haustuer_klingel', 'Haustür Klingel']], ops = [['', 'keiner'], ['button.haustuer_oeffnen', 'Haustür öffnen']], ins = ['TV Audio', 'HEOS Music', 'Bluetooth', 'Blu-ray', 'Game'];
       const step = (list, cur, x) => list[Math.max(0, Math.min(list.length - 1, list.findIndex(e => e[0] === cur) + x))][0];
-      h += `${sec('Raum')}${stepper('haMp', 'Fernseher in Home Assistant', ['Wohnzimmer TV', 'Fernseher Schlafzimmer'][d.mp], x => d.mp = Math.max(0, Math.min(1, d.mp + x)))}
-        ${stepper('haDr', 'Standardraum in der Sidebar', drs.find(r => r[0] === d.dr)[1], x => d.dr = step(drs, d.dr, x))}
+      h += `${sec('Raum')}${ddown('haMp', 'Fernseher in Home Assistant', ['Wohnzimmer TV', 'Fernseher Schlafzimmer'], d.mp, i => d.mp = i)}
+        ${ddown('haDr', 'Standardraum in der Sidebar', drs.map(r => r[1]), drs.findIndex(r => r[0] === d.dr), i => d.dr = drs[i][0])}
         ${sec('Türklingel')}${toggle('haPop', 'Hinweis, wenn es klingelt', d.pop, v => d.pop = v)}
-        ${d.pop ? stepper('haEv', 'Klingel (Ereignis)', evs.find(r => r[0] === d.ev)[1], x => d.ev = step(evs, d.ev, x)) + stepper('haOp', 'Türöffner', ops.find(r => r[0] === d.op)[1], x => d.op = step(ops, d.op, x)) : ''}`;
-      st.doorOpener = !!d.op; st.defaultRoom = d.dr;
+        ${d.pop ? ddown('haEv', 'Klingel (Ereignis)', evs.map(r => r[1]), evs.findIndex(r => r[0] === d.ev), i => d.ev = evs[i][0]) + ddown('haOp', 'Türöffner', ops.map(r => r[1]), ops.findIndex(r => r[0] === d.op), i => d.op = ops[i][0]) : ''}
+        ${sec('Receiver')}${toggle('haMaUse', 'Musikplayer in Jellydroid', d.maUse, v => { d.maUse = v; st.maUse = v; renderBar(); })}
+        ${toggle('haRcAuto', 'Receiver automatisch ein/aus', d.rcAuto, v => d.rcAuto = v)}
+        ${d.maUse || d.rcAuto ? ddown('haRc', 'Receiver', MA_PLAYERS, d.ma, i => { d.ma = i; st.maName = MA_PLAYERS[i]; }) : ''}
+        ${d.rcAuto ? ddown('haRcIn', 'Eingang des Fernsehers', ins, d.rcIn, i => d.rcIn = i) : ''}`;
+      st.doorOpener = !!d.op; st.defaultRoom = d.dr; st.maUse = d.maUse; st.maName = MA_PLAYERS[d.ma];
       void room;
     }
   }
@@ -682,7 +773,7 @@ function sideView() {
     const foot = ed ? `${s.addOpen && hid.length ? `<div class="rlist" style="animation:none">${hid.map(id => sp('add_' + id, 'rr', 'gap:10px', { ok: () => { sh[id] = TILE_DEF[id]; s.addOpen = false; renderSide(); focus('q_' + id); } }, `${icon(T[id], 17)}<span>${esc(T[id].n)}</span>${ic('plus', 15)}`)).join('')}</div>` : ''}
         <div class="qhint" style="margin-top:auto">${s.mv ? 'Mit den Pfeilen verschieben, OK legt ab' : 'OK lang drücken: Kachel verschieben'}</div>
         <div style="display:flex;justify-content:center;gap:8px;padding-top:2px">${hid.length ? sp('sAdd', 'spill', '', { ok: () => { s.addOpen = !s.addOpen; renderSide(); focus(s.addOpen ? 'add_' + hid[0] : 'sAdd'); } }, `<span class="pic l">${ic('plus', 15)}</span>Kachel`) : ''}${sp('sDone', 'spill p', '', { ok: () => { s.edit = false; s.addOpen = false; s.mv = null; renderSide(); focus('sEdit'); } }, `<span class="pic l">${ic('check', 15)}</span>Fertig`)}</div>`
-      : `<div style="display:flex;justify-content:center;margin-top:auto;padding-top:4px">${sp('sEdit', 'spill', '', { focus: () => s.lastK = 'sEdit', ok: () => { s.edit = true; renderSide(); focus(vis.length ? 'q_' + vis[0] : 'sDone'); } }, `<span class="pic l">${ic('pen', 15)}</span>Sidebar konfigurieren`)}</div>`;
+      : `<div class="sedit">${sp('sEdit', 'sbtn', 'width:40px;height:40px', { focus: () => s.lastK = 'sEdit', ok: () => { s.edit = true; renderSide(); focus(vis.length ? 'q_' + vis[0] : 'sDone'); } }, ic('pen', 18))}</div>`;
     return `<div style="display:flex;align-items:flex-start;padding-bottom:2px"><div style="flex:1"><div class="sdate">${date.replace('..', '.')}</div><div class="stime">${hhmm(now)}</div></div>
       <div style="display:flex;gap:10px;align-items:flex-start"><div style="display:flex;flex-direction:column;align-items:center;gap:5px">${sp('sGear', 'sbtn', 'width:40px;height:40px', { focus: () => s.lastK = 'sGear', ok: () => goSide('Settings') }, ic('gear', 20))}<span class="slab">Einstellungen</span></div>
       <div style="margin-top:4px;width:33px;height:33px;border-radius:50%;background:#7A5AF5"></div></div></div>
@@ -706,8 +797,7 @@ function haView() {
   const s = st.side, roomN = ROOMS.find(r => r[0] === s.room)[1];
   let h = '';
   if (st.ha) {
-    h += `<div class="bh">${sp('sBack', 'sbtn', 'width:32px;height:32px', { ok: () => goSide('Main') }, ic('back', 16))}<div style="display:flex;align-items:center;gap:7px;min-width:0"><div class="roombox">${esc(roomN)}</div>
-      ${sp('sChev', 'sbtn chev' + (s.rooms ? ' up' : ''), 'width:24px;height:24px', { ok: () => { s.rooms = !s.rooms; renderSide(); focus(s.rooms ? 'room_' + s.room : 'sChev'); } }, ic('chevD', 13))}</div></div>`;
+    h += `<div class="bh" style="gap:8px">${sp('sBack', 'sbtn', 'width:48px;height:48px;flex:none', { ok: () => goSide('Main') }, ic('back', 20))}<div style="flex:1;min-width:0">${sp('sChev', 'sdd' + (s.rooms ? ' open' : ''), '', { ok: () => { s.rooms = !s.rooms; renderSide(); focus(s.rooms ? 'room_' + s.room : 'sChev'); } }, `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(roomN)}</span><i>${ic('chevD', 16)}</i>`)}</div></div>`;
     if (s.rooms) h += `<div class="rlist">${ROOMS.map(([id, l]) => sp('room_' + id, 'rr' + (id === s.room ? ' sel' : ''), '', { ok: () => { if (id !== s.room) { s.room = id; s.filter = 0; } s.rooms = false; renderSide(); focus('sChev'); } }, `<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(l)}</span>${id === HOME_ROOM ? `<span style="color:var(--sD)">${ic('tv', 14)}</span>` : ''}`)).join('')}</div>`;
   } else {
     h += backH('Home Assistant');
@@ -763,8 +853,8 @@ function ring() {
   const canOpen = st.doorOpener !== false;
   $('#bellL').style.pointerEvents = 'auto';
   $('#bellL').innerHTML = `<div class="bell"><div style="display:flex;align-items:center;gap:12px"><div class="ic">${ic('bell', 19)}</div><div><div style="font-family:Disp;font-weight:700;font-size:15px">Es klingelt</div><div style="font-size:11px;color:rgba(255,255,255,.62)">Haustür</div></div></div>
-    <div style="display:flex;gap:8px">${canOpen ? `<div class="bbtn p"${F('bOpen', { ok: () => { toast('Tür geöffnet'); unring(); } })}>Tür öffnen</div>` : ''}<div class="bbtn"${F('bClose', { ok: unring })}>Schließen</div></div>
-    <div class="bprog"><i></i></div></div>`;
+    <div class="bprog"><i></i></div>
+    <div class="bb">${canOpen ? `<div class="bbtn p"${F('bOpen', { ok: () => { toast('Tür geöffnet'); unring(); } })}>Tür öffnen</div>` : ''}<div class="bbtn"${F('bClose', { ok: unring })}>Schließen</div></div></div>`;
   focus('bClose'); // Fokus nie auf „Tür öffnen“
   bellTimer = setTimeout(unring, 30000);
 }
@@ -913,7 +1003,15 @@ function focusState(e) {
   if (wasRows !== st.rowsFocused || wasRow !== st.focusedRow || p === 0) updateHero(p);
 }
 /* Scrollen: Reihen nur so weit wie nötig; Entdecken rastet 70 dp unter der Oberkante ein (RowTopBringIntoView) */
-function bring(e) {
+function bring(e, plain) {
+  const dl = e.closest('.cdl');
+  if (dl && !plain) { // Aufklappliste: erst die Liste im Dialog sichtbar machen, dann in der Liste mitscrollen
+    bring(dl, true);
+    const top = e.offsetTop, bot = top + e.offsetHeight;
+    if (top < dl.scrollTop + 8) dl.scrollTo({ top: Math.max(0, top - 8), behavior: 'smooth' });
+    else if (bot > dl.scrollTop + dl.clientHeight - 8) dl.scrollTo({ top: bot - dl.clientHeight + 8, behavior: 'smooth' });
+    return;
+  }
   const hr = e.closest('[data-hs]');
   if (hr) {
     const inn = hr.firstElementChild, W = hr.clientWidth, x = hr._x || 0, left = e.offsetLeft - x, right = left + e.offsetWidth;
@@ -929,7 +1027,12 @@ function bring(e) {
     let ny = y, mode = vs.dataset.vs;
     if (mode === 'lead') { const d = top - y - 70; if (Math.abs(d) >= 6) ny = top - 70; }
     else if (mode === 'pivot') { if (top - y < 0 || top - y + h > H) ny = top - H * .3; }
-    else { const pad = e.closest('.cfg') ? 24 : e.closest('.ppanel') ? 16 : 0; if (top - y < 0) ny = top - (pad === 16 ? 16 : 0); else if (top - y + h > H) ny = top + h - H + pad; }
+    else { const pad = e.closest('.cfg') ? 24 : e.closest('.ppanel') ? 16 : 0;
+      if (top - y < 0) {
+        let up = pad === 16 ? 16 : 0;
+        if (pad === 24) { let n = e; while (n.parentElement && n.parentElement !== inn) n = n.parentElement; const pv = n.previousElementSibling; up = pv && pv.classList.contains('sec') ? 48 : 12; if (n.contains(inn.querySelector('[data-f]'))) up = top; } // Abschnittstitel mit zeigen, erstes Feld: ganz nach oben
+        ny = top - up;
+      } else if (top - y + h > H) ny = top + h - H + pad; }
     const max = Math.max(0, inn.scrollHeight - H);
     ny = Math.max(0, Math.min(ny, max)); vs._y = ny; inn.style.transform = `translateY(${-ny}px)`;
     if (vs.id === 'vs1') { const m = ny > 0 ? 'linear-gradient(90deg,#000 calc(100% - 96px),transparent),linear-gradient(transparent,#000 24px)' : 'linear-gradient(90deg,#000 calc(100% - 96px),transparent)'; vs.style.webkitMaskImage = m; vs.style.maskImage = m; vs.style.webkitMaskComposite = 'source-in'; vs.style.maskComposite = 'intersect'; }
@@ -960,7 +1063,7 @@ function goBack() {
   const s = st.side;
   if (st.pl && !s.open) return plBack();
   if (s.open) { if (s.detail) { s.detail = null; renderSide(true); } else if (s.setup) { s.setup = false; renderSide(true); } else if (s.rooms) { s.rooms = false; renderSide(); focus('sChev'); } else if (s.view === 'Main' && s.mv) { const k = 'q_' + s.mv; s.mv = null; renderSide(); focus(k); } else if (s.view === 'Main' && s.addOpen) { s.addOpen = false; renderSide(); focus('sAdd'); } else if (s.view === 'Main' && s.edit) { s.edit = false; renderSide(); focus('sEdit'); } else if (s.view !== 'Main') goSide('Main'); else closeSide(); return; }
-  if (st.dlg.length) { const d = st.dlg[st.dlg.length - 1]; if (d.t === 'cfg' && d.page !== 'main') return cfgPage('main'); return popDlg(); }
+  if (st.dlg.length) { const d = st.dlg[st.dlg.length - 1]; if (d.t === 'cfg' && cfgDD) { const k = cfgDD; cfgDD = null; return rerenderCfg(k); } if (d.t === 'cfg' && d.page !== 'main' && !d.solo) return cfgPage('main'); return popDlg(); }
   if (st.moving) return endMove();
   if (st.search.open) return closeSearch();
 }
@@ -974,6 +1077,7 @@ function home() {
 function menuKey() { if (st.side.open) closeSide(); else openSide('Main'); }
 document.addEventListener('keydown', e => {
   if (mode !== 'launcher') return;
+  musicWake();
   if (e.target.closest && e.target.closest('.desk')) { if (e.key === 'Enter' || e.key === ' ') return; }
   const k = e.key, inInput = document.activeElement && document.activeElement.tagName === 'INPUT' && tv.contains(document.activeElement);
   const map = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
@@ -1012,9 +1116,35 @@ document.querySelectorAll('[data-r]').forEach(b => b.addEventListener('click', (
   if (r === 'ok') ok(); else if (r === 'long') { const x = REG[FK]; if (x && x.long) x.long(); }
   else if (r === 'back') goBack(); else if (r === 'home') home(); else if (r === 'menu') menuKey(); else press(r, false);
 }));
+/* Wischfeld wie in der Android-TV-Fernbedienung am Handy: wischen = Richtung (lange Wischer gehen mehrere Schritte), tippen = OK, halten = OK lang */
+(() => {
+  const pad = $('#pad'), dot = $('#pdot'), edge = $('#pedge'); if (!pad) return;
+  const STEP = 34; let g = null;
+  const flash = dir => { edge.className = 'pedge ' + dir + ' on'; requestAnimationFrame(() => requestAnimationFrame(() => edge.classList.remove('on'))); };
+  const longOk = () => { const x = REG[FK]; if (x && x.long) x.long(); };
+  pad.addEventListener('pointerdown', e => {
+    pad.setPointerCapture(e.pointerId);
+    const r = pad.getBoundingClientRect(); dot.style.left = (e.clientX - r.left) + 'px'; dot.style.top = (e.clientY - r.top) + 'px'; dot.className = 'pdot on';
+    g = { x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY, moved: false, held: false };
+    g.t = setTimeout(() => { if (g && !g.moved) { g.held = true; dot.classList.add('hold'); longOk(); } }, 500);
+  });
+  pad.addEventListener('pointermove', e => {
+    if (!g) return; const r = pad.getBoundingClientRect();
+    dot.style.left = (e.clientX - r.left) + 'px'; dot.style.top = (e.clientY - r.top) + 'px';
+    const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (Math.hypot(e.clientX - g.ox, e.clientY - g.oy) > 8) { g.moved = true; clearTimeout(g.t); }
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < STEP) return;
+    const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+    press(dir, false); flash(dir); g.x = e.clientX; g.y = e.clientY;
+  });
+  const end = () => { if (!g) return; clearTimeout(g.t); if (!g.moved && !g.held) ok(); g = null; dot.className = 'pdot'; };
+  pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', () => { if (g) { clearTimeout(g.t); g = null; dot.className = 'pdot'; } });
+})();
+$('#simUpd').onclick = e => { e.currentTarget.blur(); clearInterval(updT); Object.assign(UPD, { inst: '1.31', phase: '', pct: 0, liste: null }); st.dlg.length = 0; pushDlg({ t: 'upd', first: 'uGo' }); renderApp(); };
 $('#simBell').addEventListener('click', ring);
 $('#simJf').addEventListener('change', e => { st.jf = e.target.checked ? 'ready' : 'none'; refreshAll(); });
 $('#simSeerr').addEventListener('change', e => { st.seerr = e.target.checked; refreshAll(); });
+$('#simMusic').addEventListener('change', e => { MUS.on = e.target.checked; MUS.shown = false; const k = FK; renderBar(); if (k && el(k)) focus(k); });
 $('#simHa').addEventListener('change', e => { st.ha = e.target.checked; if (st.side.open) renderSide(true); });
 $('#simCw').addEventListener('change', e => { st.cwOn = e.target.checked; refreshAll(); });
 
@@ -1106,12 +1236,13 @@ function designHTML() {
     </div>`],
     ['player', 'Player', 'Wiedergabe im Launcher statt Plezy. Immer dunkel. Bedienung aus den vorhandenen Bausteinen, neu sind nur Zeitleiste, Intro-Pille und Nächste-Folge-Karte.', `<div class="spg wide">
       ${spc(`<div class="plr ui" style="position:relative;inset:auto;width:100%;height:150px;border-radius:12px;overflow:hidden;animation:none"><div class="pv"><img src="${img('polarlicht')}" alt="" style="animation:none"></div><div class="pscrim"></div><div class="pbot" style="left:16px;right:16px;bottom:12px"><div class="ptl fo" style="pointer-events:none"><div class="tr"><i class="fill" style="width:42%"></i></div><span class="knob" style="left:58%"></span><div class="pprev on" style="left:58%;width:96px;bottom:26px"><div class="fr" style="width:96px;height:54px"><img src="${img('polarlicht')}" alt="" style="transform:translateX(-38%)"></div><em style="font-size:12px">30:10</em></div></div><div class="ptime"><span>30:10</span><span class="pr"><span>Endet um 18:21</span><span class="pdot">·</span><span>−21:50</span></span></div></div></div>`, 'Neu: Zeitleiste', 'Ruhe 4 dp, Fokus 8 dp mit Knopf 16 · links/rechts spult (10 s, gehalten 30/60/120 s) · Vorschau 160 × 90 Radius 12 mit Zeit · OK springt hin, Zurück verwirft · Intro und Abspann heller markiert')}
-      ${spc(`<div style="--ink:255,255,255;--inv:#0D1220;display:flex;gap:12px;align-items:center;background:#0B0E16;padding:12px;border-radius:12px"><div class="pbtn">${ic('rw', 22)}</div><div class="pbtn fo">${ic('pause', 22)}</div><div class="pbtn">${ic('ff', 22)}</div><div class="pill">Folgen</div><div class="pbtn" style="margin-left:24px">${ic('gear', 22)}</div></div>`, 'Bedienreihe', 'Symbolknopf 48 (Abspielen/Pause, ±10 s) · Textknopf 40 (Folgen, Nächste Folge) · ganz rechts Einstellungen mit dem Zahnrad der Sidebar · Abstand 12, Gruppe 24 · Start-Fokus Pause')}
+      ${spc(`<div style="--ink:255,255,255;--inv:#0D1220;display:flex;gap:12px;align-items:center;background:#0B0E16;padding:12px;border-radius:12px"><div class="pbtn s">${ic('prev', 18)}</div><div class="pbtn">${ic('rw', 22)}</div><div class="pbtn fo">${ic('pause', 22)}</div><div class="pbtn">${ic('ff', 22)}</div><div class="pbtn s">${ic('next', 18)}</div><div class="pill">Folgen</div><div class="pbtn" style="margin-left:24px">${ic('gear', 22)}</div></div>`, 'Bedienreihe', 'Symbolknopf 48 (±10 s, Abspielen/Pause), außen kleiner 40 vorige Folge |◀ und nächste Folge ▶| auf derselben Mittellinie (nur bei Serien und wenn es die Folge gibt) · Textknopf 40 (Folgen) · ganz rechts Einstellungen mit dem Zahnrad der Sidebar · Abstand 12, Gruppe 24 · Start-Fokus Pause')}
       ${spc(`<div style="--ink:255,255,255;--inv:#0D1220;display:flex;gap:10px;align-items:center;background:#0B0E16;padding:12px;border-radius:12px;color:#fff"><div class="pill p">Intro überspringen</div><div class="pill fo">Intro überspringen</div></div>`, 'Neu: Intro überspringen', 'Textknopf primär, unten rechts · nur im Intro (Jellyfin-Segmente) · bei ausgeblendeter Bedienung fokussiert, OK springt')}
-      ${spc(`<div class="pnext" style="position:static;animation:none;--ink:255,255,255;--inv:#0D1220;--dim:rgba(255,255,255,.78);--surface:rgba(22,26,36,.94);color:#fff"><div class="pnh"><div class="th"><img src="${img('herbst')}" alt=""></div><div><div class="pnl">Nächste Folge</div><div class="pnt">6 · Nordwind</div></div></div><div class="pnb"><div class="pill p fo">Jetzt ansehen</div><div class="pill">Abspann</div></div><div class="bprog"><i style="animation:none;transform:scaleX(.6)"></i></div></div>`, 'Neu: Nächste-Folge-Karte', 'Wie die Klingel-Karte: 300 breit, Radius 32, Abstand 16, Knöpfe 40 · kommt 100 s vor Schluss · nach 10 s startet die Folge')}
-      ${spc(`<div class="ppanel" style="position:static;width:100%;animation:none;--ink:255,255,255;--inv:#0D1220;--dim:rgba(255,255,255,.78);--surface:rgba(22,26,36,.94);color:#fff"><div class="pin"><h3 style="margin-top:4px">Einstellungen</h3><div class="pchips pcat"><div class="choice sel">Wiedergabe</div><div class="choice">Untertitel</div></div><div class="crow fo"><span class="l">Qualität</span><span class="v">Original · 4K</span><span class="nav">${ic('chevR', 15)}</span></div><div class="crow"><span class="l">Zoom</span><span class="rv stp"><i>${ic('back', 12)}</i><span class="sv">Original</span><i>${ic('chevR', 12)}</i></span></div></div></div>`, 'Einstellungen', 'Seitenfeld rechts 360 breit · Radius 40 = 24 + 16 · oben Auswahl-Chips Wiedergabe | Untertitel · Zeilen wie in der Konfiguration: Untermenü = Pfeil im Kreis, Stepper, Schalter · Untermenü mit Zurück 40 und Titel')}
+      ${spc(`<div class="pnext" style="position:static;animation:none;--ink:255,255,255;--inv:#0D1220;--dim:rgba(255,255,255,.78);--surface:rgba(22,26,36,.94);color:#fff"><div class="pnh"><div class="th"><img src="${img('herbst')}" alt=""></div><div><div class="pnl">Nächste Folge</div><div class="pnt">6 · Nordwind</div></div></div><div class="bprog"><i style="animation:none;transform:scaleX(.6)"></i></div><div class="pnb bb"><div class="pill p fo">Jetzt ansehen</div><div class="pill">Abspann</div></div></div>`, 'Neu: Nächste-Folge-Karte', 'Wie die Klingel-Karte: 300 breit, Radius 32, oben Abstand 16 · die Ladeleiste liegt über den Knöpfen · Knöpfe 40 mit 12 Abstand zu Rand und Boden, so liegen ihre Enden konzentrisch zur Kartenrundung (32 = 12 + 20) · kommt 100 s vor Schluss · nach 10 s startet die Folge')}
+      ${spc(`<div class="ppanel" style="position:static;width:100%;animation:none;--ink:255,255,255;--inv:#0D1220;--dim:rgba(255,255,255,.78);--surface:rgba(22,26,36,.94);color:#fff"><div class="pin"><h3 style="margin-top:4px">Einstellungen</h3><div class="crow fo"><span class="l">Qualität</span><span class="v">Original · 4K</span><span class="nav">${ic('chevR', 15)}</span></div><div class="crow"><span class="l">Untertitel</span><span class="v">Deutsch</span><span class="nav">${ic('chevR', 15)}</span></div><div class="crow"><span class="l">Zoom</span><span class="rv stp"><i>${ic('back', 12)}</i><span class="sv">Original</span><i>${ic('chevR', 12)}</i></span></div></div></div>`, 'Einstellungen', 'Seitenfeld rechts 360 breit · Radius 40 = 24 + 16 · Zeilen wie in der Konfiguration: Untermenü = Pfeil im Kreis, Stepper, Schalter · Untermenü mit Zurück 40 und Titel')}
+      ${spc(`<div class="ppanel" style="position:static;width:100%;animation:none;--ink:255,255,255;--inv:#0D1220;--dim:rgba(255,255,255,.78);--surface:rgba(22,26,36,.94);color:#fff"><div class="pin"><div class="sdd fo"><span>Staffel 2</span><i>${ic('chevD', 16)}</i></div><div class="pkv" style="margin-top:12px"><div><span>Container</span><b>MKV</b></div><div class="fo"><span>Video</span><b>HEVC · 3840 × 2160</b></div></div></div></div>`, 'Folgen und Dateiinfo', 'Folgen: oben die Staffel-Auswahl als Dropdown-Kopf, kein zweiter Titel · Dateiinfo: jede Zeile fokussierbar (Fokus voll Ink, Radius 12), das Seitenfeld scrollt beim Durchgehen mit', 'surf')}
       ${spc(`<div class="ppanel" style="position:static;width:100%;animation:none;--ink:255,255,255;--inv:#0D1220;--dim:rgba(255,255,255,.78);--surface:rgba(22,26,36,.94);color:#fff"><div class="pin"><div class="crow sel"><span class="l">5.1</span></div><div class="crow sel fo"><span class="l">5.1</span></div><div class="crow"><span class="l">Stereo</span></div></div></div>`, 'Auswahl in Listen', 'Gewählte Zeile grün wie der Auswahl-Chip, ohne Haken · gewählt + Fokus grün mit 2-dp-Rand · Qualität, Tonspur, Audiokanäle, Untertitelspur, Sleeptimer')}
-      <div class="mot" style="grid-column:1/-1"><div><b>Wiedergabe</b>Qualität (Original + kleinere Stufen der Datei) · Audio: Tonspur, Synchronisation in 10-ms-Schritten, Audiokanäle Original | 5.1 | Stereo · Zoom · Sleeptimer · Leistungsanzeige · Dateiinfo · Zoom-Stepper 50 · 75 · 90 · Original · 110 · 120 · 130 · 140 · 150 · 175 · 200 %</div><div><b>Audiokanäle 5.1</b>7.1 wird auf 5.1 PCM heruntergemischt (für TV/Receiver, die nur 5.1 PCM annehmen). Durchleitung (Bitstream) bleibt davon unberührt</div><div><b>Endzeit</b>„Endet um 18:21“ steht immer links neben der Restzeit</div><div><b>Sleeptimer</b>Ende der Folge/des Films oder eigene Zeit in Stunden und Minuten · Zeile zeigt die Restzeit</div><div><b>Untertitel</b>Spur · Größe · Synchronisation in 100-ms-Schritten</div></div>
+      <div class="mot" style="grid-column:1/-1"><div><b>Einstellungen</b>Qualität (Aufklappliste) · Audio (Tonspur und Kanäle Original | 5.1 | Stereo als Aufklappliste, Verzögerung in 10-ms-Schritten) · Untertitel (Spur als Aufklappliste, Größe, Synchronisation) · Zoom · Sleeptimer · Leistungsanzeige · Dateiinfo · Zoom-Stepper 50 · 75 · 90 · Original · 110 · 120 · 130 · 140 · 150 · 175 · 200 %</div><div><b>Audiokanäle 5.1</b>7.1 wird auf 5.1 PCM heruntergemischt (für TV/Receiver, die nur 5.1 PCM annehmen). Durchleitung (Bitstream) bleibt davon unberührt</div><div><b>Endzeit</b>„Endet um 18:21“ steht immer links neben der Restzeit</div><div><b>Sleeptimer</b>Ende der Folge/des Films oder eigene Zeit in Stunden und Minuten · Zeile zeigt die Restzeit</div></div>
       <div class="mot" style="grid-column:1/-1"><div><b>Bedienung</b>Jede Taste blendet ein, nach 4 s ohne Taste wieder aus (nicht bei Pause oder offenem Feld) · links/rechts bei ausgeblendeter Leiste spult sofort · OK pausiert</div><div><b>Zurück</b>schließt zuerst das Feld, dann die Bedienung, dann den Player; Fortschritt geht an Jellyfin und Weiterschauen</div><div><b>Bau</b>Media3/ExoPlayer, Jellyfin Direct Play, sonst Transcoding (HLS) · Plezy bleibt wählbar unter „Abspielen mit“</div></div>
     </div>`],
     ['bewegung', 'Bewegung', 'Ruhig und kurz. Nichts federt nach.', `<div class="mot">
@@ -1137,9 +1268,10 @@ function designHTML() {
       ${spc(`<div class="sbtn sf" style="width:32px;height:32px">${ic('back', 16)}</div><div class="sbtn sf fo" style="width:32px;height:32px">${ic('back', 16)}</div><div class="sbtn sf" style="width:40px;height:40px">${ic('gear', 20)}</div><div class="sbtn sf fo" style="width:40px;height:40px">${ic('gear', 20)}</div>`, 'Symbolknopf', 'Vorgabe Launcher · Zurück 32 · Einstellungen 40', 'pnl')}
       ${spc(`<div class="hchip">Licht</div><div class="hchip sf fo">Schalter</div><div class="hchip sel">Alle</div><div class="hchip sel sf fo">Alle</div>`, 'Auswahl-Chip', 'Vorgabe Launcher · normal, Fokus, gewählt grün, gewählt + Fokus', 'pnl')}
       ${spc(`<div style="width:100%;display:flex;flex-direction:column;gap:7px"><div class="lrow">${ic('sliders', 19)}<span class="l">Launcher Konfiguration</span></div><div class="lrow sf fo">${ic('tv', 19)}<span class="l">TV-Einstellungen</span></div></div>`, 'Zeile freistehend', 'Vorgabe Launcher · Radius 16 · Innen 12/14', 'pnl')}
-      ${spc(`<div class="rlist" style="width:100%;animation:none"><div class="rr sel"><span>Wohnzimmer</span><span style="color:var(--sD)">${ic('tv', 14)}</span></div><div class="rr sf fo"><span>Küche</span></div><div class="rr"><span>Schlafzimmer</span></div></div>`, 'Zeile im Kasten (Raumliste)', '24 / 8 / 16 · gewählt QTileOn · TV-Symbol am Raum des Fernsehers', 'pnl')}
-      ${spc(`<div class="rlist" style="width:100%;animation:none"><div class="rr" style="gap:10px">${ic('tv', 17)}<span>TV-Lautsprecher</span></div><div class="rr sel" style="gap:10px">${ic('bt', 17)}<span>Bluetooth</span></div></div><div class="ssec" style="width:100%;margin:2px 2px -2px">Zuletzt verbunden</div><div class="rlist" style="width:100%;animation:none"><div class="rr sel sf fo"><span>Kopfhörer</span><span style="color:var(--sD);font-size:11px;flex:none">verbunden</span></div><div class="rr"><span>Soundbar Wohnzimmer</span><span style="color:var(--sD);font-size:11px;flex:none">vor 6 Tagen</span></div></div>`, 'Auswahlliste (Audioausgang)', 'wie Raumliste · gewählt QTileOn · bei Bluetooth darunter die letzten 3 Geräte, neueste Verbindung oben · darunter Textknopf „+ Gerät verbinden“', 'pnl')}
-      ${spc(`<div class="spill">${'<span class="pic l">'}${ic('pen', 15)}</span>Sidebar konfigurieren</div><div class="spill sf fo"><span class="pic l">${ic('plus', 15)}</span>Gerät verbinden</div>`, 'Textknopf mit Symbol', 'Vorgabe Launcher (Symbol im eigenen Kreis 30) · 40 hoch · „Sidebar konfigurieren“ ganz unten in der Sidebar, im Bearbeiten-Modus „+ Kachel“ und „Fertig“', 'pnl')}
+      ${spc(`<div class="rlist" style="width:100%;animation:none"><div class="rr sel"><span>Wohnzimmer</span><span style="color:var(--sD)">${ic('tv', 14)}</span></div><div class="rr sf fo"><span>Küche</span></div><div class="rr"><span>Schlafzimmer</span></div></div>`, 'Zeile im Kasten (Raumliste)', '24 / 8 / 16 · gewählt Grün #5FD39A (Schrift #0D1220, fokussiert +2-dp-Ring) · TV-Symbol am Raum des Fernsehers', 'pnl')}
+      ${spc(`<div class="rlist" style="width:100%;animation:none"><div class="rr" style="gap:10px">${ic('tv', 17)}<span>TV-Lautsprecher</span></div><div class="rr sel" style="gap:10px">${ic('bt', 17)}<span>Bluetooth</span></div></div><div class="ssec" style="width:100%;margin:2px 2px -2px">Zuletzt verbunden</div><div class="rlist" style="width:100%;animation:none"><div class="rr sel sf fo"><span>Kopfhörer</span><span style="color:var(--sD);font-size:11px;flex:none">verbunden</span></div><div class="rr"><span>Soundbar Wohnzimmer</span><span style="color:var(--sD);font-size:11px;flex:none">vor 6 Tagen</span></div></div>`, 'Auswahlliste (Audioausgang)', 'wie Raumliste · gewählt Grün · bei Bluetooth darunter die letzten 3 Geräte, neueste Verbindung oben · darunter Textknopf „+ Gerät verbinden“', 'pnl')}
+      ${spc(`<div style="width:100%;display:flex;gap:8px;align-items:center"><div class="sbtn" style="width:48px;height:48px;flex:none">${ic('back', 20)}</div><div style="flex:1"><div class="sdd"><span>Wohnzimmer</span><i>${ic('chevD', 16)}</i></div></div></div>`, 'Dropdown-Kopf (Raum, Staffel)', 'Eine Pille 48 hoch, rund, Display 600 18, Text links, Pfeil im Kreis 32 rechts (Abstand 8) · Ink 10 % + Rand 25 %, Fokus voll · offen: Pfeil gedreht, Liste (Raumliste) überlagert darunter, gewählt grün · Zurück-Knopf daneben 48, gleicher Randabstand 16 wie die Kacheln · gilt in Sidebar (Raum) und Player (Staffel)', 'pnl')}
+      ${spc(`<div class="spill"><span class="pic l">${ic('plus', 15)}</span>Gerät verbinden</div><div class="sbtn" style="width:40px;height:40px">${ic('pen', 18)}</div>`, 'Textknopf mit Symbol, Bearbeiten-Knopf', 'Textknopf wie im Launcher (Symbol im eigenen Kreis 30, 40 hoch) · „Sidebar konfigurieren“ ist ein runder Symbolknopf 40 mit Stift, ganz unten rechts in der Sidebar auf der Seite des Profilbilds · im Bearbeiten-Modus „+ Kachel“ und „Fertig“', 'pnl')}
       ${spc(`<div class="bell" style="position:static;animation:none;width:100%;padding:8px;border-radius:28px;flex-direction:row;gap:8px"><div class="bbtn p">Tür öffnen</div><div class="bbtn fo">Schließen</div></div>`, 'Textknopf (Klingel)', 'Vorgabe Launcher · immer dunkel · Fokus startet auf „Schließen“', 'dark')}
     </div>`],
     ['s-kacheln', 'Kacheln', 'Hauptansicht im Raster mit 4 Spalten, Kacheln Radius 16; im Home-Assistant-Untermenü zwei pro Reihe (Szenen drei).', `<div class="spg">
@@ -1160,23 +1292,35 @@ function designHTML() {
     ['i-regeln', 'Grundregeln', 'Der Installer nutzt dieselben Vorgaben wie der Launcher. Bedient wird mit Maus oder Tastatur.', `<div class="spg wide">
       ${spc(`<div class="pill">Maus darüber</div><div class="pill fo">Tab-Fokus</div>`, 'Maus und Tastatur', 'Maus darüber: Füllung 16 %. Fokus per Tab: volle Fläche wie am Fernseher.')}
       ${spc(`<div style="width:100%"><div class="tin fo" style="margin:0"><input value="192.0.2.50" tabindex="-1"></div></div>`, 'Felder wie im Launcher', '48 hoch, rund, Fokus mit 2-dp-Rand', 'surf')}
-      ${spc(`<div style="width:100%;display:flex;flex-direction:column;gap:8px">${crow('', '<span class="l">AirPlay</span>', '<span class="rv on" style="min-width:56px">An</span>')}${crow('', '<span class="l">Fernbedienung bereit</span>', '<span class="rv" style="min-width:76px">Offen</span>')}</div>`, 'Keine Kästchen', 'Ankreuzfelder werden zu Schalter-Zeilen: An grün, Aus grau. Ohne Haken.', 'surf')}
-      ${spc(`<div class="choice">Dunkel</div><div class="choice">Hell</div><div class="choice sel">Dynamisch</div>`, 'Keine Auswahllisten', 'Aufklapplisten werden zu Auswahl-Chips, lange Listen zu Stepper-Zeilen ‹ ›.', 'surf')}
+      ${spc(`<div style="width:100%;display:flex;flex-direction:column;gap:8px">${crow('', '<span class="l">AirPlay</span>', '<span class="rv on" style="min-width:56px">An</span>')}${crow('', '<span class="l">Hinweis gelesen</span>', `<span class="ichk on">${ic('check', 15)}</span>`)}</div>`, 'Schalter und Häkchen', 'Einstellungen: Schalter-Zeile An/Aus. Bestätigungen und Merkliste (Hinweis gelesen, Vorbereitung): Häkchen-Kreis 26, gewählt grün.', 'surf')}
+      ${spc(`<div class="choice">Dunkel</div><div class="choice">Hell</div><div class="choice sel">Dynamisch</div>`, 'Auswahl', 'Wenige feste Möglichkeiten: Auswahl-Chips. Lange oder fremde Listen (Home-Assistant-Geräte): Aufklappliste.', 'surf')}
     </div>`],
     ['i-fenster', 'Fenster', 'Ein Fenster, links die Schritte, unten die Navigation.', `<div class="spg wide">
       ${spc(`<div style="width:100%;display:grid;grid-template-columns:70px 1fr;grid-template-rows:12px 1fr 22px;height:150px;border-radius:10px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(var(--ink),.2)"><div style="grid-column:1/-1;background:rgba(var(--ink),.08)"></div><div style="background:rgba(var(--ink),.05)"></div><div></div><div style="grid-column:1/-1;background:rgba(var(--ink),.05)"></div></div>`, 'Aufbau', '1040 × 720 · Titelleiste 36 · Schrittliste 240 · Inhalt 40 Rand · Blöcke 24 Abstand, Abschnittstitel 32 davor und 10 danach, Beschriftung 10 über dem Feld · Fußleiste 72')}
       ${spc(`<div class="iwin" style="all:unset;display:flex;flex-direction:column;gap:4px;width:220px"><div class="istep done"><span class="pd"></span>Verbinden</div><div class="istep cur"><span class="pd"></span>Sicherung</div><div class="istep"><span class="pd"></span>Apps entfernen</div></div>`, 'Schrittliste', 'Erledigt: grüner Punkt, anklickbar zum Zurückspringen · aktuell: Fläche 12 %, halbfett · offen: 50 %')}
-      ${spc(`<div class="pill">Hauptmenü</div><div class="pill"><span class="pic l">${ic('back', 14)}</span>Zurück</div><div class="pill p">Weiter<span class="pic r">${ic('chevR', 14)}</span></div><div class="pill p" style="opacity:.38">Weiter ${ic('chevR', 14)}</div>`, 'Fußleiste', 'Textknöpfe · Weiter ist primär, gesperrt 38 %, bis die Seite erfüllt ist')}
+      ${spc(`<div class="pill">Hauptmenü</div><div class="pill"><span class="pic l">${ic('back', 14)}</span>Zurück</div><div class="pill p">Weiter<span class="pic r">${ic('chevR', 14)}</span></div><div class="pill p"><span class="pic l">${ic('install', 14)}</span>Jetzt ausführen</div><div class="pill p" style="opacity:.38">Weiter ${ic('chevR', 14)}</div>`, 'Fußleiste', 'Textknöpfe · Weiter ist primär, gesperrt 38 %, bis die Seite erfüllt ist · auf der Zusammenfassung steht dort „Jetzt ausführen“ mit Install-Symbol')}
     </div>`],
     ['i-hinweise', 'Hinweise und Anzeigen', 'Status steht unter der Aktion, die ihn auslöst.', `<div class="spg wide">
       ${spc(`<div style="width:100%;display:flex;flex-direction:column;gap:8px"><div class="inote" style="margin:0">Suche Geräte …</div><div class="inote ok" style="margin:0">Verbunden.</div><div class="inote warn" style="margin:0">Auf eigene Gefahr …</div><div class="inote err" style="margin:0">Keine Verbindung.</div></div>`, 'Hinweis', 'Radius 16 · neutral, ok grün, Warnung gelb mit Rand, Fehler rot')}
       ${spc(`<div class="icode" style="margin:0"><span>482 913</span><em>In Jellyfin unter Profil › Quick Connect eingeben</em></div>`, 'Code-Anzeige', 'Display Bold 44, Abstand 0,06 em')}
-      ${spc(`<div class="ilog" style="width:100%"><div class="ok"><span class="pd"></span>Sicherung erstellen</div><div class="busy"><span class="pd"></span>Apps entfernen</div><div><span class="pd"></span>Launcher installieren</div></div>`, 'Ablauf beim Ausführen', 'Punkt grau → blau pulsierend → grün')}
+      ${spc(`<div class="ilog" style="width:100%"><div class="ok"><span class="pd"></span>Sicherung erstellen</div><div class="busy"><span class="pd"></span>Apps entfernen</div><div><span class="pd"></span>Launcher installieren</div><div class="ok warn"><span class="pd"></span>Jellyfin später im Launcher anmelden</div></div>`, 'Ablauf beim Ausführen', 'Punkt grau → blau pulsierend → grün · übersprungene Anmeldung gelb')}
+      ${spc(`<div style="width:100%"><div class="crow iupd" style="margin:0"><span class="l">Einrichtung erfolgreich<small>Der Launcher meldet: alles eingerichtet</small></span><span class="nav">${ic('party', 22)}</span></div></div>`, 'Erfolg', 'Wie die hervorgehobene Wahl, mit Partyhut statt Pfeil · dazu kurz Konfetti (2,5 s)', 'surf')}
+    </div>`],
+    ['i-bausteine', 'Installer-Bausteine', 'Für Aufgaben, die es im Launcher so nicht gibt.', `<div class="spg wide">
+      ${spc(`<div style="width:100%;display:flex;flex-direction:column;gap:8px">${crow('', '<span class="l">Top picks</span>', `<span class="itrash">${ic('trash', 17)}</span>`)}${crow('', '<span class="l">Usage Logger</span>', `<span class="itrash on">${ic('trash', 17)}</span>`)}${crow('fo', '<span class="l">Demo Me</span>', `<span class="itrash">${ic('trash', 17)}</span>`)}</div>`, 'Mülleimer-Knopf', 'Rund 36, wie Symbolknopf · markiert rot #E5534B, Symbol weiß · ganze Zeile klickbar', 'surf')}
+      ${spc(`<div style="width:100%;display:flex;flex-direction:column;gap:8px">${crow('', '<span class="l">Hinweis gelesen</span>', `<span class="ichk">${ic('check', 15)}</span>`)}${crow('', '<span class="l">Hinweis gelesen</span>', `<span class="ichk on">${ic('check', 15)}</span>`)}${crow('fo', '<span class="l">Hinweis gelesen</span>', `<span class="ichk on">${ic('check', 15)}</span>`)}</div>`, 'Häkchen-Kreis', '26 · leer Ring 2 dp Ink 40 % · gewählt grün mit Haken · auf Fokus dunkelgrün', 'surf')}
+      ${spc(`<div style="width:100%;display:flex;flex-direction:column;gap:8px">${crow('', '<span class="l">Weitere Pakete anzeigen (Experten)</span>', `<span class="nav imore">${ic('chevD', 15)}</span>`)}${crow('', '<span class="l">Weitere Pakete anzeigen (Experten)</span>', `<span class="nav imore up">${ic('chevD', 15)}</span>`)}</div>`, 'Aufklapp-Pfeil', 'Kreis 32 wie der Pfeil in Zeilen · offen um 180° gedreht, Einträge folgen direkt darunter', 'surf')}
+      ${spc(`<div style="width:100%"><div class="tin" style="margin:0"><input value="profilbild.jpg" tabindex="-1"><span class="sclr">${ic('close', 13)}</span></div></div>`, 'Feld mit X', 'Gewählte Datei: rundes X 26 rechts im Feld leert es', 'surf')}
+      ${spc(`<div style="width:100%;display:flex;flex-direction:column;gap:8px"><div class="idd">${crow('', '<span class="l">Fernseher</span>', `<span class="iddv">media_player.wohnzimmer_tv<i>${ic('chevD', 12)}</i></span>`)}</div><div class="idd open" style="height:150px">${crow('fo', '<span class="l">Klingel</span>', `<span class="iddv">event.haustuer_klingel<i>${ic('chevD', 12)}</i></span>`)}<div class="iddl"><div class="iddo sel">event.haustuer_klingel${ic('check', 14)}</div><div class="iddo">event.ring_intercom_ding</div></div></div></div>`, 'Aufklappliste', 'Wertpille 32 mit Pfeil im Kreis 24 · Liste Radius 22, Einträge 40, gewählt grün', 'surf')}
+      ${spc(`<div class="pill"><span class="pic l">${ic('search', 14)}</span>Netzwerksuche</div><div class="pill p">Im Browser anmelden</div>`, 'Suche und Anmeldung', 'Netzwerksuche mit Lupe neben dem Feld · Anmelden erscheint unter der Adresse, sobald gesucht oder eine Adresse eingetippt wurde')}
+      ${spc(`<div style="width:100%"><div class="crow iupd" style="margin:0"><span class="l">Launcher aktualisieren<small>Jellydroid V1.8 ist installiert · neu: V1.21</small></span><span class="nav">${ic('chevR', 15)}</span></div></div>`, 'Hervorgehobene Wahl', 'Oben, 76 hoch, grün getönt, darunter „Weitere Möglichkeiten“ · Jellydroid gefunden: Launcher aktualisieren · nicht gefunden: Geführte Einrichtung', 'surf')}
+      ${spc(`<div class="ifhint">${ic('info', 16)}Bestätigen Sie, dass Sie den Hinweis gelesen haben</div>`, 'Hinweis in der Fußleiste', 'Erscheint beim Klick auf Weiter, wenn etwas fehlt · gelb wie Warnung, 40 hoch · die betroffene Zeile bekommt einen gelben Rand', 'surf')}
+      ${spc(`<div class="iask" style="width:100%;padding:20px;box-sizing:border-box"><p style="font-size:15px;margin-bottom:16px">Sie haben sich mit Home Assistant nicht verbunden, möchten Sie fortfahren?</p><div class="irow"><div class="pill">Nein</div><div class="pill p">Ja</div></div></div>`, 'Rückfrage', 'Über dem Fenster, Radius 28 · Nein links, Ja primär rechts · Esc = Nein', 'surf')}
     </div>`],
   ];
-  const cur = dsPart === 'sidebar' ? ssecs : dsPart === 'installer' ? isecs : secs;
-  return `<div class="ds${L ? ' light' : ''}"><div class="dshead"><h1>UI-Design</h1><div class="mode" role="tablist" aria-label="Bereich"><button id="dpL" aria-selected="${dsPart === 'launcher'}">Launcher</button><button id="dpS" aria-selected="${dsPart === 'sidebar'}">Sidebar</button><button id="dpI" aria-selected="${dsPart === 'installer'}">Installer</button></div><div class="mode" role="tablist" aria-label="Design"><button id="dsDark" aria-selected="${!L}">Dunkel</button><button id="dsLight" aria-selected="${L}">Hell</button></div></div>
-    <p style="color:var(--dim);font-size:14px;max-width:70ch">${dsPart === 'installer' ? 'Die Installer-Oberfläche für Windows und Linux, gebaut aus denselben Vorgaben wie der Launcher.' : dsPart === 'sidebar' ? 'Alle Bausteine der Sidebar mit ihren Zuständen. Stand V1.20.' : 'Je Funktion eine Vorgabe: Textknopf, Symbolknopf, Auswahl, Zeile, Eingabefeld. Was dieselbe Funktion hat, sieht gleich aus. Stand V1.20.'}</p>
+  const cur = dsPart === 'sidebar' ? ssecs : dsPart === 'installer' ? isecs : dsPart === 'app' ? appSecs(L) : secs;
+  return `<div class="ds${L ? ' light' : ''}"><div class="dshead"><h1>UI-Design</h1><div class="mode" role="tablist" aria-label="Bereich"><button id="dpL" aria-selected="${dsPart === 'launcher'}">Launcher</button><button id="dpS" aria-selected="${dsPart === 'sidebar'}">Sidebar</button><button id="dpI" aria-selected="${dsPart === 'installer'}">Installer</button><button id="dpA" aria-selected="${dsPart === 'app'}">App</button></div><div class="mode" role="tablist" aria-label="Design"><button id="dsDark" aria-selected="${!L}">Dunkel</button><button id="dsLight" aria-selected="${L}">Hell</button></div></div>
+    <p style="color:var(--dim);font-size:14px;max-width:70ch">${dsPart === 'app' ? 'Die App für iPhone und Android, gebaut aus denselben Vorgaben wie der Launcher. Entwurf.' : dsPart === 'installer' ? 'Die Installer-Oberfläche für Windows und Linux, gebaut aus denselben Vorgaben wie der Launcher. Stand V1.21 (gebaut).' : dsPart === 'sidebar' ? 'Alle Bausteine der Sidebar mit ihren Zuständen. Stand V1.21.' : 'Je Funktion eine Vorgabe: Textknopf, Symbolknopf, Auswahl, Zeile, Eingabefeld. Was dieselbe Funktion hat, sieht gleich aus. Stand V1.21.'}</p>
     <nav class="dsnav">${cur.map(s => `<a href="#ds-${s[0]}">${s[1]}</a>`).join('')}</nav>
     ${cur.map(s => `<section class="dsec" id="ds-${s[0]}"><h2>${s[1]}</h2><p>${s[2]}</p>${s[3]}</section>`).join('')}</div>`;
 }
@@ -1186,22 +1330,28 @@ function renderDesign() {
   $('#dsLight').onclick = () => { dsLight = true; renderDesign(); };
   $('#dpL').onclick = () => { dsPart = 'launcher'; renderDesign(); };
   $('#dpS').onclick = () => { dsPart = 'sidebar'; renderDesign(); };
+  $('#dpA').onclick = () => { dsPart = 'app'; renderDesign(); };
   $('#dpI').onclick = () => { dsPart = 'installer'; renderDesign(); };
   $('#design').querySelectorAll('.dsnav a').forEach(a => a.onclick = e => { e.preventDefault(); document.getElementById(a.getAttribute('href').slice(1)).scrollIntoView({ behavior: 'smooth' }); });
 }
 function setMode(m) {
-  mode = m; document.body.classList.toggle('design', m === 'design'); document.body.classList.toggle('installer', m === 'installer');
+  mode = m; document.body.classList.toggle('design', m === 'design'); document.body.classList.toggle('installer', m === 'installer'); document.body.classList.toggle('app', m === 'app'); if (m !== 'app') document.body.classList.remove('board');
   $('#mLauncher').setAttribute('aria-selected', m === 'launcher'); $('#mDesign').setAttribute('aria-selected', m === 'design'); $('#mInst').setAttribute('aria-selected', m === 'installer');
+  $('#mApp').setAttribute('aria-selected', m === 'app');
+  const scr = $('#screen'); if (m === 'app') $('#appTv').append(scr); else if (scr.closest('#appTv')) $('.desk').before(scr);
   if (m === 'design') renderDesign();
+  if (m === 'app') { sideKey = ''; renderApp(); }
   if (m === 'installer') renderInst();
-  try { history.replaceState(null, '', m === 'design' ? '#ui-design' : m === 'installer' ? '#installer' : '#launcher'); } catch (_) {}
+  try { history.replaceState(null, '', m === 'design' ? '#ui-design' : m === 'app' ? (A.board ? '#app-alle' : '#app') : m === 'installer' ? '#installer' : '#launcher'); } catch (_) {}
 }
 $('#mLauncher').onclick = () => setMode('launcher');
 $('#mDesign').onclick = () => setMode('design');
 $('#mInst').onclick = () => setMode('installer');
-const hashMode = () => location.hash === '#ui-design' ? 'design' : location.hash === '#installer' ? 'installer' : 'launcher';
-if (location.hash === '#ui-design' || location.hash === '#installer') setTimeout(() => setMode(hashMode()));
-window.addEventListener('hashchange', () => setMode(hashMode()));
+$('#mApp').onclick = () => setMode('app');
+const hashMode = () => location.hash === '#ui-design' ? 'design' : location.hash.startsWith('#app') ? 'app' : location.hash.startsWith('#installer') ? 'installer' : 'launcher';
+const hashGo = () => { const h = location.hash; if (h.startsWith('#app')) A.board = h === '#app-alle'; const rcv = h === '#installer-receiver'; setMode(hashMode()); if (rcv) inReceiverDemo(); if (h === '#installer-suche') inSucheDemo(); if (h === '#installer-app') inAppDemo(); };
+if (location.hash === '#ui-design' || location.hash.startsWith('#installer') || location.hash.startsWith('#app')) setTimeout(hashGo);
+window.addEventListener('hashchange', hashGo);
 
 
 /* ---------- Skalierung und Start ---------- */
