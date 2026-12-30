@@ -56,7 +56,7 @@ iPhone, iPad und Mac spiegeln ihren Bildschirm samt Ton auf den Fernseher, ohne 
 
 ### Handy
 
-Unter Launcher Konfiguration › Handy verbinden koppelt ein QR-Code die Jellydroid-App für iOS und Android (in Arbeit). Sie steuert den Fernseher, übergibt Filme und Serien an derselben Stelle und holt sie wieder zurück. Alles läuft verschlüsselt im Heimnetz. Die [Schnittstelle](docs/HANDY-SCHNITTSTELLE.md) ist offen beschrieben.
+Für iPhone und Android entsteht eine eigene Jellydroid-App. Sie spielt Filme und Serien aus Jellyfin ab, auch als Download, und stellt Anfragen an Seerr. Ein QR-Code unter Launcher Konfiguration › Handy verbinden koppelt sie mit dem Fernseher. Dann steuert sie ihn, übergibt Filme und Serien an derselben Stelle und holt sie wieder zurück. Alles läuft verschlüsselt im Heimnetz. Die [Schnittstelle](docs/HANDY-SCHNITTSTELLE.md) ist offen beschrieben.
 
 ### Installer
 
