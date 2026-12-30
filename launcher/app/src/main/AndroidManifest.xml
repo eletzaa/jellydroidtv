@@ -15,6 +15,8 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Handy-App: Fernseher aus dem Standby einschalten -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Apps deinstallieren (Android fragt jedes Mal selbst noch einmal nach) -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- Sidebar › Audioausgang: Bluetooth-Audiogeräte verbinden (Android 11: BLUETOOTH_ADMIN genügt) -->
@@ -95,6 +97,14 @@
             android:screenOrientation="landscape"
             android:configChanges="keyboard|keyboardHidden|navigation|screenSize|smallestScreenSize|screenLayout|orientation|uiMode"
             android:resizeableActivity="false" />
+
+        <!-- Schaltet den Bildschirm für die Handy-App ein (V1.28) -->
+        <activity
+            android:name=".phone.WakeActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <!-- Plan B: fängt die Home-Taste ab, weil die Philips-Firmware den Standard-Startbildschirm ignoriert -->
         <service

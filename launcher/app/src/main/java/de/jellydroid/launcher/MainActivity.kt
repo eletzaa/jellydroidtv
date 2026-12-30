@@ -32,9 +32,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        resumed = true
         ServiceKeeper.ensure(this)
         de.jellydroid.launcher.data.syncAirPlay(this)
     }
+
+    override fun onPause() { super.onPause(); resumed = false }
 
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
         if (event.action == android.view.KeyEvent.ACTION_DOWN) {
@@ -56,6 +59,8 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_OPEN = "open"
         const val OPEN_CONFIG = "config"
+        /** Der Launcher ist gerade vorne. */
+        var resumed = false; private set
     }
 }
 

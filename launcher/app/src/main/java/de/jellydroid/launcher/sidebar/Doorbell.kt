@@ -113,7 +113,7 @@ fun DoorbellCard(name: String, onClose: () -> Unit) {
 
 /** Textknopf der Klingel (immer dunkel): 40 hoch, rund, Display Medium 15, Rand 25 %, Fokus voll weiß. */
 @Composable
-private fun BellButton(label: String, primary: Boolean, modifier: Modifier, onClick: () -> Unit) {
+internal fun BellButton(label: String, primary: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val bg = when { focused -> Color.White; primary -> Color(0x38FFFFFF); else -> Color(0x1AFFFFFF) }

@@ -54,6 +54,10 @@ Licht, Schalter und Szenen erscheinen pro Raum, die Heizung lässt sich mit den 
 
 iPhone, iPad und Mac spiegeln ihren Bildschirm samt Ton auf den Fernseher, ohne Zusatzgerät. Als Musik-Lautsprecher meldet sich Jellydroid nicht an.
 
+### Handy
+
+Unter Launcher Konfiguration › Handy verbinden koppelt ein QR-Code die Jellydroid-App für iOS und Android (in Arbeit). Sie steuert den Fernseher, übergibt Filme und Serien an derselben Stelle und holt sie wieder zurück. Alles läuft verschlüsselt im Heimnetz. Die [Schnittstelle](docs/HANDY-SCHNITTSTELLE.md) ist offen beschrieben.
+
 ### Installer
 
 Der Installer öffnet sich als Fenster im Browser und führt durch alles: Verbindung, Sicherung, Apps entfernen, Launcher, AirPlay, Schrift, Streamingdienste, Jellyfin und Seerr, Home Assistant und die Kacheln der Sidebar. Geräte wie Chromecast mit Google TV koppelt er per Code über kabelloses Debugging. Geändert wird erst nach Zustimmung, und alles lässt sich zurücknehmen.

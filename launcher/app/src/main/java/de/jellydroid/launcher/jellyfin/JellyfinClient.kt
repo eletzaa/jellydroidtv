@@ -150,6 +150,10 @@ class JellyfinClient(context: Context, url: String = "") {
         prefs.edit().putString("token", token).putString("user_id", userId).apply()
     }
 
+    /** Bestätigt den Quick-Connect-Code eines anderen Geräts (Handy-App) mit dieser Anmeldung. */
+    fun quickConnectAuthorize(code: String): Boolean =
+        request("/QuickConnect/Authorize?code=" + enc(code), "POST").trim().toBoolean()
+
     // ---------- Inhalte ----------
 
     private val fields = "Overview,Genres,ProviderIds,RemoteTrailers,People,CommunityRating,CriticRating,OfficialRating"

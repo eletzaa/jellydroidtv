@@ -1,6 +1,6 @@
 # Code-Karte Jellydroid (launcher/)
 
-Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.22.
+Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.28.
 
 ## Start und Systemdienste (app/src/main/java/de/jellydroid/launcher/)
 - `JellydroidApp.kt`: Application, führt SetupImport aus (nur im Hauptprozess), startet HA und AirPlay
@@ -12,7 +12,7 @@ Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.22.
 - `LauncherApp.kt`: Wurzel. Tabs Startseite/Entdecken/Apps, Hintergrund, Hell/Dunkel (`Pal.light`), erzeugt JellyfinState/SeerrState/LauncherConfig
 - `Screens.kt`: Startseite (Favoriten) und Apps. `Tiles.kt`: App-Kacheln. `AppMenu.kt`: Langdruck-Menü
 - `Discover.kt`: Entdecken, Hero-Banner, Medienreihen, **DetailDialog** (Technik-Etiketten, Markierungen), StartHero, ContinueWatchingRow
-- `ConfigScreen.kt`: `ConfigDialog`, Launcher Konfiguration mit Unterseiten (Jellyfin, Seerr, AirPlay, HA inkl. Receiver). Zeilen `NavRow`/`StepperRow`/`ToggleRow` nutzt auch der Player
+- `ConfigScreen.kt`: `ConfigDialog`, Launcher Konfiguration mit Unterseiten (Jellyfin, Seerr, AirPlay, HA inkl. Receiver, `PhonePage` = Handy verbinden). Zeilen `NavRow`/`StepperRow`/`ToggleRow` nutzt auch der Player
 - `Dropdown.kt` (V1.22): Aufklapplisten wie die Raumwahl (`DropdownRow`, `DropdownList`, `Dropdowns.open`), `revealAbove` (Abschnittstitel beim Hochscrollen sichtbar)
 - `TopBar.kt`: obere Leiste (Tab-Kapsel, Systemkapsel), Lupe und Ausfahr-Animation der Suche
 - `Search.kt`: Suche (`SearchState`, Seerr-Suche mit Verzögerung, Dropdown mit 3 Treffern, Popup mit allen Treffern und Filter).
@@ -54,6 +54,15 @@ Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.22.
 - `DeviceProfile.kt`: was der TV direkt kann (Decoder, Tondurchleitung); Kanäle 5.1/Stereo über CodecProfile
 - `PlayerScreen.kt`: Oberfläche (Leiste, Zeitleiste mit Vorschau, Intro-Pille, Nächste-Folge-Karte, Seitenfeld Folgen/Einstellungen, Leistungsanzeige)
 - `Subtitles.kt`: SRT lesen; Text-Untertitel zeichnet der Player selbst (Größe, Sync ±100 ms), Bild-Untertitel über Exo
+
+## Handy-App (phone/, V1.28)
+Schnittstelle: `docs/HANDY-SCHNITTSTELLE.md`, bei Änderungen dort zuerst. Prüfen: `./gradlew testReleaseUnitTest` (Server gegen `handy-test/client.mjs`, braucht Node 22)
+- `PhoneRemote.kt`: hält alles zusammen (Server an/aus, mDNS `_jellydroid._tcp`, gekoppelte Handys, QR-Inhalt, Zustand an die Handys schicken). Start in `JellydroidApp`
+- `PhoneCommands.kt`: Befehle (Tasten, Text, Lautstärke, Ein/Aus, Wiedergabe, Apps, Quellen, Einstellungen, Konten)
+- `PhoneServer.kt`, `WebSocketConn.kt`, `PhoneCrypto.kt`, `PairGate.kt`: Verbindung, Verschlüsselung, Codes; ohne Android-Klassen
+- `WakeActivity.kt`: durchsichtiges Fenster, schaltet den Bildschirm ein, wenn der Wakelock allein nicht reicht
+- `PhonePrefs.kt`: Prefs "phone". Code über allen Apps: `sidebar/PhoneCodeCard.kt`, gezeigt von `HomeButtonService`
+- Der Player ist über `PlayerController.active` erreichbar, Startwerte über `PlayerController.Start`
 
 ## Daten (data/)
 - `LauncherConfig.kt` (Prefs "config", ThemeMode), `SidebarTiles.kt` (Reihenfolge und Größe der Sidebar-Kacheln, Prefs "config" › `sidebar_tiles`), `BtAudio.kt` (Bluetooth-Audio: verbinden per A2DP, zuletzt verbunden in Prefs "bt_seen"), `SetupImport.kt` (setup.json vom Installer, ein Block je Abschnitt), `Services.kt` (Streamingdienste), `Sun.kt` (Dynamisch), `AppRepository.kt`, `SystemActions.kt`, `WifiInfo.kt`

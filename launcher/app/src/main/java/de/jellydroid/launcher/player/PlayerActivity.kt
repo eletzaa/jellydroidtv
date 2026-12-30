@@ -30,7 +30,12 @@ class PlayerActivity : ComponentActivity() {
         val url = getSharedPreferences("config", MODE_PRIVATE).getString("jellyfin_url", "") ?: ""
         val c = PlayerController(this, JellyfinClient(applicationContext, url), lifecycleScope) { finish() }
         controller = c
-        c.open(id, intent.getBooleanExtra(EXTRA_FROM_START, false))
+        c.open(id, PlayerController.Start(
+            posMs = intent.getLongExtra(EXTRA_POS, -1).takeIf { it >= 0 },
+            audio = intent.getIntExtra(EXTRA_AUDIO, NONE).takeIf { it != NONE },
+            sub = intent.getIntExtra(EXTRA_SUB, NONE).takeIf { it != NONE },
+            playing = intent.getBooleanExtra(EXTRA_PLAYING, true),
+        ))
         setContent { PlayerScreen(c) }
     }
 
@@ -48,13 +53,23 @@ class PlayerActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_ID = "item_id"
-        const val EXTRA_FROM_START = "from_start"
+        private const val EXTRA_POS = "pos"
+        private const val EXTRA_AUDIO = "audio"
+        private const val EXTRA_SUB = "sub"
+        private const val EXTRA_PLAYING = "playing"
+        private const val NONE = Int.MIN_VALUE
         /** Paketname-Ersatz in der Konfiguration „Abspielen mit“. */
         const val APP_KEY = "jellydroid"
 
-        fun start(context: Context, itemId: String, fromStart: Boolean = false) {
+        fun start(context: Context, itemId: String, opt: PlayerController.Start = PlayerController.Start()) {
             context.startActivity(
-                Intent(context, PlayerActivity::class.java).putExtra(EXTRA_ID, itemId).putExtra(EXTRA_FROM_START, fromStart)
+                Intent(context, PlayerActivity::class.java).putExtra(EXTRA_ID, itemId)
+                    .apply {
+                        opt.posMs?.let { putExtra(EXTRA_POS, it) }
+                        opt.audio?.let { putExtra(EXTRA_AUDIO, it) }
+                        opt.sub?.let { putExtra(EXTRA_SUB, it) }
+                        putExtra(EXTRA_PLAYING, opt.playing)
+                    }
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
         }
