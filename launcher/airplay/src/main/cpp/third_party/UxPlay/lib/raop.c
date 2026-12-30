@@ -89,6 +89,7 @@ struct raop_s {
     bool hls_support;
     bool hls_pending;
     void *video_play_conn;
+    bool end_reported;       /* the client knows that the current item has ended */
   
     /* used in digest authentication */
     char *nonce;

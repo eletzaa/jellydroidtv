@@ -101,7 +101,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val Dim = Color(0xC7FFFFFF)
+internal val Dim = Color(0xC7FFFFFF)
 private val PanelSurface = Color(0xF0161A24)
 
 /** Ziele, auf die der Fokus gezielt gesetzt wird. */
@@ -113,7 +113,7 @@ fun fmt(ms: Long): String {
     return if (h > 0) "%d:%02d:%02d".format(h, m, x) else "%d:%02d".format(m, x)
 }
 
-private fun hhmm(t: Long) = SimpleDateFormat("HH:mm", Locale.GERMANY).format(Date(t))
+internal fun hhmm(t: Long) = SimpleDateFormat("HH:mm", Locale.GERMANY).format(Date(t))
 
 @Composable
 fun PlayerScreen(c: PlayerController) {
@@ -257,7 +257,7 @@ fun PlayerScreen(c: PlayerController) {
 
         val showBars = ui && panel == null
         AnimatedVisibility(showBars, enter = fadeIn(tween(300)) + slideInVertically(tween(300)) { -it / 8 }, exit = fadeOut(tween(300)) + slideOutVertically(tween(300)) { -it / 8 }, modifier = Modifier.align(Alignment.TopStart)) {
-            TopBar(c, Modifier.track(F.BACK).focusRequester(fr.getValue(F.BACK)).focusProperties { down = fr.getValue(F.TIMELINE) }) { c.exit() }
+            PlayerTopBar(item?.title ?: "", item?.line ?: "", Modifier.track(F.BACK).focusRequester(fr.getValue(F.BACK)).focusProperties { down = fr.getValue(F.TIMELINE) }) { c.exit() }
         }
         AnimatedVisibility(showBars, enter = fadeIn(tween(300)) + slideInVertically(tween(300)) { it / 8 }, exit = fadeOut(tween(300)) + slideOutVertically(tween(300)) { it / 8 }, modifier = Modifier.align(Alignment.BottomStart)) {
             BottomBar(
@@ -358,16 +358,15 @@ private fun Subtitles(c: PlayerController, bottom: androidx.compose.ui.unit.Dp, 
 }
 
 @Composable
-private fun TopBar(c: PlayerController, backModifier: Modifier, onBack: () -> Unit) {
-    val item = c.item
+internal fun PlayerTopBar(title: String, line: String, backModifier: Modifier, onBack: () -> Unit) {
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(10_000) } }
     Row(Modifier.fillMaxWidth().padding(start = 48.dp, end = 48.dp, top = 32.dp), verticalAlignment = Alignment.Top) {
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             IconButton(onBack, backModifier, size = 48.dp) { BackIcon(it, Modifier.size(20.dp)) }
             Column {
-                Text(item?.title ?: "", style = LauncherType.Headline.copy(fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-0.02).sp * 28), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (!item?.line.isNullOrBlank()) Text(item!!.line, style = LauncherType.Body.copy(fontSize = 14.sp), color = Dim, modifier = Modifier.padding(top = 2.dp))
+                Text(title, style = LauncherType.Headline.copy(fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-0.02).sp * 28), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (line.isNotBlank()) Text(line, style = LauncherType.Body.copy(fontSize = 14.sp), color = Dim, modifier = Modifier.padding(top = 2.dp))
             }
         }
         Text(hhmm(now), style = LauncherType.Clock, color = Color.White)
@@ -402,16 +401,11 @@ private fun BottomBar(
                 }
             }
         }
-        Timeline(c, seek, fr.getValue(F.TIMELINE), onSeek, onCommit, onCancelSeek, down = fr.getValue(F.PLAY), onUp = onTimelineUp, track = { track(it, F.TIMELINE) })
-        val pos = seek ?: c.positionMs
-        val rest = (c.durationMs - pos).coerceAtLeast(0)
-        val timeStyle = androidx.compose.ui.text.TextStyle(fontFamily = DisplayFont, fontWeight = FontWeight.Medium, fontSize = 13.sp)
-        Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
-            Text(fmt(pos), style = timeStyle, color = Dim, modifier = Modifier.weight(1f))
-            Text("Endet um ${hhmm(System.currentTimeMillis() + rest)}", style = timeStyle, color = Dim)
-            Text("·", style = timeStyle, color = Dim.copy(alpha = .6f), modifier = Modifier.padding(horizontal = 6.dp))
-            Text("−" + fmt(rest), style = timeStyle, color = Dim)
-        }
+        Timeline(
+            c.positionMs, c.durationMs, seek, fr.getValue(F.TIMELINE), onSeek, onCommit, onCancelSeek, down = fr.getValue(F.PLAY), onUp = onTimelineUp,
+            track = { track(it, F.TIMELINE) }, intro = c.intro, outro = c.outro,
+        ) { at, m -> Preview(c, at, m) }
+        TimeRow(seek ?: c.positionMs, c.durationMs)
         Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             // Vorige/nächste Folge: kleinere Symbolknöpfe (40) auf der Mittellinie der Reihe
             if (prev != null) IconButton({ c.playPrev() }, size = 40.dp) { de.jellydroid.launcher.ui.PrevTrackIcon(it, Modifier.size(18.dp)) }
@@ -429,15 +423,31 @@ private fun BottomBar(
     }
 }
 
+/** Unter der Zeitleiste: Stelle, „Endet um“ und Rest. */
+@Composable
+internal fun TimeRow(pos: Long, durationMs: Long) {
+    val rest = (durationMs - pos).coerceAtLeast(0)
+    val timeStyle = androidx.compose.ui.text.TextStyle(fontFamily = DisplayFont, fontWeight = FontWeight.Medium, fontSize = 13.sp)
+    Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
+        Text(fmt(pos), style = timeStyle, color = Dim, modifier = Modifier.weight(1f))
+        Text("Endet um ${hhmm(System.currentTimeMillis() + rest)}", style = timeStyle, color = Dim)
+        Text("·", style = timeStyle, color = Dim.copy(alpha = .6f), modifier = Modifier.padding(horizontal = 6.dp))
+        Text("−" + fmt(rest), style = timeStyle, color = Dim)
+    }
+}
+
 /** Zeitleiste: Ruhe 4 dp, Fokus 8 dp mit Knopf 16; links/rechts spult mit Vorschau, OK springt hin. */
 @Composable
-private fun Timeline(c: PlayerController, seek: Long?, fr: FocusRequester, onSeek: (Boolean, Int) -> Unit, onCommit: () -> Unit, onCancelSeek: () -> Unit, down: FocusRequester, onUp: () -> Unit, track: (Modifier) -> Modifier) {
+internal fun Timeline(
+    positionMs: Long, durationMs: Long, seek: Long?, fr: FocusRequester, onSeek: (Boolean, Int) -> Unit, onCommit: () -> Unit, onCancelSeek: () -> Unit, down: FocusRequester, onUp: () -> Unit, track: (Modifier) -> Modifier,
+    intro: Segment? = null, outro: Segment? = null, preview: @Composable (Long, Modifier) -> Unit,
+) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val dur = c.durationMs.coerceAtLeast(1)
-    val pos = seek ?: c.positionMs
+    val dur = durationMs.coerceAtLeast(1)
+    val pos = seek ?: positionMs
     val f = (pos.toFloat() / dur).coerceIn(0f, 1f)
-    val played = (c.positionMs.toFloat() / dur).coerceIn(0f, 1f)
+    val played = (positionMs.toFloat() / dur).coerceIn(0f, 1f)
     val track by animateDpAsState(if (focused) 8.dp else 4.dp, tween(150), label = "tr")
     BoxWithConstraints(
         track(Modifier.fillMaxWidth().height(24.dp))
@@ -458,7 +468,6 @@ private fun Timeline(c: PlayerController, seek: Long?, fr: FocusRequester, onSee
         contentAlignment = Alignment.CenterStart,
     ) {
         val w = maxWidth
-        val intro = c.intro; val outro = c.outro
         Box(Modifier.fillMaxWidth().height(track).clip(RoundedCornerShape(track / 2)).background(Color.White.copy(alpha = .25f))) {
             intro?.let { s -> Box(Modifier.offset(x = w * (s.startMs.toFloat() / dur)).width(w * ((s.endMs - s.startMs).toFloat() / dur)).fillMaxHeight().background(Color.White.copy(alpha = .22f))) }
             outro?.let { s -> Box(Modifier.offset(x = w * (s.startMs.toFloat() / dur)).width(w * ((s.endMs - s.startMs).coerceAtLeast(0).toFloat() / dur)).fillMaxHeight().background(Color.White.copy(alpha = .22f))) }
@@ -472,7 +481,7 @@ private fun Timeline(c: PlayerController, seek: Long?, fr: FocusRequester, onSee
         }
         if (seek != null) {
             val x = (w * f).coerceIn(80.dp, (w - 80.dp).coerceAtLeast(80.dp))
-            Preview(c, seek, Modifier.layout { m, _ ->
+            preview(seek, Modifier.layout { m, _ ->
                 // eigene Messung ohne die 24-dp-Höhe der Zeitleiste, sonst wird das Bild zum Schlitz
                 val p = m.measure(Constraints())
                 layout(0, 0) { p.place(x.roundToPx() - p.width / 2, -12.dp.roundToPx() - 6.dp.roundToPx() - p.height) }
@@ -505,9 +514,13 @@ private fun Preview(c: PlayerController, posMs: Long, modifier: Modifier) {
                 }
             }
         } else Spacer(Modifier.height(90.dp))
-        Text(fmt(posMs), style = androidx.compose.ui.text.TextStyle(fontFamily = DisplayFont, fontWeight = FontWeight.SemiBold, fontSize = 15.sp), color = Color.White)
+        PreviewTime(posMs)
     }
 }
+
+@Composable
+internal fun PreviewTime(posMs: Long) =
+    Text(fmt(posMs), style = androidx.compose.ui.text.TextStyle(fontFamily = DisplayFont, fontWeight = FontWeight.SemiBold, fontSize = 15.sp), color = Color.White)
 
 /** Karte „Nächste Folge“ (wie Klingel: Rundung 32, Innen 16), läuft 10 s und spielt dann weiter. */
 @Composable

@@ -129,7 +129,7 @@ fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, onDi
                 MenuKeyRow()
 
                 Section("AirPlay")
-                NavRow("Bildschirmsynchronisierung", if (cfg.airplayEnabled) "an" else "aus") { page = "airplay" }
+                NavRow("Bildschirm und Videos", if (cfg.airplayEnabled) "an" else "aus") { page = "airplay" }
 
                 Section("Wiedergabe")
                 val apps = remember { JellyfinApps.installed(context) }

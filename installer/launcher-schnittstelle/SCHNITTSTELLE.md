@@ -19,7 +19,7 @@ Alle Felder sind optional. Fehlt ein Feld, bleibt der bisherige Wert.
     "place": 0,                           // Index in Places.all (für AUTO)
     "services_used": ["netflix", "disney"],
     "services_rows": ["netflix"],
-    "airplay_enabled": true,              // AirPlay-Bildschirmsynchronisierung an/aus (ab V1.2)
+    "airplay_enabled": true,              // AirPlay an/aus (ab V1.2, Videos ab V1.30)
     "tv_name": "Wohnzimmer",              // ab V1.29: Name des Fernsehers für AirPlay und Jellydroid App (höchstens 40 Zeichen, vorher airplay_name)
     "sidebar_key": 176,                   // Tastencode, der die Sidebar öffnet (ab V1.3, sonst Menu/Settings)
     "font": "eigene",                     // ab V1.9: "standard" = Inter, "eigene" = Dateien aus files/schrift-neu/

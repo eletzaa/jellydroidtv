@@ -87,13 +87,15 @@ void android_callbacks_destroy(android_callback_ctx_t *ctx, JNIEnv *env) {
 }
 
 void android_callbacks_update_playback_info(android_callback_ctx_t *ctx, double position,
-                                             double duration, float rate, int ready) {
+                                             double duration, float rate, int ready, int ended) {
     pthread_mutex_lock(&ctx->playback_info_lock);
+    ctx->playback_ended = ended;
     ctx->playback_position = position;
     ctx->playback_duration = duration;
     ctx->playback_rate = rate;
     ctx->playback_ready = ready;
-    if (ready && !ctx->play_ready) {
+    /* auch bei Abbruch (duration -1), sonst hält /play den Server bis zu 10 s auf */
+    if ((ready || duration < 0.0) && !ctx->play_ready) {
         ctx->play_ready = 1;
         pthread_cond_signal(&ctx->play_ready_cond);
     }
@@ -135,6 +137,7 @@ static void _conn_init(void *cls) {
         ctx->playback_duration = 0.0;
         ctx->playback_rate = 0.0f;
         ctx->playback_ready = 0;
+        ctx->playback_ended = 0;
     }
     pthread_mutex_unlock(&ctx->playback_info_lock);
     JNIEnv *env = _get_env(ctx);
@@ -303,11 +306,12 @@ static bool _check_register(void *cls, const char *pk_str) {
 
 static void _video_play(void *cls, const char *location, const float start_position) {
     android_callback_ctx_t *ctx = (android_callback_ctx_t *)cls;
-    LOGI("video_play: %s @ %.2fs", location ? location : "(null)", start_position);
+    /* Adresse nicht ins Log: sie verrät, was angesehen wird, und kann Zugangsschlüssel enthalten */
+    LOGI("video_play @ %.2fs", start_position);
     pthread_mutex_lock(&ctx->playback_info_lock);
     ctx->play_ready = 0;
     pthread_mutex_unlock(&ctx->playback_info_lock);
-    android_callbacks_update_playback_info(ctx, start_position, 0.0, 0.0f, 0);
+    android_callbacks_update_playback_info(ctx, start_position, 0.0, 0.0f, 0, 0);
     JNIEnv *env = _get_env(ctx);
     if (!env || !location) return;
     jstring jloc = (*env)->NewStringUTF(env, location);
@@ -331,6 +335,11 @@ static void _video_wait_ready(void *cls) {
 
 static void _video_scrub(void *cls, const float position) {
     android_callback_ctx_t *ctx = (android_callback_ctx_t *)cls;
+    LOGI("video_scrub %.2fs", position);
+    /* vor der Antwort auf /scrub: ein pausiertes iPhone fragt die neue Stelle nur einmal ab */
+    pthread_mutex_lock(&ctx->playback_info_lock);
+    ctx->playback_position = position;
+    pthread_mutex_unlock(&ctx->playback_info_lock);
     JNIEnv *env = _get_env(ctx);
     if (!env) return;
     (*env)->CallVoidMethod(env, ctx->callback_obj, ctx->on_video_scrub, (jfloat)position);
@@ -345,7 +354,7 @@ static void _video_rate(void *cls, const float rate) {
 
 static void _video_stop(void *cls) {
     android_callback_ctx_t *ctx = (android_callback_ctx_t *)cls;
-    android_callbacks_update_playback_info(ctx, 0.0, -1.0, 0.0f, 0);
+    android_callbacks_update_playback_info(ctx, 0.0, -1.0, 0.0f, 0, 0);
     JNIEnv *env = _get_env(ctx);
     if (!env) return;
     (*env)->CallVoidMethod(env, ctx->callback_obj, ctx->on_video_stop);
@@ -359,6 +368,7 @@ static void _video_acquire_playback_info(void *cls, playback_info_t *info) {
     info->duration = ctx->playback_duration;
     info->rate = ctx->playback_rate;
     info->ready_to_play = ctx->playback_ready;
+    info->ended = ctx->playback_ended;
     info->playback_buffer_empty = false;
     info->playback_buffer_full = true;
     info->playback_likely_to_keep_up = true;

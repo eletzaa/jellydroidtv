@@ -1,6 +1,6 @@
 # Code-Karte Jellydroid (launcher/)
 
-Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.29.
+Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.30.
 
 ## Start und Systemdienste (app/src/main/java/de/jellydroid/launcher/)
 - `JellydroidApp.kt`: Application, führt SetupImport aus (nur im Hauptprozess), startet HA und AirPlay
@@ -69,7 +69,8 @@ Schnittstelle: `docs/HANDY-SCHNITTSTELLE.md`, bei Änderungen dort zuerst. Prüf
 - `TvName.kt` (der eine Name des Fernsehers für AirPlay und App, Prefs "config" › `tv_name`), `LauncherConfig.kt` (Prefs "config", ThemeMode), `SidebarTiles.kt` (Reihenfolge und Größe der Sidebar-Kacheln, Prefs "config" › `sidebar_tiles`), `BtAudio.kt` (Bluetooth-Audio: verbinden per A2DP, zuletzt verbunden in Prefs "bt_seen"), `SetupImport.kt` (setup.json vom Installer, ein Block je Abschnitt), `Services.kt` (Streamingdienste), `Sun.kt` (Dynamisch), `AppRepository.kt`, `SystemActions.kt`, `WifiInfo.kt`
 
 ## AirPlay (airplay/, eigenes Modul, Prozess :airplay)
-- `AirPlayService.kt`: Start, Featurebits, Callbacks. `AirPlayActivity.kt`: Vollbild. `VideoPipeline.kt`/`VideoRenderer.kt`/`DecoderSelector.kt`: Bild. `AudioRenderer.kt`: Ton
+- `VideoCast.kt` (V1.30): AirPlay-Video, das iPhone schickt nur den Link und ExoPlayer spielt ihn ab (Fotos, Safari, YouTube). Zustand in `AirPlayState.cast`, Ansicht im App-Modul: `player/AirPlayVideoActivity.kt` (läuft auch im Prozess `:airplay`, nutzt `Timeline`, `PlayerTopBar` und `TimeRow` aus `PlayerScreen.kt`)
+- `AirPlayService.kt`: Start, Featurebits, Callbacks. `AirPlayActivity.kt`: Vollbild beim Spiegeln. `VideoPipeline.kt`/`VideoRenderer.kt`/`DecoderSelector.kt`: Bild. `AudioRenderer.kt`: Ton
 - `src/main/cpp/`: JNI-Brücke (`native_bridge.cpp`, `android_dnssd_shim.c`), `third_party/` = UxPlay, libplist, llhttp (fremder Code, für Graphify ausgeschlossen)
 
 ## Bauen
