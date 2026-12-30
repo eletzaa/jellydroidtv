@@ -1,6 +1,6 @@
 # Code-Karte Jellydroid (launcher/)
 
-Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.28.
+Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.29.
 
 ## Start und Systemdienste (app/src/main/java/de/jellydroid/launcher/)
 - `JellydroidApp.kt`: Application, führt SetupImport aus (nur im Hauptprozess), startet HA und AirPlay
@@ -18,7 +18,7 @@ Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.28.
 - `Search.kt`: Suche (`SearchState`, Seerr-Suche mit Verzögerung, Dropdown mit 3 Treffern, Popup mit allen Treffern und Filter).
 - `Bausteine.kt`: einheitliche Bausteine (Textknopf `PillButton` mit Symbol im Kreis, Symbolknopf `IconButton`/`CloseButton`, Auswahl-Chip `SelectChip`, `StepperValue`, Eingabefeld `inputFrame`)
 - `Palette.kt`: Farben hell/dunkel. `Theme.kt`: Textstile (`DisplayFont`/`TextFont`), `appleSpring()`. `AppFonts.kt`: Inter oder eigene Schrift aus `filesDir/schrift/` (vom Installer, `config.font`)
-- `Icons.kt`: gezeichnete Symbole. `Avatar.kt`, `LongPress.kt` (`okKey`)
+- `Icons.kt`: gezeichnete Symbole. `Avatar.kt` (zeigt das Profilbild aus `jellyfin/ProfileImage.kt`, prüft jede Minute auf ein neues), `LongPress.kt` (`okKey`)
 
 ## Hintergrund und Leiste (glass/)
 - `GlassModifier.kt`: `Modifier.glass()`, matte Kapsel der oberen Leiste (kein Liquid Glass, bewusst)
@@ -61,11 +61,12 @@ Schnittstelle: `docs/HANDY-SCHNITTSTELLE.md`, bei Änderungen dort zuerst. Prüf
 - `PhoneCommands.kt`: Befehle (Tasten, Text, Lautstärke, Ein/Aus, Wiedergabe, Apps, Quellen, Einstellungen, Konten)
 - `PhoneServer.kt`, `WebSocketConn.kt`, `PhoneCrypto.kt`, `PairGate.kt`: Verbindung, Verschlüsselung, Codes; ohne Android-Klassen
 - `WakeActivity.kt`: durchsichtiges Fenster, schaltet den Bildschirm ein, wenn der Wakelock allein nicht reicht
+- `PairReceiver.kt`: QR-Inhalt und Code für den Installer, per adb (V1.29)
 - `PhonePrefs.kt`: Prefs "phone". Code über allen Apps: `sidebar/PhoneCodeCard.kt`, gezeigt von `HomeButtonService`
 - Der Player ist über `PlayerController.active` erreichbar, Startwerte über `PlayerController.Start`
 
 ## Daten (data/)
-- `LauncherConfig.kt` (Prefs "config", ThemeMode), `SidebarTiles.kt` (Reihenfolge und Größe der Sidebar-Kacheln, Prefs "config" › `sidebar_tiles`), `BtAudio.kt` (Bluetooth-Audio: verbinden per A2DP, zuletzt verbunden in Prefs "bt_seen"), `SetupImport.kt` (setup.json vom Installer, ein Block je Abschnitt), `Services.kt` (Streamingdienste), `Sun.kt` (Dynamisch), `AppRepository.kt`, `SystemActions.kt`, `WifiInfo.kt`
+- `TvName.kt` (der eine Name des Fernsehers für AirPlay und App, Prefs "config" › `tv_name`), `LauncherConfig.kt` (Prefs "config", ThemeMode), `SidebarTiles.kt` (Reihenfolge und Größe der Sidebar-Kacheln, Prefs "config" › `sidebar_tiles`), `BtAudio.kt` (Bluetooth-Audio: verbinden per A2DP, zuletzt verbunden in Prefs "bt_seen"), `SetupImport.kt` (setup.json vom Installer, ein Block je Abschnitt), `Services.kt` (Streamingdienste), `Sun.kt` (Dynamisch), `AppRepository.kt`, `SystemActions.kt`, `WifiInfo.kt`
 
 ## AirPlay (airplay/, eigenes Modul, Prozess :airplay)
 - `AirPlayService.kt`: Start, Featurebits, Callbacks. `AirPlayActivity.kt`: Vollbild. `VideoPipeline.kt`/`VideoRenderer.kt`/`DecoderSelector.kt`: Bild. `AudioRenderer.kt`: Ton

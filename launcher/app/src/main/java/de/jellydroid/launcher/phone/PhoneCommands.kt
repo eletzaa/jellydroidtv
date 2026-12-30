@@ -100,7 +100,7 @@ class PhoneCommands(private val app: Context) {
         val c = PlayerController.active
         val front = service?.frontPackage
         val o = JSONObject()
-            .put("tv", JSONObject().put("id", pp.tvId).put("name", pp.name).put("ver", version(app)).put("api", 1)
+            .put("tv", JSONObject().put("id", pp.tvId).put("name", de.jellydroid.launcher.data.TvName.get(app)).put("ver", version(app)).put("api", 1)
                 .put("on", power.isInteractive).put("keys", if (Build.VERSION.SDK_INT >= 33 && service != null) "all" else "own"))
             .put("front", if (c != null) "player" else if (front == null || front == app.packageName) "jellydroid" else front)
         val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)

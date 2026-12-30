@@ -37,8 +37,8 @@ sonst „Geführte Einrichtung“. Wiederherstellen gibt es nur, wenn Jellydroid
 
 | Punkt | Was passiert |
 |---|---|
-| Geführte Einrichtung | Launcher, AirPlay, Jellyfin/Seerr, Home Assistant, Sidebar, Apps entfernen, Sicherung, ausführen. Beim Ausführen wird zuerst gesichert (immer mit APKs der Play-Store-Apps) |
-| Launcher aktualisieren | Installiert die mitgelieferte Version über die alte. Alle Einstellungen bleiben. Neue Funktionen werden erkannt und können gleich eingerichtet werden |
+| Geführte Einrichtung | Fernseher und Launcher (Name, Design, AirPlay, Jellyfin, Seerr), Home Assistant, Sidebar, Apps entfernen, Sicherung, ausführen, Jellydroid App verbinden. Beim Ausführen wird zuerst gesichert (immer mit APKs der Play-Store-Apps) |
+| Launcher aktualisieren | Installiert die mitgelieferte Version über die alte. Alle Einstellungen bleiben. Neue Funktionen werden erkannt und können gleich eingerichtet werden. Zum Schluss kommt der Schritt „Jellydroid App“ |
 | Sicherung erstellen | Speichert App-Listen, Einstellungen und die APKs der Play-Store-Apps unter `sicherungen/` |
 | Wiederherstellen | Apps zurückholen, Einstellungen und Startbildschirm zurücksetzen, Launcher entfernen |
 
@@ -55,13 +55,17 @@ Erledigte Schritte in der Liste links lassen sich anklicken, um zurückzuspringe
 - `daten/dienste.tsv`, `daten/jellyfin-apps.tsv` – Streamingdienste und Jellyfin-Apps (Schlüssel wie im Launcher).
 - `daten/funktionen.tsv` – Launcher-Funktionen mit der Version, ab der es sie gibt, und der Installer-Seite zum Einrichten. Grundlage für „Launcher aktualisieren“.
 - `launcher-schnittstelle/` – wie der Installer die Einstellungen an den Launcher übergibt (`setup.json`).
-- Entsteht beim Benutzen: `sicherungen/`, `platform-tools/`, `eigene-dateien/` (gewähltes Profilbild),
+- Entsteht beim Benutzen: `sicherungen/`, `platform-tools/`,
   `installer-einstellungen.json` (ohne Passwörter, Tokens und Server-Adressen), `installer-protokoll.txt`.
 
 ## Launcher-APK
 Die Launcher-APK heißt `Jellydroid-V<Version>.apk` (z. B. `Jellydroid-V1.18.apk`). Der Installer sucht sie neben sich
-und in `../launcher/ausgabe/` und nimmt die höchste Version. Eine Auswahl gibt es nicht; die Seiten „Launcher“ und
+und in `../launcher/ausgabe/` und nimmt die höchste Version. Eine Auswahl gibt es nicht; die Seiten „Fernseher und Launcher“ und
 „Update“ zeigen die mitgelieferte Version. Gibt es keine, nimmt er `launcher.apk` neben sich.
+
+## Jellydroid App
+Der Schritt kommt nach dem Ausführen, weil der Launcher dafür laufen muss. Er zeigt QR-Code und Code vom Fernseher und
+die verbundenen Handys. Beides gilt nur, solange der Schritt offen ist (siehe `launcher-schnittstelle/SCHNITTSTELLE.md`).
 
 ## Jellyfin
 Anmeldung wahlweise mit Quick Connect (Code am PC, in Jellyfin unter Profil > Quick Connect eingeben; der Code

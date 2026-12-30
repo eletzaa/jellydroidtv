@@ -120,6 +120,10 @@ button { font: inherit; color: inherit; }
 .idev span { color: var(--dim); font-size: 13px; }
 .icode { display: flex; flex-direction: column; gap: 4px; padding-left: 20px; }
 .icode span { font-family: Disp, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-weight: 700; font-size: 44px; letter-spacing: 0.06em; }
+.iqr { display: flex; align-items: center; gap: 24px; }
+.iqr .qr { width: 200px; height: 200px; border-radius: 12px; flex: none; }
+.iqr .d { color: var(--dim); margin-top: 14px; }
+.iqr .c { font-family: Disp, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-weight: 700; font-size: 44px; line-height: 52px; letter-spacing: 6px; }
 .icode em { font-style: normal; color: var(--dim); font-size: 13px; }
 .ithead { display: grid; grid-template-columns: 1fr 72px 72px; gap: 10px; padding: 0px 8px 6px 20px; font-size: 12px; color: var(--dim); }
 .ithead span:nth-child(n+2) { text-align: center; }

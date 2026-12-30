@@ -107,7 +107,16 @@ class JellyfinClient(context: Context, url: String = "") {
 
     class HttpException(val code: Int, msg: String) : IOException(msg)
 
-    internal fun request(path: String, method: String = "GET", body: JSONObject? = null): String {
+    /** Profilbild des angemeldeten Benutzers. Die Adresse /UserImage gibt es ab Jellyfin 10.9. */
+    internal fun userImage(tag: String): ByteArray {
+        val size = "quality=90&fillWidth=384&fillHeight=384&tag=${URLEncoder.encode(tag, "UTF-8")}"
+        return try { bytes("/UserImage?userId=$userId&$size") }
+        catch (e: HttpException) { if (e.code == 404 || e.code == 400) bytes("/Users/$userId/Images/Primary?$size") else throw e }
+    }
+
+    internal fun request(path: String, method: String = "GET", body: JSONObject? = null): String = bytes(path, method, body).decodeToString()
+
+    private fun bytes(path: String, method: String = "GET", body: JSONObject? = null): ByteArray {
         val conn = URL(baseUrl + path).openConnection() as HttpURLConnection
         try {
             conn.requestMethod = method
@@ -126,7 +135,7 @@ class JellyfinClient(context: Context, url: String = "") {
             val code = conn.responseCode
             if (code == 401) logout()
             if (code !in 200..299) throw HttpException(code, "HTTP $code für $path")
-            return conn.inputStream.bufferedReader().use { it.readText() }
+            return conn.inputStream.use { it.readBytes() }
         } finally {
             conn.disconnect()
         }

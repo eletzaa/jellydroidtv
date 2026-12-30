@@ -128,6 +128,11 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+        <!-- Kopplung der Jellydroid App im Installer (V1.29): nur adb hat die Berechtigung DUMP -->
+        <receiver
+            android:name=".phone.PairReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
         <!-- Merkt sich, wann ein Bluetooth-Audiogerät zuletzt verbunden war (Sidebar › Audioausgang) -->
         <receiver
             android:name=".data.BtAudio$SeenReceiver"

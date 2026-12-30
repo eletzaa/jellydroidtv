@@ -20,7 +20,7 @@ Alle Felder sind optional. Fehlt ein Feld, bleibt der bisherige Wert.
     "services_used": ["netflix", "disney"],
     "services_rows": ["netflix"],
     "airplay_enabled": true,              // AirPlay-Bildschirmsynchronisierung an/aus (ab V1.2)
-    "airplay_name": "Jellydroid",         // Name, unter dem der Fernseher auf dem iPhone erscheint
+    "tv_name": "Wohnzimmer",              // ab V1.29: Name des Fernsehers für AirPlay und Jellydroid App (höchstens 40 Zeichen, vorher airplay_name)
     "sidebar_key": 176,                   // Tastencode, der die Sidebar öffnet (ab V1.3, sonst Menu/Settings)
     "font": "eigene",                     // ab V1.9: "standard" = Inter, "eigene" = Dateien aus files/schrift-neu/
     "sidebar_tiles": "ha:2x2,src:2x2,net:1x2,audio:1x2,air:2x2"  // ab V1.20: Kacheln der Sidebar
@@ -86,3 +86,22 @@ Alle Felder sind optional. Fehlt ein Feld, bleibt der bisherige Wert.
 
 Einbau im Launcher: `SetupImport.kt` nach `app/src/main/java/de/jellydroid/launcher/data/` kopieren und in
 `MainActivity.onCreate` direkt nach `super.onCreate(...)` `SetupImport.run(this)` aufrufen.
+
+## Jellydroid App koppeln (ab V1.29)
+
+    adb shell am broadcast -n de.jellydroid.launcher/.phone.PairReceiver --es do <info|open|close>
+
+Aufrufen kann das nur adb (Berechtigung `android.permission.DUMP`). Die Antwort steht in der Ausgabe als `data="…"`:
+Base64 von JSON.
+
+```json
+{ "name": "Wohnzimmer", "phones": [{"id":"…","name":"iPhone von Lena"}],
+  "link": "jellydroid://pair?…", "code": "A1B2C3", "qr": ["1111111010…", "…"] }
+```
+
+- `info`: Name und verbundene Handys.
+- `open`: dazu Inhalt des QR-Codes (`link`), derselbe als Zeilen aus 0 und 1 (`qr`) und der Code zum Eintippen. Beides
+  gilt, solange der Installer mindestens alle 30 Sekunden fragt, und ändert sich nach jedem gekoppelten Handy. Ohne Netz
+  kommt `"error": "network"`. Ist die Verbindung mit Handys am Fernseher ausgeschaltet, geht sie nur für diese Zeit an
+  und bleibt erst an, wenn ein Handy gekoppelt wurde.
+- `close`: Codes verfallen sofort (außer die Seite „Handy verbinden“ ist am Fernseher offen).

@@ -40,7 +40,9 @@ object SetupImport {
                 c.optJSONArray("services_used")?.let { a -> e.putStringSet("services_used", (0 until a.length()).map { a.getString(it) }.toSet()) }
                 c.optJSONArray("services_rows")?.let { a -> e.putStringSet("services_rows", (0 until a.length()).map { a.getString(it) }.toSet()) }
                 if (c.has("airplay_enabled")) e.putBoolean("airplay_enabled", c.optBoolean("airplay_enabled", true))
-                c.optString("airplay_name").takeIf { it.isNotBlank() }?.let { e.putString("airplay_name", it.trim()) }
+                // Ein Name für AirPlay und die Jellydroid App (ab V1.29). Ältere Installer schicken nur airplay_name.
+                (TvName.clean(c.optString("tv_name")) ?: TvName.clean(c.optString("airplay_name"))?.takeIf { it != "Jellydroid" })
+                    ?.let { e.putString(TvName.KEY, it) }
                 if (c.has("sidebar_key")) e.putInt("sidebar_key", c.optInt("sidebar_key", -1))
                 // Kacheln der Sidebar (ab V1.20): "ha:2x2,src:2x2,net:1x2,audio:1x2,air:2x2", Reihenfolge = Liste
                 c.optString("sidebar_tiles").takeIf { it.isNotBlank() }?.let { e.putString(SidebarTiles.KEY, SidebarTiles.parse(it).format()) }

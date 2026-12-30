@@ -12,6 +12,7 @@ import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import de.jellydroid.launcher.data.TvName
 import de.jellydroid.launcher.home.HaSetupServer
 import org.json.JSONObject
 import java.net.URLEncoder
@@ -47,7 +48,7 @@ object PhoneRemote {
             prefs = PhonePrefs(app)
             commands = PhoneCommands(app)
             prefs.tvId // beim ersten Start anlegen, bevor mehrere Threads danach fragen
-            phones = prefs.phones(); enabled = prefs.enabled; name = prefs.name
+            phones = prefs.phones(); enabled = prefs.enabled; name = TvName.get(app)
             gate.canShowHint = { hintHost != null }
             gate.onChange = { main.post { page = gate.page; val h = gate.hint; if (h !== hint) { hint = h; hintHost?.invoke(h) } } }
         }
@@ -55,11 +56,41 @@ object PhoneRemote {
     }
 
     fun updateEnabled(on: Boolean) { enabled = on; prefs.enabled = on; if (on) startServer() else stopServer() }
-    fun updateName(v: String) { prefs.name = v; name = prefs.name; if (enabled) { announce(); pushState() } }
+    /** Nach [TvName.set]: im Netz und bei verbundenen Handys umbenennen. */
+    fun nameChanged() {
+        if (!::app.isInitialized) return
+        name = TvName.get(app)
+        if (server != null) { announce(); pushState() }
+    }
     fun remove(phone: PairedPhone) { prefs.remove(phone.id); phones = prefs.phones(); server?.kick(phone.id) }
-    fun openPage() = gate.openPage()
-    fun closePage() = gate.closePage()
     fun dismissHint() = gate.dismissHint()
+
+    // ---------- Codes zum Koppeln ----------
+
+    // Sie gelten, solange die Seite am Fernseher offen ist oder der Installer danach fragt
+    private var onTv = false
+    private var forInstaller = false
+    private val installerGone = Runnable { closeForInstaller() }
+
+    fun openPage() { onTv = true; if (gate.page == null) gate.openPage() }
+    fun closePage() { onTv = false; if (!forInstaller) gate.closePage() }
+
+    /** Der Installer fragt alle paar Sekunden. Bleibt er 30 Sekunden weg, verfallen die Codes. Nur im Hauptthread. */
+    fun openForInstaller(): PairGate.Page? {
+        forInstaller = true
+        main.removeCallbacks(installerGone); main.postDelayed(installerGone, 30_000)
+        startServer() // auch wenn die Verbindung ausgeschaltet ist, dauerhaft an erst mit dem ersten Handy
+        if (gate.page == null) gate.openPage()
+        return gate.page
+    }
+
+    fun closeForInstaller() {
+        main.removeCallbacks(installerGone)
+        if (!forInstaller) return
+        forInstaller = false
+        if (!onTv) gate.closePage()
+        if (!enabled) stopServer()
+    }
 
     /** Inhalt des QR-Codes, null ohne Netz. */
     fun link(page: PairGate.Page): String? {
@@ -70,12 +101,12 @@ object PhoneRemote {
 
     private val host = object : PhoneHost {
         override val tvId get() = prefs.tvId
-        override val tvName get() = prefs.name
+        override val tvName get() = TvName.get(app)
         override fun keyOf(phone: String) = prefs.phones().firstOrNull { it.id == phone }?.key
         override fun paired(phone: String, name: String, key: ByteArray) {
             prefs.add(PairedPhone(phone, name, key))
             Log.i(TAG, "Handy gekoppelt")
-            main.post { phones = prefs.phones(); Toast.makeText(app, "„$name“ ist verbunden", Toast.LENGTH_LONG).show() }
+            main.post { phones = prefs.phones(); if (!enabled) updateEnabled(true); Toast.makeText(app, "„$name“ ist verbunden", Toast.LENGTH_LONG).show() }
         }
         override fun handle(phone: String, method: String, p: JSONObject): JSONObject? {
             if (method == "unpair") {
@@ -122,7 +153,7 @@ object PhoneRemote {
             override fun onUnregistrationFailed(i: NsdServiceInfo, e: Int) = Unit
         }
         val info = NsdServiceInfo().apply {
-            serviceName = prefs.name; serviceType = "_jellydroid._tcp"; port = s.port
+            serviceName = TvName.get(app); serviceType = "_jellydroid._tcp"; port = s.port
             setAttribute("id", prefs.tvId); setAttribute("api", "1"); setAttribute("ver", PhoneCommands.version(app))
         }
         nsd = l

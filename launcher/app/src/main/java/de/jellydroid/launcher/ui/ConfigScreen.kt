@@ -86,6 +86,7 @@ fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, onDi
               when (page) {
                 "jellyfin" -> JellyfinPage(cfg, jf, fr, onBack = { page = "main" })
                 "seerr" -> SeerrPage(cfg, seerr, fr, onLogin = { seerrLogin = true }, onBack = { page = "main" })
+                "name" -> NamePage(cfg, fr, onBack = { page = "main" })
                 "airplay" -> AirPlayPage(cfg, fr, onBack = { page = "main" })
                 "ha" -> HomeAssistantPage(fr, onBack = { page = "main" })
                 "handy" -> PhonePage(fr, onBack = { page = "main" })
@@ -101,6 +102,9 @@ fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, onDi
                     }
                 }
                 DropdownRow("place", "Standort für „Dynamisch“", Places.all.map { it.first }, cfg.place.coerceIn(0, Places.all.lastIndex)) { i -> cfg.updatePlace(i) }
+
+                Section("Fernseher")
+                NavRow("Name", cfg.tvName) { page = "name" }
 
                 Section("Konten")
                 NavRow("Jellyfin-Mediathek", cfg.jellyfinUrl.removePrefix("https://")) { page = "jellyfin" }
@@ -125,7 +129,7 @@ fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, onDi
                 MenuKeyRow()
 
                 Section("AirPlay")
-                NavRow("Bildschirmsynchronisierung", if (cfg.airplayEnabled) cfg.airplayName else "aus") { page = "airplay" }
+                NavRow("Bildschirmsynchronisierung", if (cfg.airplayEnabled) "an" else "aus") { page = "airplay" }
 
                 Section("Wiedergabe")
                 val apps = remember { JellyfinApps.installed(context) }
@@ -217,26 +221,31 @@ private fun SeerrPage(cfg: LauncherConfig, seerr: SeerrState, fr: FocusRequester
     }
 }
 
-/** Untermenü AirPlay: Empfänger an/aus, Name auf dem iPhone, Code beim Verbinden. */
+/** Untermenü Fernseher: ein Name für AirPlay und die Jellydroid App. */
+@Composable
+private fun NamePage(cfg: LauncherConfig, fr: FocusRequester, onBack: () -> Unit) {
+    var name by remember { mutableStateOf(cfg.tvName) }
+    PageHeader("Name des Fernsehers", onBack, ok = null)
+    Section("Name")
+    TextInput("Name für AirPlay und Jellydroid App", name, { name = it }, modifier = Modifier.focusRequester(fr), keyboard = androidx.compose.ui.text.input.KeyboardType.Text)
+    ConfigButton("Name übernehmen") { cfg.updateTvName(name); name = cfg.tvName }
+}
+
+/** Untermenü AirPlay: Empfänger an/aus, Code beim Verbinden. */
 @Composable
 private fun AirPlayPage(cfg: LauncherConfig, fr: FocusRequester, onBack: () -> Unit) {
-    var name by remember { mutableStateOf(cfg.airplayName) }
     PageHeader("AirPlay", onBack, ok = null)
     Section("Empfänger")
     Box(Modifier.focusRequester(fr)) { ToggleRow("AirPlay-Empfänger", cfg.airplayEnabled) { cfg.updateAirplayEnabled(it) } }
     ToggleRow("Code beim Verbinden verlangen", cfg.airplayPin) { cfg.updateAirplayPin(it) }
-    Section("Name")
-    TextInput("Name auf dem iPhone", name, { name = it })
-    ConfigButton("Name übernehmen") { cfg.updateAirplayName(name); name = cfg.airplayName }
 }
 
-/** Untermenü Handy: QR-Code und Code für die Jellydroid-App, Name, verbundene Handys. */
+/** Untermenü Handy: QR-Code und Code für die Jellydroid App, verbundene Handys. */
 @Composable
 private fun PhonePage(fr: FocusRequester, onBack: () -> Unit) {
     val phone = de.jellydroid.launcher.phone.PhoneRemote
-    var name by remember { mutableStateOf(phone.name) }
     PageHeader("Handy verbinden", onBack, ok = null)
-    Section("Jellydroid-App")
+    Section("Jellydroid App")
     Box(Modifier.focusRequester(fr)) { ToggleRow("Verbindung mit Handys", phone.enabled) { phone.updateEnabled(it) } }
     if (phone.enabled) {
         // Codes gelten nur, solange diese Seite offen ist
@@ -248,7 +257,7 @@ private fun PhonePage(fr: FocusRequester, onBack: () -> Unit) {
                 val bmp = remember(link) { de.jellydroid.launcher.home.qrBitmap(link, 480).asImageBitmap() }
                 androidx.compose.foundation.Image(bmp, "QR-Code", Modifier.size(200.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).padding(8.dp))
                 Column {
-                    Text("Mit der Jellydroid-App scannen", style = LauncherType.Body.copy(fontSize = 15.sp), color = Ink)
+                    Text("Mit der Jellydroid App scannen", style = LauncherType.Body.copy(fontSize = 15.sp), color = Ink)
                     Spacer(Modifier.height(14.dp))
                     Text("Oder Code eingeben", style = LauncherType.Body, color = InkDim)
                     Text(p.code, style = LauncherType.Headline.copy(fontSize = 44.sp, letterSpacing = 6.sp), color = Ink)
@@ -266,9 +275,6 @@ private fun PhonePage(fr: FocusRequester, onBack: () -> Unit) {
                 }
             }
         }
-        Section("Name")
-        TextInput("Name in der App", name, { name = it })
-        ConfigButton("Name übernehmen") { phone.updateName(name); name = phone.name }
     }
 }
 
@@ -569,7 +575,9 @@ private fun StatusPill(ok: Boolean) {
 }
 
 @Composable
-private fun TextInput(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun TextInput(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier,
+                      keyboard: androidx.compose.ui.text.input.KeyboardType = androidx.compose.ui.text.input.KeyboardType.Uri) {
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     Text(label, style = LauncherType.Body.copy(fontSize = 12.sp), color = InkDim, modifier = Modifier.padding(start = 20.dp))
@@ -582,13 +590,22 @@ private fun TextInput(label: String, value: String, onChange: (String) -> Unit, 
         textStyle = InputText.copy(color = Ink),
         cursorBrush = androidx.compose.ui.graphics.SolidColor(Ink),
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-            keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri,
+            keyboardType = keyboard,
             autoCorrectEnabled = false,
             imeAction = androidx.compose.ui.text.input.ImeAction.Done,
         ),
         modifier = modifier
             .padding(bottom = 8.dp)
             .fillMaxWidth()
+            // Hoch und runter verlassen das Feld immer, auch bei Tasten vom Handy: die leitet das Textfeld selbst nicht weiter
+            .onPreviewKeyEvent { e ->
+                val dir = when (e.nativeKeyEvent.keyCode) {
+                    AKey.KEYCODE_DPAD_UP -> androidx.compose.ui.focus.FocusDirection.Up
+                    AKey.KEYCODE_DPAD_DOWN -> androidx.compose.ui.focus.FocusDirection.Down
+                    else -> null
+                }
+                if (dir == null) false else { if (e.nativeKeyEvent.action == AKey.ACTION_DOWN) focus.moveFocus(dir); true }
+            }
             .inputFrame(focused),
         decorationBox = { inner -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) { inner() } },
     )
