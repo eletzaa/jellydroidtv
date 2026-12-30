@@ -19,6 +19,9 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Apps deinstallieren (Android fragt jedes Mal selbst noch einmal nach) -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- Updates des Launchers: Android fragt vor der Installation nach, ab Android 12 nicht mehr -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <!-- Sidebar › Audioausgang: Bluetooth-Audiogeräte verbinden (Android 11: BLUETOOTH_ADMIN genügt) -->
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
@@ -140,6 +143,7 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+        <receiver android:name=".update.InstallReceiver" android:exported="false" />
         <!-- Kopplung der Jellydroid App im Installer (V1.29): nur adb hat die Berechtigung DUMP -->
         <receiver
             android:name=".phone.PairReceiver"

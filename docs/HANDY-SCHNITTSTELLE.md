@@ -96,7 +96,9 @@ Kommt als Ereignis bei jeder Änderung und während der Wiedergabe alle 5 Sekund
     "sub":-1,"subs":[{"i":4,"label":"Deutsch"}],
     "quality":0,"qualities":["Original · 4K","1080p · 10 Mbit/s"],
     "prev":true,"next":true,"intro":false
-  }
+  },
+  "update": {"ver":"1.32","phase":"loading","pct":42,"error":null},
+  "todo": 2
 }
 ```
 
@@ -106,6 +108,10 @@ Kommt als Ereignis bei jeder Änderung und während der Wiedergabe alle 5 Sekund
 - `vol`: 0 bis 100. `null`, wenn der Fernseher keine Lautstärke meldet; `vol` mit `d` geht trotzdem.
 - `player`: `null`, wenn der Jellydroid-Player nicht läuft. Zeiten in Millisekunden. `sub` = -1 heißt aus.
   `audio`/`sub` sind Jellyfin-Stream-Indizes, `quality` ist der Platz in `qualities`. `intro` = „Intro überspringen“ ist möglich.
+- `update` (ab V1.31): `ver` = neuere Version, die der Fernseher beim Start oder auf Wunsch gefunden hat, sonst `null`.
+  `phase`: `idle checking loading confirm installing`. Bei `confirm` wartet Android am Fernseher auf die Bestätigung
+  (vor Android 12 immer). `error` ist fertiger Text.
+- `todo` (ab V1.31): Zahl der Funktionen, die am Fernseher noch nicht eingerichtet sind.
 - Bilder holt die App über `itemId` selbst von Jellyfin.
 
 ### Steuern
@@ -143,6 +149,24 @@ Einschalten geht nur, solange der Fernseher im Standby noch im Netz ist. Sonst i
 | `sources` | keine | `{"sources":[{"id","label"}]}`, kann leer sein |
 | `source` | `{"id":"…"}` | Quelle wählen, `"id":"menu"` öffnet das Quellen-Menü des Fernsehers |
 | `config` | keine oder die zu ändernden Felder | `{"theme":"AUTO","player":"jellydroid","players":[{"id","label"}],"airplay":true}`. `theme`: `AUTO DARK LIGHT` |
+
+### Updates und Einrichtung (ab V1.31)
+
+| `m` | `p` | Antwort / Wirkung |
+|---|---|---|
+| `update` | `{"do":"install"}` | `info` (oder ohne `p`), `check` = suchen, `install` = laden und installieren. Antwort wie `state.update`, der Verlauf kommt als Ereignis |
+| `setup` | keine | `{"features":[{"key","name","done":false,"fields":[…]}]}` |
+| `setup` | `{"key":"airplay","field":"on","value":true}` | Wert setzen, Antwort wie ohne `p` |
+| `setup` | `{"open":"tv"}` | Öffnet „Funktionen einrichten“ am Fernseher |
+| `setup` | `{"open":"homeassistant"}` | Startet die Anmeldung bei Home Assistant und antwortet mit `{"url":"…"}`, die App öffnet sie im Browser |
+
+Eine Adresse für das Update nimmt der Fernseher nicht an, er lädt nur aus `launcher/ausgabe` in diesem Repo und prüft
+Größe, Prüfsumme und Paketname. Nach der Installation startet Jellydroid neu, die Verbindung ist kurz weg.
+Die App sucht neue Versionen selbst auf GitHub und vergleicht mit `tv.ver`. Fernseher vor V1.31 kennen `update` nicht.
+
+Felder in `fields` haben `id`, `label`, `type` und je nach `type` `value`:
+`toggle` (an/aus), `choice` (dazu `options`: `[{"id","label"}]`), `text`, `login` (Home Assistant, siehe oben),
+`tv` (geht nur am Fernseher). Nach jedem Setzen die Liste neu zeichnen, es können Felder dazukommen. Unbekannte Typen auslassen.
 
 ### Konten übernehmen
 

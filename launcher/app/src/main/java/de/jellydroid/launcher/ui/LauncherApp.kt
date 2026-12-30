@@ -43,7 +43,7 @@ private val TABS = listOf("Startseite", "Entdecken", "Apps")
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
-fun LauncherApp(homePresses: Int, configRequests: Int = 0) {
+fun LauncherApp(homePresses: Int, configRequests: Int = 0, setupRequests: Int = 0) {
     val context = LocalContext.current
     val repo = remember { AppRepository(context.applicationContext) }
     val actions = remember { SystemActions(context) }
@@ -55,6 +55,15 @@ fun LauncherApp(homePresses: Int, configRequests: Int = 0) {
         de.jellydroid.launcher.jellyfin.SeerrState(de.jellydroid.launcher.jellyfin.SeerrClient(context.applicationContext, cfg.seerrUrl), jf.client, cfg, scope)
     }
     var configOpen by remember { mutableStateOf(false) }
+    // Neue Funktionen einrichten: nach einem Update (mit Version) oder von der Jellydroid App aus
+    var setup by remember { mutableStateOf<Pair<Int, String?>?>(null) }
+    LaunchedEffect(Unit) {
+        de.jellydroid.launcher.update.Updates.takeInstalled(context)?.let { v ->
+            if (de.jellydroid.launcher.update.Features.open(context).isNotEmpty()) setup = 0 to v
+            else android.widget.Toast.makeText(context, "Jellydroid V$v ist installiert", android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+    LaunchedEffect(setupRequests) { if (setupRequests > 0) { configOpen = false; setup = setupRequests to null } }
     val search = remember { SearchState() }
     SearchEffects(search, seerr)
     // Handy-App › Tastatur: ohne Eingabefeld öffnet sich die Suche
@@ -245,6 +254,9 @@ fun LauncherApp(homePresses: Int, configRequests: Int = 0) {
             })
         }
         if (configOpen) ConfigDialog(cfg, jf, seerr, onDismiss = { configOpen = false })
+        setup?.let { s -> androidx.compose.runtime.key(s.first) { ConfigDialog(cfg, jf, seerr, start = "einrichten", installed = s.second, onDismiss = { setup = null }) } }
+        val updates = de.jellydroid.launcher.update.Updates
+        if (updates.ask && !configOpen && setup == null && !search.open && startDetails == null) UpdateDialog(onDismiss = { updates.asked(context) })
         if (de.jellydroid.launcher.music.Music.fullscreen) de.jellydroid.launcher.music.MusicFullscreen(onClose = { de.jellydroid.launcher.music.Music.fullscreen = false })
         // Rückfall, falls die Bedienungshilfe nicht läuft: Sidebar im Launcher selbst
         de.jellydroid.launcher.sidebar.SidebarController.inApp?.let { start ->

@@ -89,7 +89,7 @@ Die Bilder sind ein Nachbau der Oberfläche mit Platzhaltern statt echter Filme.
 - **Windows:** `installer/Installer starten (Windows).cmd` doppelklicken
 - **Linux:** `bash installer/installer-linux.sh`, braucht nur python3
 
-Der Installer lädt ADB bei Bedarf von Google. Über „Launcher aktualisieren“ kommt eine neue Version auf den Fernseher, die Einstellungen bleiben, neue Funktionen werden zur Einrichtung angeboten. Server-Adressen werden dort eingetragen, im Code und im Repo stehen keine.
+Der Installer lädt ADB bei Bedarf von Google. Über „Launcher aktualisieren“ kommt eine neue Version auf den Fernseher, die Einstellungen bleiben, neue Funktionen werden zur Einrichtung angeboten. Ab V1.31 geht das auch ohne Installer: Der Launcher meldet beim Start eine neue Version, die Jellydroid App zeigt sie an, und neue Funktionen richtest du am Fernseher oder in der App ein. Server-Adressen werden dort eingetragen, im Code und im Repo stehen keine.
 
 Mehr dazu in [`installer/LIESMICH.md`](installer/LIESMICH.md).
 

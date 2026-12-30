@@ -1146,6 +1146,7 @@ async function doLauncher() {
     await removeAltLauncher();
     // AirPlay: Vollbild darf sich öffnen, auch wenn gerade eine andere App läuft
     await sh(`appops set ${LAUNCHER_PKG} SYSTEM_ALERT_WINDOW allow`);
+    await sh(`appops set ${LAUNCHER_PKG} REQUEST_INSTALL_PACKAGES allow`); // Updates direkt am Fernseher
     // Sidebar: WLAN-Name lesen (Android gibt ihn nur mit Standortberechtigung heraus)
     await sh(`pm grant ${LAUNCHER_PKG} android.permission.ACCESS_FINE_LOCATION`);
     if (IN.homeKey) {
@@ -1273,7 +1274,7 @@ function standNach(vorher, bearbeitet) {
 }
 async function writeStand(keys) {
   const f = [...new Set(keys.filter(Boolean))].join(' ');
-  await sh(`mkdir -p ${SETUP_PFAD}; echo 'funktionen=${f}' > ${SETUP_PFAD}/installer-stand.txt`);
+  await sh(`mkdir -p ${SETUP_PFAD}; rm -f ${SETUP_PFAD}/installer-stand.txt; echo 'funktionen=${f}' > ${SETUP_PFAD}/installer-stand.txt`);
   log('  Eingerichtete Funktionen gespeichert: ' + (f || 'keine'));
 }
 // Update: neue APK über die alte (adb install -r behält alle Einstellungen), dann nur die gewählten Funktionen übertragen.
@@ -1290,6 +1291,7 @@ async function doUpdate() {
   const nachher = await instVer();
   log(`  Version: ${vorher || '?'} → ${nachher || '?'}`);
   await sh(`appops set ${LAUNCHER_PKG} SYSTEM_ALERT_WINDOW allow`);
+  await sh(`appops set ${LAUNCHER_PKG} REQUEST_INSTALL_PACKAGES allow`); // Updates direkt am Fernseher
   await sh(`pm grant ${LAUNCHER_PKG} android.permission.ACCESS_FINE_LOCATION`);
   if ((await sh('settings get secure enabled_accessibility_services')).includes(A11Y)) await sh(`pm grant ${LAUNCHER_PKG} android.permission.WRITE_SECURE_SETTINGS`);
   const setup = { version: 1, config: {} };

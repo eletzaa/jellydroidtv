@@ -1,10 +1,10 @@
 # Code-Karte Jellydroid (launcher/)
 
-Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.30.
+Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.31.
 
 ## Start und Systemdienste (app/src/main/java/de/jellydroid/launcher/)
 - `JellydroidApp.kt`: Application, führt SetupImport aus (nur im Hauptprozess), startet HA und AirPlay
-- `MainActivity.kt`: Home-Activity, ruft `LauncherApp()` auf, Extra `open=config`
+- `MainActivity.kt`: Home-Activity, ruft `LauncherApp()` auf, Extra `open=config` oder `open=setup`
 - `HomeButtonService.kt`: Bedienungshilfe für Home-Taste, Sidebar-Taste und Sidebar-Overlay
 - `ServiceKeeper.kt`, `BootReceiver.kt`: Selbstheilung der Bedienungshilfe nach Neustart. Den Google-Launcher (Android TV `tvlauncher`, Google TV `launcherx`) ersetzt `HomeButtonService` auch direkt nach dem Hochfahren
 
@@ -13,6 +13,7 @@ Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.30.
 - `Screens.kt`: Startseite (Favoriten) und Apps. `Tiles.kt`: App-Kacheln. `AppMenu.kt`: Langdruck-Menü
 - `Discover.kt`: Entdecken, Hero-Banner, Medienreihen, **DetailDialog** (Technik-Etiketten, Markierungen), StartHero, ContinueWatchingRow
 - `ConfigScreen.kt`: `ConfigDialog`, Launcher Konfiguration mit Unterseiten (Jellyfin, Seerr, AirPlay, HA inkl. Receiver, `PhonePage` = Handy verbinden). Zeilen `NavRow`/`StepperRow`/`ToggleRow` nutzt auch der Player
+- `UpdateUi.kt` (V1.31): Hinweis beim Start (`UpdateDialog`), Unterseiten Updates und Funktionen einrichten
 - `Dropdown.kt` (V1.22): Aufklapplisten wie die Raumwahl (`DropdownRow`, `DropdownList`, `Dropdowns.open`), `revealAbove` (Abschnittstitel beim Hochscrollen sichtbar)
 - `TopBar.kt`: obere Leiste (Tab-Kapsel, Systemkapsel), Lupe und Ausfahr-Animation der Suche
 - `Search.kt`: Suche (`SearchState`, Seerr-Suche mit Verzögerung, Dropdown mit 3 Treffern, Popup mit allen Treffern und Filter).
@@ -64,6 +65,10 @@ Schnittstelle: `docs/HANDY-SCHNITTSTELLE.md`, bei Änderungen dort zuerst. Prüf
 - `PairReceiver.kt`: QR-Inhalt und Code für den Installer, per adb (V1.29)
 - `PhonePrefs.kt`: Prefs "phone". Code über allen Apps: `sidebar/PhoneCodeCard.kt`, gezeigt von `HomeButtonService`
 - Der Player ist über `PlayerController.active` erreichbar, Startwerte über `PlayerController.Start`
+
+## Updates (update/, V1.31)
+- `Updates.kt`: sucht beim Start des Launchers auf GitHub (`launcher/ausgabe`), lädt, prüft, installiert über PackageInstaller. `InstallReceiver` = Rückmeldung von Android. Prefs "update"
+- `Features.kt`: Funktionen mit ihren Einstellungen, einmal für den Fernseher (`SetupPage`) und die Jellydroid App (Methode `setup`). Führt `installer-stand.txt` nach
 
 ## Daten (data/)
 - `TvName.kt` (der eine Name des Fernsehers für AirPlay und App, Prefs "config" › `tv_name`), `LauncherConfig.kt` (Prefs "config", ThemeMode), `SidebarTiles.kt` (Reihenfolge und Größe der Sidebar-Kacheln, Prefs "config" › `sidebar_tiles`), `BtAudio.kt` (Bluetooth-Audio: verbinden per A2DP, zuletzt verbunden in Prefs "bt_seen"), `SetupImport.kt` (setup.json vom Installer, ein Block je Abschnitt), `Services.kt` (Streamingdienste), `Sun.kt` (Dynamisch), `AppRepository.kt`, `SystemActions.kt`, `WifiInfo.kt`

@@ -16,6 +16,9 @@ class MainActivity : ComponentActivity() {
     /** Wird erhöht, wenn die Sidebar "Launcher Konfiguration" öffnen will. */
     private val configRequests = mutableIntStateOf(0)
 
+    /** Wird erhöht, wenn die Jellydroid App „Funktionen einrichten“ am Fernseher öffnet. */
+    private val setupRequests = mutableIntStateOf(0)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Vorkonfiguration vom TV-Installer (setup.json) übernehmen, bevor die Oberfläche die Werte liest
@@ -26,8 +29,13 @@ class MainActivity : ComponentActivity() {
             override fun handleOnBackPressed() = Unit
         })
         ServiceKeeper.ensure(this)
-        if (intent?.getStringExtra(EXTRA_OPEN) == OPEN_CONFIG) configRequests.intValue++
-        setContent { LauncherApp(homePresses = homePresses.intValue, configRequests = configRequests.intValue) }
+        opened(intent)
+        setContent { LauncherApp(homePresses = homePresses.intValue, configRequests = configRequests.intValue, setupRequests = setupRequests.intValue) }
+        de.jellydroid.launcher.update.Updates.onLauncherStart(this)
+    }
+
+    private fun opened(i: Intent?) {
+        when (i?.getStringExtra(EXTRA_OPEN)) { OPEN_CONFIG -> configRequests.intValue++; OPEN_SETUP -> setupRequests.intValue++ }
     }
 
     override fun onResume() {
@@ -53,12 +61,13 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.hasCategory(Intent.CATEGORY_HOME)) homePresses.intValue++
-        if (intent.getStringExtra(EXTRA_OPEN) == OPEN_CONFIG) configRequests.intValue++
+        opened(intent)
     }
 
     companion object {
         const val EXTRA_OPEN = "open"
         const val OPEN_CONFIG = "config"
+        const val OPEN_SETUP = "setup"
         /** Der Launcher ist gerade vorne. */
         var resumed = false; private set
     }

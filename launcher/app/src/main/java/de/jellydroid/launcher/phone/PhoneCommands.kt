@@ -27,11 +27,16 @@ import de.jellydroid.launcher.data.JellyfinApps
 import de.jellydroid.launcher.data.LauncherConfig
 import de.jellydroid.launcher.data.SystemActions
 import de.jellydroid.launcher.data.ThemeMode
+import de.jellydroid.launcher.home.HaPrefs
+import de.jellydroid.launcher.home.HaSetupServer
+import de.jellydroid.launcher.home.HomeAssistant
 import de.jellydroid.launcher.jellyfin.JellyfinClient
 import de.jellydroid.launcher.player.PlayerActivity
 import de.jellydroid.launcher.player.PlayerController
 import de.jellydroid.launcher.sidebar.SideView
 import de.jellydroid.launcher.sidebar.SidebarController
+import de.jellydroid.launcher.update.Features
+import de.jellydroid.launcher.update.Updates
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -85,6 +90,8 @@ class PhoneCommands(private val app: Context) {
             "sources" -> return JSONObject().put("sources", JSONArray(inputs().map { JSONObject().put("id", it.first).put("label", it.second) }))
             "source" -> source(p.text("id"))
             "config" -> return onMain { config(p) }
+            "update" -> return update(p.optString("do"))
+            "setup" -> return setup(p)
             "accounts" -> return accounts()
             "approve" -> approve(p.text("code"))
             else -> fail("unknown_method")
@@ -107,6 +114,7 @@ class PhoneCommands(private val app: Context) {
         o.put("vol", if (audio.isVolumeFixed || max <= 0) JSONObject.NULL else JSONObject()
             .put("level", Math.round(audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100f / max)).put("mute", audio.isStreamMute(AudioManager.STREAM_MUSIC)))
         o.put("player", c?.let(::playerState) ?: JSONObject.NULL)
+        o.put("update", Updates.json()).put("todo", Features.open(app).count { it.key != "handyapp" })
         return o
     }
 
@@ -306,6 +314,39 @@ class PhoneCommands(private val app: Context) {
         if (p.has("airplay")) c.updateAirplayEnabled(p.getBoolean("airplay"))
         return JSONObject().put("theme", c.theme.name).put("player", c.jellyfinApp).put("airplay", c.airplayEnabled)
             .put("players", JSONArray(players.map { JSONObject().put("id", it.pkg).put("label", it.name) }))
+    }
+
+    // ---------- Updates und Einrichtung ----------
+
+    /** Die Quelle ist fest eingebaut, das Handy kann nur suchen und starten. */
+    private fun update(what: String): JSONObject {
+        when (what) {
+            "", "info" -> Unit
+            "check" -> onMain { Updates.check(app) }
+            "install" -> { wake(); onMain { Updates.install(app) } }
+            else -> fail("bad_request")
+        }
+        return onMain { Updates.json() }
+    }
+
+    private var login: HaSetupServer? = null
+    private val loginGone = Runnable { login?.stop(); login = null }
+
+    private fun setup(p: JSONObject): JSONObject {
+        when {
+            // Home Assistant: Die App öffnet die Anmeldeseite, die der Fernseher sonst als QR-Code zeigt
+            p.optString("open") == "homeassistant" && !onMain { HaPrefs(app).configured } -> return onMain {
+                loginGone.run()
+                val s = HaSetupServer(app) { main.removeCallbacks(loginGone); main.postDelayed(loginGone, 5_000); Features.changed(app, "homeassistant") }
+                val url = s.start() ?: fail("failed")
+                login = s
+                main.removeCallbacks(loginGone); main.postDelayed(loginGone, 10 * 60_000L)
+                JSONObject().put("url", url)
+            }
+            p.has("open") -> { wake(); open(Intent(app, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN, MainActivity.OPEN_SETUP)) }
+            p.has("key") -> if (!onMain { Features.set(app, p.text("key"), p.text("field"), p.opt("value")) }) fail("bad_request")
+        }
+        return onMain { HomeAssistant.start(app); JSONObject().put("features", Features.json(app)) }
     }
 
     // ---------- Konten ----------
