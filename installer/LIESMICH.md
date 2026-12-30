@@ -86,9 +86,11 @@ bestehen (siehe `launcher-schnittstelle/SCHNITTSTELLE.md`).
    Sie bleibt bei Updates erhalten und gilt für jeden PC. Fehlt sie (ältere Einrichtung), gilt als eingerichtet,
    was die installierte Version schon konnte.
 
-Angeboten wird nur, was in der neuen APK steckt und am TV noch nicht eingerichtet ist. Bereits eingerichtete
-Funktionen stehen ausgeschaltet in der Liste und lassen sich bei Bedarf erneut einrichten. Übertragen werden nur
-die Felder der gewählten Funktionen, alles andere bleibt im Launcher, wie es ist.
+In der Liste steht nur, was am TV noch nicht eingerichtet ist. Funktionen der neuen Version sind vorgewählt.
+Funktionen, die schon die installierte Version konnte, werden ausgeschaltet vorgeschlagen. Bereits Eingerichtetes
+erscheint nicht, ändern lässt es sich über die Geführte Einrichtung oder in der Launcher-Konfiguration am Fernseher.
+Übersprungenes oder Ausgeschaltetes (z. B. Home Assistant „Nein“, AirPlay aus) gilt nicht als eingerichtet.
+Übertragen werden nur die Felder der gewählten Funktionen, alles andere bleibt im Launcher, wie es ist.
 
 **Neue Funktion im Launcher:** eine Zeile in `daten/funktionen.tsv` ergänzen. Braucht sie Einstellungen, dazu in
 `oberflaeche/app.js` eine Seite (`page()`, Name in `STEPS` und `SEITEN`) und ihre setup.json-Felder in
