@@ -10,7 +10,7 @@ Android TV zeigt ab Werk gesponserte Reihen, Empfehlungen von Streaminganbietern
 
 ### Startseite und Entdecken
 
-Die Startseite ist zugleich die Home-Taste. Oben läuft Weiterschauen aus Jellyfin, darunter die Favoriten. Entdecken zeigt Beliebtes, Genres und Trends aus Jellyfin und Seerr nebeneinander. Das Detail-Fenster nennt Auflösung und Tonformat. Serien lassen sich als gesehen markieren oder ausblenden. Angemeldet wird per Quick Connect, der Code erneuert sich von selbst.
+Die Startseite ist zugleich die Home-Taste. Oben läuft Weiterschauen aus Jellyfin, darunter die Favoriten. Entdecken zeigt Beliebtes, Genres und Trends aus Jellyfin und Seerr nebeneinander. Das Detail-Fenster nennt Auflösung und Tonformat. Serien lassen sich als gesehen markieren oder ausblenden. Angemeldet wird per Quick Connect, der Code erneuert sich von selbst. Das Profilbild kommt aus Jellyfin und ändert sich dort mit. Das Design ist dunkel, hell oder wechselt mit dem Sonnenstand.
 
 ![Entdecken](docs/bilder/entdecken.jpg)
 
@@ -45,22 +45,39 @@ Die Menü-Taste öffnet die Sidebar über jeder App. Sie ist aufgebaut wie ein K
 
 Licht, Schalter und Szenen erscheinen pro Raum, die Heizung lässt sich mit den Pfeiltasten regeln. Die Anmeldung läuft per QR-Code vom Handy. Klingelt eine smarte Türklingel, erscheint am Fernseher ein Hinweis, egal welche App gerade läuft. Mit einem smarten Türsummer öffnet man die Tür von dort aus.
 
+Ein Receiver schaltet sich auf Wunsch mit dem Fernseher ein und wählt dessen Eingang. Beim Ausschalten des Fernsehers geht er mit aus, außer er spielt gerade etwas anderes.
+
 <p>
   <img src="docs/bilder/homeassistant.jpg" width="49%" alt="Home Assistant in der Sidebar">
   <img src="docs/bilder/klingel.jpg" width="49%" alt="Hinweis der Türklingel">
 </p>
 
+### Musikplayer
+
+Läuft auf dem Receiver Musik, erscheint sie in der Leiste oben. Ein Druck auf das Cover öffnet den Player im Vollbild, mit Titel, Pause und Weiter. Kommt die Musik über Music Assistant, lässt sich auch spulen, und die Tonqualität wird angezeigt. Den Receiver wählt man einmal im Installer oder unter Launcher Konfiguration › Home Assistant.
+
+![Musikplayer](docs/bilder/musik.jpg)
+
 ### AirPlay
 
 iPhone, iPad und Mac spiegeln ihren Bildschirm samt Ton auf den Fernseher, ohne Zusatzgerät. Videos aus Fotos, Safari und der YouTube-App spielt der Fernseher über AirPlay selbst ab. Kopiergeschützte Inhalte wie Netflix, Disney+ und Apple TV+ gehen nicht. Als Musik-Lautsprecher meldet sich Jellydroid nicht an.
 
-### Handy
+### Jellydroid App
 
-Für iPhone und Android entsteht eine eigene Jellydroid App. Sie spielt Filme und Serien aus Jellyfin ab, auch als Download, und stellt Anfragen an Seerr. Ein QR-Code im Installer oder unter Launcher Konfiguration › Handy verbinden koppelt sie mit dem Fernseher. Dann steuert sie ihn, übergibt Filme und Serien an derselben Stelle und holt sie wieder zurück. Alles läuft verschlüsselt im Heimnetz. Die [Schnittstelle](docs/HANDY-SCHNITTSTELLE.md) ist offen beschrieben.
+Für iPhone und Android gibt es die [Jellydroid App](https://github.com/eletzaa/jellydroid-app). Sie spielt Filme und Serien aus Jellyfin ab, auch als Download, und stellt Anfragen an Seerr. Ein QR-Code im Installer oder unter Launcher Konfiguration › Handy verbinden koppelt sie mit dem Fernseher. Dann steuert sie ihn, übergibt Filme und Serien an derselben Stelle und holt sie wieder zurück. Alles läuft verschlüsselt im Heimnetz. Die [Schnittstelle](docs/HANDY-SCHNITTSTELLE.md) ist offen beschrieben.
+
+### Updates
+
+Der Launcher sucht beim Start nach einer neuen Version und zeigt, was dazukommt. Mit „Jetzt aktualisieren“ lädt und installiert er sie selbst, die Jellydroid App kann das ebenfalls anstoßen. Je nach Gerät fragt Android am Fernseher noch einmal nach. Neue Funktionen richtet man danach am Fernseher oder in der App ein. Das geht ab V1.31, ältere Versionen aktualisiert der Installer.
+
+<p>
+  <img src="docs/bilder/handy.jpg" width="49%" alt="Handy verbinden">
+  <img src="docs/bilder/update.jpg" width="49%" alt="Hinweis auf eine neue Version">
+</p>
 
 ### Installer
 
-Der Installer öffnet sich als Fenster im Browser und führt durch alles: Verbindung, Sicherung, Apps entfernen, Name und Design, AirPlay, Jellyfin und Seerr, Home Assistant, die Kacheln der Sidebar und die Jellydroid App. Geräte wie Chromecast mit Google TV koppelt er per Code über kabelloses Debugging. Geändert wird erst nach Zustimmung, und alles lässt sich zurücknehmen.
+Der Installer öffnet sich als Fenster im Browser und führt durch alles: Verbindung, Name und Design, AirPlay, Jellyfin und Seerr, Home Assistant, die Kacheln der Sidebar, Apps entfernen, Sicherung und die Jellydroid App. Geräte wie Chromecast mit Google TV koppelt er per Code über kabelloses Debugging. Geändert wird erst nach Zustimmung, und alles lässt sich zurücknehmen.
 
 ![Installer](docs/bilder/installer.jpg)
 
@@ -89,7 +106,7 @@ Die Bilder sind ein Nachbau der Oberfläche mit Platzhaltern statt echter Filme.
 - **Windows:** `installer/Installer starten (Windows).cmd` doppelklicken
 - **Linux:** `bash installer/installer-linux.sh`, braucht nur python3
 
-Der Installer lädt ADB bei Bedarf von Google. Über „Launcher aktualisieren“ kommt eine neue Version auf den Fernseher, die Einstellungen bleiben, neue Funktionen werden zur Einrichtung angeboten. Ab V1.31 geht das auch ohne Installer: Der Launcher meldet beim Start eine neue Version, die Jellydroid App zeigt sie an, und neue Funktionen richtest du am Fernseher oder in der App ein. Server-Adressen werden dort eingetragen, im Code und im Repo stehen keine.
+Der Installer lädt ADB bei Bedarf von Google. Über „Launcher aktualisieren“ kommt eine neue Version auf den Fernseher, die Einstellungen bleiben, neue Funktionen werden zur Einrichtung angeboten. Ab V1.31 geht das auch ohne Installer, siehe [Updates](#updates). Server-Adressen werden dort eingetragen, im Code und im Repo stehen keine.
 
 Mehr dazu in [`installer/LIESMICH.md`](installer/LIESMICH.md).
 

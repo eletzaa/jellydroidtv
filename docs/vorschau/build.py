@@ -1,9 +1,9 @@
 # Baut docs/vorschau/dist/index.html: Nachbau der Oberfläche als eine Datei, mit eingebetteten Schriften und Bildern.
 import base64, os
 W = os.path.dirname(os.path.abspath(__file__))
-src = open(f'{W}/src/werkstatt.html').read()
+src = open(f'{W}/src/werkstatt.html').read().replace('%%APPCSS%%', '')
 app = open(f'{W}/src/app.js').read().rstrip(); assert app.endswith('}')
-app = app[:-1] + '\n' + open(f'{W}/src/player.js').read() + '\n' + open(f'{W}/src/installer.js').read() + '\nwindow.__D = { POP, CW };\n}\n'
+app = app[:-1] + '\n' + open(f'{W}/src/player.js').read() + '\n' + open(f'{W}/src/installer.js').read() + '\nwindow.__D = { POP, CW, UPD, IN, st, menue: inMenu };\n}\n'
 b = lambda p: base64.b64encode(open(p, 'rb').read()).decode()
 A = f'{W}/assets'
 fonts = [('Disp', 500, 'inter_display_medium'), ('Disp', 600, 'inter_display_semibold'), ('Disp', 700, 'inter_display_bold'), ('Txt', 400, 'inter_text_regular'), ('Txt', 500, 'inter_text_medium'), ('Txt', 600, 'inter_text_semibold')]
