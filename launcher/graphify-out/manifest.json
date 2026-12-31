@@ -78,9 +78,9 @@
     "semantic_hash": ""
   },
   "app/build.gradle.kts": {
-    "mtime": 1798662158.5599864,
-    "seen": 1798662883.8519769,
-    "ast_hash": "1a4726fc284ed5026c20a8dee2998d34",
+    "mtime": 1798719625.227327,
+    "seen": 1798720144.3292415,
+    "ast_hash": "e4a20bb425f2ba26f95027b6f1a7db95",
     "semantic_hash": ""
   },
   "bauen.ps1": {
@@ -132,9 +132,9 @@
     "semantic_hash": ""
   },
   "CODE-KARTE.md": {
-    "mtime": 1798662603.9731312,
-    "seen": 1798662883.8520567,
-    "ast_hash": "f30f6bdeeffa6c9dc4c037b305f056be",
+    "mtime": 1798719631.9170122,
+    "seen": 1798720144.3293335,
+    "ast_hash": "088fcf79f22951ed98b9008a35abe1e9",
     "semantic_hash": ""
   },
   "app/src/main/assets/mdi-LICENSE.txt": {
@@ -234,8 +234,8 @@
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/BootReceiver.kt": {
-    "mtime": 1798662158.559002,
-    "seen": 1798662883.851978,
+    "mtime": 1798719531.2624185,
+    "seen": 1798720144.3292432,
     "ast_hash": "af2a52a0618800fce27fa355f6931a84",
     "semantic_hash": ""
   },
@@ -252,8 +252,8 @@
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/MainActivity.kt": {
-    "mtime": 1798662158.5586066,
-    "seen": 1798662883.8519804,
+    "mtime": 1798719531.2624185,
+    "seen": 1798720144.3292463,
     "ast_hash": "e9c3efc803451ae19635d28b7ca0b781",
     "semantic_hash": ""
   },
@@ -330,9 +330,9 @@
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/home/HomeAssistant.kt": {
-    "mtime": 1798661471.2350676,
-    "seen": 1798662883.8519952,
-    "ast_hash": "52cd9ce13c3fae444a4a4a0611f45d3e",
+    "mtime": 1798719625.2263124,
+    "seen": 1798720144.3292644,
+    "ast_hash": "d300b27b66024cdae08def27a88f825a",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/home/MdiIcons.kt": {
@@ -426,8 +426,8 @@
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/ui/ConfigScreen.kt": {
-    "mtime": 1798662158.5571446,
-    "seen": 1798662883.8520334,
+    "mtime": 1798719531.2624185,
+    "seen": 1798720144.329306,
     "ast_hash": "00a366185c95e719dfe5b7b333a89503",
     "semantic_hash": ""
   },
@@ -444,8 +444,8 @@
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/ui/LauncherApp.kt": {
-    "mtime": 1798662158.5577238,
-    "seen": 1798662883.8520372,
+    "mtime": 1798719531.2624185,
+    "seen": 1798720144.3293104,
     "ast_hash": "d434da48b737a398ec4da2284e34c655",
     "semantic_hash": ""
   },
@@ -576,9 +576,9 @@
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/home/ReceiverPower.kt": {
-    "mtime": 1798661471.2350676,
-    "seen": 1798662883.851999,
-    "ast_hash": "88d7a3a0efa96b96fe770d57fbd76d20",
+    "mtime": 1798720001.7518082,
+    "seen": 1798720144.3292687,
+    "ast_hash": "6528e1d154b92af2aec76ebc863887b1",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/phone/PairGate.kt": {
@@ -588,8 +588,8 @@
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/phone/PhoneCommands.kt": {
-    "mtime": 1798662158.5593908,
-    "seen": 1798662883.8520112,
+    "mtime": 1798719531.2624185,
+    "seen": 1798720144.3292825,
     "ast_hash": "7bc6fdf55c52798b5b7b248c9e29caea",
     "semantic_hash": ""
   },
@@ -684,27 +684,33 @@
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/ui/UpdateUi.kt": {
-    "mtime": 1798665255.8912766,
-    "seen": 1798665384.5671377,
+    "mtime": 1798719531.2624185,
+    "seen": 1798720144.329318,
     "ast_hash": "7b3209078374b9e6a2a198cb88483f49",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/update/Features.kt": {
-    "mtime": 1798662603.9709437,
-    "seen": 1798662883.8520458,
+    "mtime": 1798719531.2624185,
+    "seen": 1798720144.3293195,
     "ast_hash": "4953d5e530d5249951b8e0b213329b19",
     "semantic_hash": ""
   },
   "app/src/main/java/de/jellydroid/launcher/update/Updates.kt": {
-    "mtime": 1798664680.5181193,
-    "seen": 1798665384.56714,
+    "mtime": 1798719531.2637599,
+    "seen": 1798720144.3293204,
     "ast_hash": "ac7c432d31221e6ef3bd20c9ce2e0147",
     "semantic_hash": ""
   },
   "app/src/test/java/de/jellydroid/launcher/UpdatesTest.kt": {
-    "mtime": 1798662158.564164,
-    "seen": 1798662883.8520474,
+    "mtime": 1798719531.2637599,
+    "seen": 1798720144.3293233,
     "ast_hash": "72f5c8a4ebb73e77c303cd5699cb5333",
+    "semantic_hash": ""
+  },
+  "app/src/test/java/de/jellydroid/launcher/ReceiverPowerTest.kt": {
+    "mtime": 1798720001.752196,
+    "seen": 1798720144.3293216,
+    "ast_hash": "1457daeffd00c558f0fbc5208436408f",
     "semantic_hash": ""
   }
 }
