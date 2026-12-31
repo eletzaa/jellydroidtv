@@ -4,7 +4,7 @@
 # stored there too, so they never change.
 # page = installer page for the setup, "-" = no setup needed.
 # New launcher feature: add a line here and build an installer page if needed.
-# The launcher up to V1.32 reads this file as installer/daten/funktionen.tsv, that link has to stay.
+# Installed launchers and phone apps read installer/daten/funktionen.tsv, an identical copy of this file: change both.
 airplay	1.2	AirPlay (Bildschirm vom iPhone, iPad oder Mac)	launcher
 sidebar	1.3	Sidebar mit Schnellmenü	-
 homeassistant	1.3	Home Assistant in der Sidebar (Licht, Heizung, Türklingel)	homeassistant

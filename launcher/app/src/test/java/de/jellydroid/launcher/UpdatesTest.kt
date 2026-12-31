@@ -27,6 +27,11 @@ class UpdatesTest {
         assertEquals("launcher", Releases.news(tsv, "1.28", "1.30")[0].page)
     }
 
+    /** Installed versions read the old path, so both files have to match. */
+    @Test fun featureListCopy() {
+        assertEquals(File("../../installer/data/features.tsv").readText(), File("../../installer/daten/funktionen.tsv").readText())
+    }
+
     /** Like `git hash-object`. */
     @Test fun checksum() {
         val f = File.createTempFile("sha", null).apply { writeText("hello\n"); deleteOnExit() }

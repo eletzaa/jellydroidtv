@@ -4,7 +4,7 @@ Package `de.jellydroid.launcher`, Kotlin + Compose for TV. As of V1.32.
 
 Language: code, comments, file names and log texts are English, only texts the user sees are German.
 These German names stay because installed launchers, the phone app or stored settings use them: `ausgabe/archiv` (APKs on GitHub),
-`installer/daten/funktionen.tsv` (link to `installer/data/features.tsv`), `installer-stand.txt`, `setup-ergebnis.txt`, `schrift-neu/`, `schrift/`, feature and preference keys.
+`installer/daten/funktionen.tsv` (identical copy of `installer/data/features.tsv`, a real file because raw.githubusercontent.com does not follow links; a unit test compares both), `installer-stand.txt`, `setup-ergebnis.txt`, `schrift-neu/`, `schrift/`, feature and preference keys.
 
 ## Startup and system services (app/src/main/java/de/jellydroid/launcher/)
 - `JellydroidApp.kt`: Application, runs SetupImport (main process only), starts HA and AirPlay
