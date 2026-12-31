@@ -68,7 +68,7 @@ Java_de_jellydroid_launcher_airplay_NativeBridge_nativeInit(
     }
     ctx->cb_ctx.raop = ctx->raop;
 
-    // INFO statt ERR: zeigt im Logcat u. a., warum das iPhone eine Sitzung beendet (TEARDOWN)
+    // INFO instead of ERR: shows in logcat, among other things, why the iPhone ends a session (TEARDOWN)
     raop_set_log_level(ctx->raop, LOGGER_INFO);
     raop_set_log_callback(ctx->raop, _log_callback, NULL);
 

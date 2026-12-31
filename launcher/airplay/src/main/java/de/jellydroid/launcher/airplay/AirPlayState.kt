@@ -6,11 +6,11 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-/** Laufendes AirPlay-Video. Wird nur vom Hauptthread geändert. */
+/** Current AirPlay video. Only modified on the main thread. */
 class CastState internal constructor() {
     var title by mutableStateOf(""); internal set
     var positionMs by mutableLongStateOf(0L); internal set
-    /** 0 = unbekannt oder live. */
+    /** 0 = unknown or live. */
     var durationMs by mutableLongStateOf(0L); internal set
     var playing by mutableStateOf(true); internal set
     var loading by mutableStateOf(true); internal set
@@ -18,7 +18,7 @@ class CastState internal constructor() {
     var aspect by mutableFloatStateOf(16f / 9f); internal set
 }
 
-/** Zustand für die Vollbild-Ansicht (nur im Prozess ":airplay", nur vom Hauptthread ändern). */
+/** State for the full screen view (only in the ":airplay" process, only modify on the main thread). */
 object AirPlayState {
     var running by mutableStateOf(false)
     var connected by mutableStateOf(false)
@@ -26,7 +26,7 @@ object AirPlayState {
     var pin by mutableStateOf<String?>(null)
     var aspect by mutableStateOf(16f / 9f)
     @Volatile var screenVisible = false
-    /** Video, das der Fernseher selbst abspielt (null = keins). */
+    /** Video the TV plays itself (null = none). */
     var cast by mutableStateOf<CastState?>(null)
     @Volatile var castVisible = false
 

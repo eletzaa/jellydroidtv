@@ -6,7 +6,7 @@ import android.content.Intent
 import android.provider.Settings
 import android.widget.Toast
 
-/** Aktionen der Symbole oben rechts und der Suche. */
+/** Actions of the icons at the top right and of the search. */
 class SystemActions(private val context: Context) {
 
     fun openSearch() = startFirst(
@@ -18,8 +18,8 @@ class SystemActions(private val context: Context) {
     fun openSettings() = startFirst(Intent(Settings.ACTION_SETTINGS), failMessage = "Einstellungen nicht gefunden")
 
     /**
-     * Profilbild: öffnet die Android-Einstellungen (dieselbe Seite wie Philips-Menü › Android
-     * Einstellungen, am TV mitgelesen). ACTION_SETTINGS öffnet am Philips nur dessen eigenes Menü.
+     * Profile image: opens the Android settings (the same page as Philips menu › Android
+     * settings, observed on the TV). On the Philips, ACTION_SETTINGS only opens its own menu.
      */
     fun openAccount() = startFirst(
         Intent().setClassName("com.android.tv.settings", "com.android.tv.settings.MainSettings"),
@@ -28,8 +28,8 @@ class SystemActions(private val context: Context) {
     )
 
     /**
-     * Quellen-Menü (HDMI usw.). Wie Philips das Menü startet, prüfen wir am Fernseher;
-     * bis dahin werden die üblichen Android-TV-Wege probiert.
+     * Source menu (HDMI etc.). How Philips starts the menu is checked on the TV;
+     * until then the usual Android TV ways are tried.
      */
     fun openSources() = startFirst(
         Intent("com.android.tv.action.VIEW_INPUTS"),
@@ -37,7 +37,7 @@ class SystemActions(private val context: Context) {
         failMessage = "Quellen-Menü noch nicht verbunden. Nutze vorerst die SOURCES-Taste.",
     )
 
-    /** WLAN-Einstellungen; ein- und ausschalten dürfen Apps unter Android 11 nicht selbst. */
+    /** Wi-Fi settings; on Android 11 apps may not switch it on or off themselves. */
     fun openWifiSettings() = startFirst(
         Intent(Settings.ACTION_WIFI_SETTINGS),
         Intent().setClassName("com.android.tv.settings", "com.android.tv.settings.connectivity.NetworkActivity"),
@@ -45,7 +45,7 @@ class SystemActions(private val context: Context) {
         failMessage = "WLAN-Einstellungen nicht gefunden",
     )
 
-    /** Bluetooth-Gerät koppeln (Android TV: Zubehör hinzufügen). */
+    /** Pair a Bluetooth device (Android TV: add accessory). */
     fun openBluetoothPairing() = startFirst(
         Intent().setClassName("com.android.tv.settings", "com.android.tv.settings.accessories.AddAccessoryActivity"),
         Intent(Settings.ACTION_BLUETOOTH_SETTINGS),
@@ -60,7 +60,7 @@ class SystemActions(private val context: Context) {
                 context.startActivity(intent)
                 return
             } catch (_: Exception) {
-                // nächsten Weg probieren
+                // try the next way
             }
         }
         Toast.makeText(context, failMessage, Toast.LENGTH_LONG).show()

@@ -59,14 +59,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import android.view.KeyEvent as AKey
 
-/** Zentrale Konfiguration: Design, Filter für Beliebt und Genres, sichtbare Reihen. */
+/** Central configuration: theme, filters for popular and genres, visible rows. */
 @Composable
 fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, start: String = "main", installed: String? = null, onDismiss: () -> Unit) {
     var page by remember { mutableStateOf(start) } // main, jellyfin, seerr, …
-    // Von welcher Seite eine Unterseite geöffnet wurde (Einrichten › Home Assistant)
+    // The page a subpage was opened from (setup › Home Assistant)
     var parent by remember { mutableStateOf("main") }
     val setupKeys = remember { mutableStateOf<List<String>?>(null) }
-    fun back() { if (page == "main" || page == start) onDismiss() else { page = parent; parent = if (page == "einrichten" && start != "einrichten") "updates" else "main" } }
+    fun back() { if (page == "main" || page == start) onDismiss() else { page = parent; parent = if (page == "setup" && start != "setup") "updates" else "main" } }
     fun open(p: String) { parent = page; page = p }
     var seerrLogin by remember { mutableStateOf(false) }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { Dropdowns.open = null } }
@@ -76,7 +76,7 @@ fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, star
         LaunchedEffect(page) { runCatching { fr.requestFocus() } }
         val context = LocalContext.current
         Box(Modifier.fillMaxSize().background(Color(0x99000000)), contentAlignment = Alignment.Center) {
-            // außen 48 = Zeilen 24 + Abstand 24
+            // outer 48 = rows 24 + spacing 24
             val shape = RoundedCornerShape(48.dp)
             Column(
                 Modifier
@@ -94,9 +94,9 @@ fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, star
                 "name" -> NamePage(cfg, fr, onBack = ::back)
                 "airplay" -> AirPlayPage(cfg, fr, onBack = ::back)
                 "ha" -> HomeAssistantPage(fr, onBack = ::back)
-                "handy" -> PhonePage(fr, onBack = ::back)
-                "updates" -> UpdatePage(fr, onBack = ::back, onSetup = { setupKeys.value = null; open("einrichten") })
-                "einrichten" -> SetupPage(
+                "phone" -> PhonePage(fr, onBack = ::back)
+                "updates" -> UpdatePage(fr, onBack = ::back, onSetup = { setupKeys.value = null; open("setup") })
+                "setup" -> SetupPage(
                     remember { setupKeys.value ?: de.jellydroid.launcher.update.Features.open(context).map { it.key }.also { setupKeys.value = it } },
                     installed, fr, onBack = ::back, onPage = ::open)
                 else -> {
@@ -134,7 +134,7 @@ fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, star
                     phone.phones.isEmpty() -> "nicht verbunden"
                     phone.phones.size == 1 -> phone.phones.first().name
                     else -> "${phone.phones.size} Handys"
-                }) { open("handy") }
+                }) { open("phone") }
 
                 Section("Sidebar")
                 MenuKeyRow()
@@ -191,7 +191,7 @@ fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, star
                 ConfigButton("Fertig", primary = true, onClick = onDismiss)
                 }
               }
-              // Platz, damit eine offene Liste ganz unten nicht abgeschnitten wird
+              // Room so an open list at the very bottom is not cut off
               if (Dropdowns.open != null) Spacer(Modifier.height(240.dp))
             }
         }
@@ -199,7 +199,7 @@ fun ConfigDialog(cfg: LauncherConfig, jf: JellyfinState, seerr: SeerrState, star
     if (seerrLogin) SeerrLoginDialog(seerr, onDismiss = { seerrLogin = false })
 }
 
-/** Untermenü Jellyfin: Adresse ändern, neu per Quick Connect verbinden. */
+/** Submenu Jellyfin: change the address, reconnect via Quick Connect. */
 @Composable
 private fun JellyfinPage(cfg: LauncherConfig, jf: JellyfinState, fr: FocusRequester, onBack: () -> Unit) {
     var url by remember { mutableStateOf(cfg.jellyfinUrl) }
@@ -217,7 +217,7 @@ private fun JellyfinPage(cfg: LauncherConfig, jf: JellyfinState, fr: FocusReques
     ConfigButton("Neu verbinden (Quick Connect)", primary = true) { jf.reconnect() }
 }
 
-/** Untermenü Seerr: Adresse ändern, an- und abmelden. */
+/** Submenu Seerr: change the address, log in and out. */
 @Composable
 private fun SeerrPage(cfg: LauncherConfig, seerr: SeerrState, fr: FocusRequester, onLogin: () -> Unit, onBack: () -> Unit) {
     var url by remember { mutableStateOf(cfg.seerrUrl) }
@@ -232,7 +232,7 @@ private fun SeerrPage(cfg: LauncherConfig, seerr: SeerrState, fr: FocusRequester
     }
 }
 
-/** Untermenü Fernseher: ein Name für AirPlay und die Jellydroid App. */
+/** Submenu TV: one name for AirPlay and the Jellydroid app. */
 @Composable
 private fun NamePage(cfg: LauncherConfig, fr: FocusRequester, onBack: () -> Unit) {
     var name by remember { mutableStateOf(cfg.tvName) }
@@ -242,7 +242,7 @@ private fun NamePage(cfg: LauncherConfig, fr: FocusRequester, onBack: () -> Unit
     ConfigButton("Name übernehmen") { cfg.updateTvName(name); name = cfg.tvName }
 }
 
-/** Untermenü AirPlay: Empfänger an/aus, Code beim Verbinden. */
+/** Submenu AirPlay: receiver on/off, code when connecting. */
 @Composable
 private fun AirPlayPage(cfg: LauncherConfig, fr: FocusRequester, onBack: () -> Unit) {
     PageHeader("AirPlay", onBack, ok = null)
@@ -251,7 +251,7 @@ private fun AirPlayPage(cfg: LauncherConfig, fr: FocusRequester, onBack: () -> U
     ToggleRow("Code beim Verbinden verlangen", cfg.airplayPin) { cfg.updateAirplayPin(it) }
 }
 
-/** Untermenü Handy: QR-Code und Code für die Jellydroid App, verbundene Handys. */
+/** Submenu phone: QR code and code for the Jellydroid app, connected phones. */
 @Composable
 private fun PhonePage(fr: FocusRequester, onBack: () -> Unit) {
     val phone = de.jellydroid.launcher.phone.PhoneRemote
@@ -259,7 +259,7 @@ private fun PhonePage(fr: FocusRequester, onBack: () -> Unit) {
     Section("Jellydroid App")
     Box(Modifier.focusRequester(fr)) { ToggleRow("Verbindung mit Handys", phone.enabled) { phone.updateEnabled(it) } }
     if (phone.enabled) {
-        // Codes gelten nur, solange diese Seite offen ist
+        // Codes are only valid while this page is open
         androidx.compose.runtime.DisposableEffect(Unit) { phone.openPage(); onDispose { phone.closePage() } }
         phone.page?.let { p ->
             val link = remember(p, phone.name) { phone.link(p) }
@@ -289,7 +289,7 @@ private fun PhonePage(fr: FocusRequester, onBack: () -> Unit) {
     }
 }
 
-/** Menü-Taste der Fernbedienung anlernen: OK drücken, dann die gewünschte Taste. */
+/** Learn the Menu key of the remote: press OK, then the desired key. */
 @Composable
 internal fun MenuKeyRow(onLearned: () -> Unit = {}) {
     val context = LocalContext.current
@@ -326,13 +326,13 @@ internal fun MenuKeyRow(onLearned: () -> Unit = {}) {
     }
 }
 
-/** Untermenü Home Assistant: Anmeldung, Raum (über den Fernseher), Türklingel. */
+/** Submenu Home Assistant: login, room (via the TV), doorbell. */
 @Composable
 private fun HomeAssistantPage(fr: FocusRequester, onBack: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { de.jellydroid.launcher.home.HaPrefs(context) }
     val ha = de.jellydroid.launcher.home.HomeAssistant
-    var tick by remember { mutableStateOf(0) } // nach Änderungen neu lesen
+    var tick by remember { mutableStateOf(0) } // re-read after changes
     var qr by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { ha.start(context) }
     @Suppress("UNUSED_EXPRESSION") tick
@@ -366,7 +366,7 @@ private fun HomeAssistantPage(fr: FocusRequester, onBack: () -> Unit) {
 
     if (configured && !qr) {
         Section("Raum")
-        // Auswahl als Aufklappliste: Einträge (id, Name), optional mit „keine“ vorne
+        // Selection as a dropdown: entries (id, name), optionally with "keine" first
         @Composable
         fun dd(key: String, title: String, list: List<Pair<String, String>>, current: String, none: String?, onSet: (String) -> Unit) {
             val entries = (if (none != null) listOf("" to none) else emptyList()) + list
@@ -391,7 +391,7 @@ private fun HomeAssistantPage(fr: FocusRequester, onBack: () -> Unit) {
             val tv = prefs.mediaPlayer
             dd("haRc", "Receiver", ha.mediaPlayers.filter { it.first != tv }, prefs.receiver, if (prefs.receiver.isBlank()) "nicht gewählt" else null) { prefs.setPlayer("receiver", it) }
             if (prefs.receiverAuto && prefs.receiver.isNotBlank()) {
-                // Ein/Aus-Player findet die Zuordnung; nur ohne eindeutigen Treffer wird gewählt
+                // Matching finds the on/off player; it is only selected manually without a unique match
                 if (ha.matchedPower(prefs.receiver) == null) {
                     dd("haRcPw", "Ein/Aus über", ha.powerPlayers().filter { it.first != tv }, prefs.receiverPower, if (prefs.receiverPower.isBlank()) "nicht gewählt" else null) { prefs.setPlayer("receiver_power", it) }
                 }
@@ -403,14 +403,14 @@ private fun HomeAssistantPage(fr: FocusRequester, onBack: () -> Unit) {
     }
 }
 
-// ---------- Bausteine nach der Radius-Regel (außen = innen + Abstand) ----------
-// Fenster 48 · Zeilen 24 (48 hoch) · Knöpfe in Zeilen 16 (32 hoch, 8 vom Rand). Nichts vergrößert sich beim Fokus.
+// ---------- Components following the radius rule (outer = inner + spacing) ----------
+// Window 48 · rows 24 (48 high) · buttons in rows 16 (32 high, 8 from the edge). Nothing grows on focus.
 
 internal val RowShape = RoundedCornerShape(24.dp)
 internal val CtlShape = RoundedCornerShape(16.dp)
 internal val OnText = Color(0xFF0D1220)
 
-/** Zeilenrahmen: 48 hoch, rund, Text 20 vom Rand, Knöpfe rechts 8 vom Rand. Fokus voll Ink. */
+/** Row frame: 48 high, round, text 20 from the edge, buttons on the right 8 from the edge. Focus full ink. */
 @Composable
 internal fun RowFrame(focused: Boolean, modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     Row(
@@ -432,7 +432,7 @@ internal val RowLabel get() = LauncherType.Body.copy(fontSize = 15.sp)
 @Composable
 internal fun rowInk(focused: Boolean) = if (focused) InkInverse else Ink
 
-/** Wertpille in einer Zeile (32 hoch, rund, Display Medium 14). Auf fokussierter Zeile Inv 16 %. */
+/** Value pill in a row (32 high, round, Display Medium 14). On a focused row inverse 16 %. */
 @Composable
 internal fun RowValue(text: String, on: Boolean = false, rowFocused: Boolean = false, minWidth: androidx.compose.ui.unit.Dp = 0.dp) {
     val bg = when {
@@ -459,7 +459,7 @@ internal fun RowValue(text: String, on: Boolean = false, rowFocused: Boolean = f
     }
 }
 
-/** Zeile, die ein Untermenü öffnet: Wert und Pfeil im Kreis. */
+/** Row that opens a submenu: value and arrow in a circle. */
 @Composable
 internal fun NavRow(label: String, value: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
@@ -475,7 +475,7 @@ internal fun NavRow(label: String, value: String, modifier: Modifier = Modifier,
     }
 }
 
-/** Zeile mit Wert, der mit ‹ › verändert wird. */
+/** Row with a value that is changed with ‹ ›. */
 @Composable
 internal fun StepperRow(label: String, value: String, modifier: Modifier = Modifier, onStep: (Int) -> Unit) {
     val interaction = remember { MutableInteractionSource() }
@@ -498,7 +498,7 @@ internal fun StepperRow(label: String, value: String, modifier: Modifier = Modif
     }
 }
 
-/** Zeile mit An/Aus, umschalten mit OK. */
+/** Row with on/off, toggled with OK. */
 @Composable
 internal fun ToggleRow(label: String, on: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
     val interaction = remember { MutableInteractionSource() }
@@ -509,12 +509,12 @@ internal fun ToggleRow(label: String, on: Boolean, modifier: Modifier = Modifier
     }
 }
 
-/** Auswahl-Chip (siehe [SelectChip]). */
+/** Selection chip (see [SelectChip]). */
 @Composable
 private fun Choice(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) =
     SelectChip(text, selected, onClick, modifier)
 
-/** Kasten für Auswahlknöpfe: Rundung 24, Abstand 8. */
+/** Box for selection buttons: rounding 24, spacing 8. */
 @Composable
 private fun ChoiceBox(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Column(
@@ -529,13 +529,13 @@ private fun ChoiceBox(modifier: Modifier = Modifier, content: @Composable () -> 
     ) { content() }
 }
 
-/** Knopf für Aktionen: Textknopf (40 hoch, rund). */
+/** Button for actions: text button (40 high, round). */
 @Composable
 internal fun ConfigButton(text: String, primary: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
     PillButton(text, primary, onClick, modifier.padding(bottom = 8.dp))
 }
 
-/** Kopf der Untermenüs: runder Zurück-Knopf (Symbolknopf 48), Titel, rechts der Verbindungsstatus. */
+/** Header of the submenus: round back button (icon button 48), title, connection status on the right. */
 @Composable
 internal fun PageHeader(title: String, onBack: () -> Unit, ok: Boolean?) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -546,7 +546,7 @@ internal fun PageHeader(title: String, onBack: () -> Unit, ok: Boolean?) {
     }
 }
 
-/** Leuchtende Statuspille, der Punkt pingt alle 3,5 s einmal. */
+/** Glowing status pill, the dot pings once every 3.5 s. */
 @Composable
 private fun StatusPill(ok: Boolean) {
     val c = if (ok) LauncherColors.Ok else Color(0xFFFF6E64)
@@ -608,7 +608,7 @@ internal fun TextInput(label: String, value: String, onChange: (String) -> Unit,
         modifier = modifier
             .padding(bottom = 8.dp)
             .fillMaxWidth()
-            // Hoch und runter verlassen das Feld immer, auch bei Tasten vom Handy: die leitet das Textfeld selbst nicht weiter
+            // Up and down always leave the field, also for keys from the phone: the text field does not pass those on itself
             .onPreviewKeyEvent { e ->
                 val dir = when (e.nativeKeyEvent.keyCode) {
                     AKey.KEYCODE_DPAD_UP -> androidx.compose.ui.focus.FocusDirection.Up

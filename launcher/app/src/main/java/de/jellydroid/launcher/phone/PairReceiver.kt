@@ -12,8 +12,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Kopplung im Installer: er fragt per adb nach QR-Inhalt und Code (installer/launcher-schnittstelle/SCHNITTSTELLE.md).
- * Aufrufen darf nur, wer die Berechtigung DUMP hat, also adb. Antwort: Base64 von JSON als Ergebnis des Broadcasts.
+ * Pairing in the installer: it asks for QR content and code via adb (installer/launcher-interface/INTERFACE.md).
+ * Only callers with the DUMP permission, i.e. adb, may use it. Response: Base64 of JSON as the broadcast result.
  */
 class PairReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -33,7 +33,7 @@ class PairReceiver : BroadcastReceiver() {
         if (isOrderedBroadcast) setResult(1, Base64.encodeToString(o.toString().toByteArray(), Base64.NO_WRAP), null)
     }
 
-    /** QR-Code als Zeilen aus 0 und 1, der Installer zeichnet sie nur noch. */
+    /** QR code as rows of 0 and 1, the installer only has to draw them. */
     private fun qr(text: String): JSONArray {
         val m = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0, mapOf(EncodeHintType.MARGIN to 0))
         return JSONArray((0 until m.height).map { y -> (0 until m.width).joinToString("") { x -> if (m.get(x, y)) "1" else "0" } })

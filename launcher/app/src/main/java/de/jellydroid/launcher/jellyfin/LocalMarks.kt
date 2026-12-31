@@ -6,9 +6,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /**
- * Markierungen, die Jellyfin und Seerr nicht kennen, lokal in den SharedPreferences "marks":
- *  - ausgeblendete Serien (Startseite, Weiterschauen): Jellyfin-Serien-ID
- *  - "Interessiert mich nicht" (Entdecken): "movie:<tmdb>", "tv:<tmdb>" oder "jf:<id>"
+ * Marks that Jellyfin and Seerr do not know, stored locally in the SharedPreferences "marks":
+ *  - hidden series (start page, continue watching): Jellyfin series ID
+ *  - "Interessiert mich nicht" (discover tab): "movie:<tmdb>", "tv:<tmdb>" or "jf:<id>"
  */
 class LocalMarks(context: Context) {
     private val p = context.applicationContext.getSharedPreferences("marks", Context.MODE_PRIVATE)
@@ -28,7 +28,7 @@ class LocalMarks(context: Context) {
 
     fun isHidden(item: MediaItem): Boolean = keysOf(item).any { it in notInterested }
 
-    /** Alle Kennungen eines Titels: derselbe Film kann aus Seerr (TMDB) und aus Jellyfin kommen. */
+    /** All identifiers of a title: the same movie can come from Seerr (TMDB) and from Jellyfin. */
     private fun keysOf(item: MediaItem): List<String> {
         val kind = when (item.type) { "Movie" -> "movie"; "Series" -> "tv"; else -> if (item.seriesId != null) "tv" else "movie" }
         return listOfNotNull(
@@ -38,7 +38,7 @@ class LocalMarks(context: Context) {
         )
     }
 
-    /** Für die Konfiguration: alles wieder einblenden. */
+    /** For the configuration: show everything again. */
     fun reset() {
         hiddenSeries = emptySet(); notInterested = emptySet()
         p.edit().clear().apply()

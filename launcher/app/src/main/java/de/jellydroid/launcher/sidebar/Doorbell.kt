@@ -52,7 +52,7 @@ import de.jellydroid.launcher.ui.DisplayFont
 import de.jellydroid.launcher.ui.TextFont
 import android.view.KeyEvent as AKey
 
-/** Karte oben rechts, wenn es klingelt. Schließt sich nach 30 Sekunden. */
+/** Card at the top right when the doorbell rings. Closes after 30 seconds. */
 @Composable
 fun DoorbellCard(name: String, onClose: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -70,7 +70,7 @@ fun DoorbellCard(name: String, onClose: () -> Unit) {
             for (a in listOf(14f, -12f, 8f, -4f, 0f)) wiggle.animateTo(a, tween(200))
         }
     }
-    // außen 32 = Knöpfe 16 + Abstand 16
+    // outer 32 = buttons 16 + spacing 16
     val shape = RoundedCornerShape(32.dp)
     Column(
         Modifier
@@ -98,20 +98,20 @@ fun DoorbellCard(name: String, onClose: () -> Unit) {
         Box(Modifier.fillMaxWidth().height(2.5.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x1FFFFFFF))) {
             Box(Modifier.fillMaxWidth().height(2.5.dp).graphicsLayer { scaleX = progress.value; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f) }.background(Color(0x9EFFFFFF)))
         }
-        // Knöpfe 12 vom Rand und vom Boden (konzentrisch zur Rundung 32 = 12 + 20)
+        // Buttons 12 from the edge and the bottom (concentric to the rounding 32 = 12 + 20)
         Row(Modifier.fillMaxWidth().bleed(4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (canOpen) BellButton("Tür öffnen", primary = true, Modifier.weight(1f)) {
                 val ok = HomeAssistant.openDoor(context)
                 Toast.makeText(context, if (ok) "Tür geöffnet" else "Keine Verbindung", Toast.LENGTH_SHORT).show()
                 if (ok) onClose()
             }
-            // Fokus nie auf "Tür öffnen": ein OK in einer anderen App darf nicht die Tür öffnen
+            // Never focus "Tür öffnen": an OK in another app must not open the door
             BellButton("Schließen", primary = false, Modifier.weight(1f).focusRequester(first), onClose)
         }
     }
 }
 
-/** Textknopf der Klingel (immer dunkel): 40 hoch, rund, Display Medium 15, Rand 25 %, Fokus voll weiß. */
+/** Text button of the doorbell (always dark): 40 high, round, Display Medium 15, border 25 %, focus full white. */
 @Composable
 internal fun BellButton(label: String, primary: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
@@ -127,7 +127,7 @@ internal fun BellButton(label: String, primary: Boolean, modifier: Modifier, onC
     }
 }
 
-/** Standard-Aktionen der Sidebar, gleich für Overlay und Launcher. */
+/** Default actions of the sidebar, the same for overlay and launcher. */
 class DefaultSidebarActions(private val context: Context, private val close: () -> Unit) : SidebarActions {
     private val sys = SystemActions(context)
     override fun openLauncherConfig() {

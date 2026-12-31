@@ -55,7 +55,7 @@ fun LauncherApp(homePresses: Int, configRequests: Int = 0, setupRequests: Int = 
         de.jellydroid.launcher.jellyfin.SeerrState(de.jellydroid.launcher.jellyfin.SeerrClient(context.applicationContext, cfg.seerrUrl), jf.client, cfg, scope)
     }
     var configOpen by remember { mutableStateOf(false) }
-    // Neue Funktionen einrichten: nach einem Update (mit Version) oder von der Jellydroid App aus
+    // Set up new features: after an update (with version) or from the Jellydroid app
     var setup by remember { mutableStateOf<Pair<Int, String?>?>(null) }
     LaunchedEffect(Unit) {
         de.jellydroid.launcher.update.Updates.takeInstalled(context)?.let { v ->
@@ -66,42 +66,42 @@ fun LauncherApp(homePresses: Int, configRequests: Int = 0, setupRequests: Int = 
     LaunchedEffect(setupRequests) { if (setupRequests > 0) { configOpen = false; setup = setupRequests to null } }
     val search = remember { SearchState() }
     SearchEffects(search, seerr)
-    // Handy-App › Tastatur: ohne Eingabefeld öffnet sich die Suche
+    // Phone app › keyboard: without an input field the search opens
     androidx.compose.runtime.DisposableEffect(search) {
         val f: (String) -> Unit = { search.open = true; search.query = it }
         de.jellydroid.launcher.phone.PhoneCommands.search = f
         onDispose { if (de.jellydroid.launcher.phone.PhoneCommands.search === f) de.jellydroid.launcher.phone.PhoneCommands.search = null }
     }
-    // Zurück schließt die Suche (die Tastatur schließt Android vorher selbst)
+    // Back closes the search (Android closes the keyboard itself before that)
     androidx.activity.compose.BackHandler(enabled = search.open && !search.popup && search.details == null) { search.close() }
     val searchP by androidx.compose.animation.core.animateFloatAsState(if (search.open) 1f else 0f, androidx.compose.animation.core.tween(450), label = "dim")
-    // Sidebar › Einstellungen › Launcher Konfiguration
+    // Sidebar › settings › launcher configuration
     LaunchedEffect(configRequests) { if (configRequests > 0) { de.jellydroid.launcher.sidebar.SidebarController.inApp = null; configOpen = true } }
-    // Design: Dynamisch = tagsüber hell (7 bis 19 Uhr), sonst dunkel; jede Minute prüfen
+    // Theme: dynamic = light during the day (7 to 19 h), otherwise dark; check every minute
     var hour by remember { mutableIntStateOf(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)) }
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(60_000); hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) } }
     Pal.light = when (cfg.theme) {
         de.jellydroid.launcher.data.ThemeMode.LIGHT -> true
         de.jellydroid.launcher.data.ThemeMode.DARK -> false
-        // Dynamisch: 1 Stunde nach Sonnenaufgang bis 1 Stunde vor Sonnenuntergang hell (am gewählten Ort)
+        // Dynamic: light from 1 hour after sunrise until 1 hour before sunset (at the selected place)
         de.jellydroid.launcher.data.ThemeMode.AUTO -> {
-            @Suppress("UNUSED_EXPRESSION") hour // jede Minute neu prüfen
+            @Suppress("UNUSED_EXPRESSION") hour // check again every minute
             val pl = de.jellydroid.launcher.data.Places.all[cfg.place.coerceIn(0, de.jellydroid.launcher.data.Places.all.lastIndex)]
             de.jellydroid.launcher.data.Sun.isDaylight(pl.second, pl.third)
         }
     }
     var heroImage by remember { mutableStateOf<String?>(null) }
     var startHeroImage by remember { mutableStateOf<String?>(null) }
-    var startFocus by remember { mutableStateOf<de.jellydroid.launcher.jellyfin.MediaItem?>(null) } // fokussierte Weiterschauen-Kachel
+    var startFocus by remember { mutableStateOf<de.jellydroid.launcher.jellyfin.MediaItem?>(null) } // focused continue watching tile
     var startSection by remember { mutableIntStateOf(-1) }
     var startDetails by remember { mutableStateOf<de.jellydroid.launcher.jellyfin.MediaItem?>(null) }
     var favOrder by remember { mutableStateOf(repo.savedFavorites()) }
-    var menuFor by remember { mutableStateOf<Pair<AppEntry, Boolean>?>(null) } // App + "aus Favoriten-Reihe"
+    var menuFor by remember { mutableStateOf<Pair<AppEntry, Boolean>?>(null) } // app + "from the favorites row"
     var movingPkg by remember { mutableStateOf<String?>(null) }
     var refocus by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var refocusCounter by remember { mutableIntStateOf(0) }
-    // Fokus nach dem Menü nur einmal zurückgeben. Blieb der Wert stehen, hat sich die Kachel
-    // bei jedem Tabwechsel wieder den Fokus geholt (Fokus sprang z. B. auf Tidal).
+    // Return the focus after the menu only once. If the value stayed, the tile
+    // grabbed the focus again on every tab change (the focus jumped to Tidal, for example).
     LaunchedEffect(refocus) { if (refocus != null) { kotlinx.coroutines.delay(800); refocus = null } }
 
     var tab by remember { mutableIntStateOf(0) }
@@ -111,18 +111,18 @@ fun LauncherApp(homePresses: Int, configRequests: Int = 0, setupRequests: Int = 
     var size by remember { mutableStateOf(IntSize.Zero) }
     var backdrop by remember { mutableStateOf<Bitmap?>(null) }
 
-    // Home-Taste: zurück zur Startseite, Leiste wieder einblenden
+    // Home key: back to the start page, show the bar again
     LaunchedEffect(homePresses) { if (homePresses > 0) { tab = 0; barHidden = false; search.close() } }
 
-    // Apps bei jedem Zurückkehren neu einlesen (neu installierte Apps erscheinen sofort)
+    // Re-read the apps on every return (newly installed apps appear immediately)
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         reloadTick++; jf.refresh(); cfg.reloadExternal()
-        // nach dem eigenen Player: Jellyfin braucht einen Moment für den neuen Stand in Weiterschauen
+        // after the built-in player: Jellyfin needs a moment for the new state in continue watching
         scope.launch { kotlinx.coroutines.delay(2500); jf.refresh() }
     }
     LaunchedEffect(reloadTick) { apps = withContext(Dispatchers.IO) { repo.loadApps() } }
 
-    // Standard-Hintergrund für alle Tabs: grau leuchtendes Schwarz (Titelbilder liegen darüber)
+    // Default background for all tabs: black with a gray glow (hero images lie above it)
     val light = Pal.light
     LaunchedEffect(size, light) {
         if (size.width > 0) backdrop = withContext(Dispatchers.Default) {
@@ -131,8 +131,8 @@ fun LauncherApp(homePresses: Int, configRequests: Int = 0, setupRequests: Int = 
     }
     LaunchedEffect(tab) { barHidden = false; refocus = null }
 
-    // Android TV zentriert fokussierte Kacheln standardmäßig ("Pivot"), dadurch wackelt eine Reihe
-    // beim Hineingehen kurz. Stattdessen nur so weit scrollen, wie nötig ist.
+    // Android TV centers focused tiles by default ("pivot"), which makes a row wobble briefly
+    // when entering it. Instead only scroll as far as necessary.
     androidx.compose.runtime.CompositionLocalProvider(
         androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides MinimalBringIntoView,
     ) {
@@ -151,9 +151,9 @@ fun LauncherApp(homePresses: Int, configRequests: Int = 0, setupRequests: Int = 
                 )
             }
         }
-        // Titelbild blendet weich ein und aus; ohne Bild (Apps, keine Daten) bleibt der Standard-Hintergrund
+        // The hero image fades in and out softly; without an image (apps, no data) the default background stays
         val pageImage = when (tab) { 0 -> startHeroImage; 1 -> heroImage; else -> null }
-        var lastImage by remember { mutableStateOf<String?>(null) } // bleibt beim Ausblenden stehen
+        var lastImage by remember { mutableStateOf<String?>(null) } // stays while fading out
         if (pageImage != null) lastImage = pageImage
         androidx.compose.animation.AnimatedVisibility(
             visible = pageImage != null,
@@ -173,7 +173,7 @@ fun LauncherApp(homePresses: Int, configRequests: Int = 0, setupRequests: Int = 
                 search = search,
                 modifier = Modifier.padding(start = ScreenStart, end = ScreenEnd),
             )
-            // Während der Suche tritt der Inhalt zurück und nimmt keinen Fokus an
+            // During the search the content steps back and takes no focus
             Box(
                 Modifier
                     .fillMaxSize()
@@ -202,7 +202,7 @@ fun LauncherApp(homePresses: Int, configRequests: Int = 0, setupRequests: Int = 
                         onAdd = { tab = 2 },
                         refocus = refocus,
                         hero = {
-                            // Stufe 1 in der ersten Reihe unter dem Banner, Stufe 2 darunter
+                            // Stage 1 in the first row below the banner, stage 2 below that
                             val firstSection = if (jf.continueWatching.isEmpty()) 1 else 0
                             val stage = when { startSection < 0 -> 0; startSection == firstSection -> 1; else -> 2 }
                             StartHero(jf, focused = startFocus, paused = startFocus != null, stage = stage,
@@ -220,7 +220,7 @@ fun LauncherApp(homePresses: Int, configRequests: Int = 0, setupRequests: Int = 
             }
             }
         }
-        // Treffer unter dem Suchfeld (Leiste: 24 dp Abstand oben + 44 dp hoch)
+        // Results below the search field (bar: 24 dp spacing at the top + 44 dp high)
         SearchDropdown(search, Modifier.padding(start = ScreenStart, top = 78.dp))
         if (search.popup) SearchPopup(search)
         search.details?.let { item ->
@@ -241,24 +241,24 @@ fun LauncherApp(homePresses: Int, configRequests: Int = 0, setupRequests: Int = 
                 add(MenuOption("Öffnen") { repo.launch(app) })
                 if (isFav) add(MenuOption("Aus Favoriten entfernen") { save(current - app.packageName) })
                 else add(MenuOption("Zu Favoriten hinzufügen") { save(current + app.packageName) })
-                // ganz unten und nie vorausgewählt (der Fokus startet auf der ersten Option);
-                // Android fragt danach selbst noch einmal nach
+                // at the very bottom and never preselected (the focus starts on the first option);
+                // Android itself asks again after that
                 if (!app.isSystem) add(MenuOption("Deinstallieren") { repo.uninstall(app) })
             }
             AppMenu(app, options, onDismiss = {
-                // (Deinstallieren ist die letzte Option; der Fokus startet immer auf der ersten)
+                // (uninstall is the last option; the focus always starts on the first)
                 menuFor = null
                 refocusCounter++
-                // Nach dem Entfernen gibt es die Kachel nicht mehr; dann bleibt der Fokus beim System
+                // After removal the tile no longer exists; the focus is then left to the system
                 refocus = app.packageName to refocusCounter
             })
         }
         if (configOpen) ConfigDialog(cfg, jf, seerr, onDismiss = { configOpen = false })
-        setup?.let { s -> androidx.compose.runtime.key(s.first) { ConfigDialog(cfg, jf, seerr, start = "einrichten", installed = s.second, onDismiss = { setup = null }) } }
+        setup?.let { s -> androidx.compose.runtime.key(s.first) { ConfigDialog(cfg, jf, seerr, start = "setup", installed = s.second, onDismiss = { setup = null }) } }
         val updates = de.jellydroid.launcher.update.Updates
         if (updates.ask && !configOpen && setup == null && !search.open && startDetails == null) UpdateDialog(onDismiss = { updates.asked(context) })
         if (de.jellydroid.launcher.music.Music.fullscreen) de.jellydroid.launcher.music.MusicFullscreen(onClose = { de.jellydroid.launcher.music.Music.fullscreen = false })
-        // Rückfall, falls die Bedienungshilfe nicht läuft: Sidebar im Launcher selbst
+        // Fallback if the accessibility service is not running: sidebar in the launcher itself
         de.jellydroid.launcher.sidebar.SidebarController.inApp?.let { start ->
             val close = { de.jellydroid.launcher.sidebar.SidebarController.inApp = null }
             val sideActions = remember { de.jellydroid.launcher.sidebar.DefaultSidebarActions(context.applicationContext) { close() } }
@@ -273,25 +273,25 @@ fun LauncherApp(homePresses: Int, configRequests: Int = 0, setupRequests: Int = 
     }
 }
 
-/** Scrollt nur so weit, bis die fokussierte Kachel ganz sichtbar ist (Standardverhalten außerhalb von TV). */
+/** Scrolls only until the focused tile is fully visible (default behavior outside of TV). */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 object MinimalBringIntoView : androidx.compose.foundation.gestures.BringIntoViewSpec
 
 /**
- * Für senkrechte Listen aus Reihen: die fokussierte Kachel rastet so ein, dass darüber die
- * Reihen-Überschrift ([leadPx]) sichtbar bleibt und darunter Titel und Unterzeile Platz haben.
- * So hat es Elias am 17.11. abgenommen.
+ * For vertical lists of rows: the focused tile snaps so that the row heading
+ * ([leadPx]) stays visible above it and title and second line fit below.
+ * This is the approved behavior.
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 class RowTopBringIntoView(private val leadPx: Float) : androidx.compose.foundation.gestures.BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
         val d = offset - leadPx
-        // Kleinste Abweichungen ignorieren (beim waagerechten Durchzappen in derselben Reihe)
+        // Ignore the smallest deviations (when moving horizontally in the same row)
         return if (kotlin.math.abs(d) < 6f) 0f else d
     }
 }
 
-/** Wrapper: senkrecht oben einrasten. Innere Reihen setzen wieder [MinimalBringIntoView]. */
+/** Wrapper: snap vertically to the top. Inner rows set [MinimalBringIntoView] again. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun RowSnapScroll(content: @Composable () -> Unit) {
@@ -300,7 +300,7 @@ fun RowSnapScroll(content: @Composable () -> Unit) {
     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides spec, content = content)
 }
 
-/** Wrapper: waagerecht nur so weit wie nötig scrollen. */
+/** Wrapper: scroll horizontally only as far as necessary. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun MinimalScroll(content: @Composable () -> Unit) {

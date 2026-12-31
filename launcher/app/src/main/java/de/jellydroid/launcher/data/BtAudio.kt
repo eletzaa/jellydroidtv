@@ -12,12 +12,12 @@ import android.content.Context
 import android.content.Intent
 
 /**
- * Audioausgang der Sidebar (V1.20): TV-Lautsprecher oder ein Bluetooth-Gerät (A2DP).
+ * Audio output of the sidebar (V1.20): TV speakers or a Bluetooth device (A2DP).
  *
- * Android 11 erlaubt normalen Apps das Verbinden über den versteckten A2DP-Aufruf `connect`
- * (Reflexion, Berechtigung BLUETOOTH_ADMIN). Ab Android 12 braucht der Aufruf Systemrechte,
- * dann bleibt nur die Bluetooth-Seite von Android ([connect] liefert false).
- * Wann ein Gerät zuletzt verbunden war, merkt sich der Launcher selbst ([SeenReceiver]).
+ * Android 11 lets normal apps connect via the hidden A2DP call `connect`
+ * (reflection, permission BLUETOOTH_ADMIN). From Android 12 on the call needs system rights,
+ * then only Android's Bluetooth page is left ([connect] returns false).
+ * The launcher itself remembers when a device was last connected ([SeenReceiver]).
  */
 @SuppressLint("MissingPermission")
 object BtAudio {
@@ -28,7 +28,7 @@ object BtAudio {
     private fun adapter(context: Context): BluetoothAdapter? =
         runCatching { context.getSystemService(BluetoothManager::class.java)?.adapter }.getOrNull()
 
-    /** Holt den A2DP-Zugang (asynchron); [onReady] läuft, sobald er da ist. */
+    /** Gets the A2DP proxy (asynchronously); [onReady] runs as soon as it is available. */
     fun init(context: Context, onReady: () -> Unit = {}) {
         if (a2dp != null) { onReady(); return }
         val ad = adapter(context) ?: return
@@ -44,13 +44,13 @@ object BtAudio {
 
     private fun connectedRaw(): List<BluetoothDevice> = runCatching { a2dp?.connectedDevices.orEmpty() }.getOrDefault(emptyList())
 
-    /** Das gerade verbundene Bluetooth-Audiogerät oder null (= TV-Lautsprecher). */
+    /** The currently connected Bluetooth audio device or null (= TV speakers). */
     fun current(context: Context): Device? = connectedRaw().firstOrNull()?.let { d ->
         markSeen(context, d.address)
         Device(d.address, nameOf(d), System.currentTimeMillis(), true)
     }
 
-    /** Gekoppelte Audiogeräte, zuletzt verbunden zuerst. */
+    /** Paired audio devices, most recently connected first. */
     fun recent(context: Context, limit: Int = 3): List<Device> {
         val ad = adapter(context) ?: return emptyList()
         val connected = connectedRaw().map { it.address }.toSet()
@@ -62,7 +62,7 @@ object BtAudio {
             .take(limit)
     }
 
-    /** Verbindet [address] und trennt andere Audiogeräte. false = Android lässt es nicht zu. */
+    /** Connects [address] and disconnects other audio devices. false = Android does not allow it. */
     fun connect(context: Context, address: String): Boolean {
         val p = a2dp ?: return false
         val ad = adapter(context) ?: return false
@@ -72,7 +72,7 @@ object BtAudio {
         return call(p, "connect", dev).also { if (it) markSeen(context, address) }
     }
 
-    /** Zurück auf die TV-Lautsprecher: alle Bluetooth-Audiogeräte trennen. */
+    /** Back to the TV speakers: disconnect all Bluetooth audio devices. */
     fun useTv(): Boolean {
         val p = a2dp ?: return true
         return connectedRaw().all { call(p, "disconnect", it) }
@@ -93,14 +93,14 @@ object BtAudio {
         seenPrefs(context).edit().putLong(address, System.currentTimeMillis()).apply()
     }
 
-    /** "heute", "gestern", "vor n Tagen" bzw. leer, wenn unbekannt. */
+    /** "heute", "gestern", "vor n Tagen", or empty if unknown. */
     fun whenText(t: Long): String {
         if (t <= 0L) return ""
         val d = ((System.currentTimeMillis() - t) / 86_400_000L).toInt()
         return when { d < 1 -> "heute"; d == 1 -> "gestern"; else -> "vor $d Tagen" }
     }
 
-    /** Merkt sich jede Bluetooth-Verbindung (für "Zuletzt verbunden"). */
+    /** Remembers every Bluetooth connection (for "Zuletzt verbunden"). */
     class SeenReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action != BluetoothDevice.ACTION_ACL_CONNECTED) return

@@ -8,11 +8,11 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
-    <!-- Erlaubt das Öffnen des Vollbilds, während eine andere App läuft (per adb appops freischaltbar) -->
+    <!-- Allows opening the full screen view while another app is running (can be granted via adb appops) -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <application>
-        <!-- Eigener Prozess: ein Absturz im AirPlay-Teil reißt den Startbildschirm nicht mit. -->
+        <!-- Separate process: a crash in the AirPlay part does not take the home screen down. -->
         <service
             android:name=".AirPlayService"
             android:process=":airplay"

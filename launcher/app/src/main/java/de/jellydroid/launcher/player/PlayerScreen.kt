@@ -104,7 +104,7 @@ import java.util.Locale
 internal val Dim = Color(0xC7FFFFFF)
 private val PanelSurface = Color(0xF0161A24)
 
-/** Ziele, auf die der Fokus gezielt gesetzt wird. */
+/** Targets that the focus is set to explicitly. */
 private enum class F { HIDDEN, PLAY, TIMELINE, SKIP, NEXT_GO, PANEL, SETTINGS_BTN, EPISODES_BTN, BACK }
 
 fun fmt(ms: Long): String {
@@ -119,7 +119,7 @@ internal fun hhmm(t: Long) = SimpleDateFormat("HH:mm", Locale.GERMANY).format(Da
 fun PlayerScreen(c: PlayerController) {
     var ui by remember { mutableStateOf(true) }
     var panel by remember { mutableStateOf<String?>(null) } // "set" | "eps"
-    var view by remember { mutableStateOf<String?>(null) } // Untermenü der Einstellungen
+    var view by remember { mutableStateOf<String?>(null) } // Submenu of the settings
     var cat by remember { mutableStateOf("play") }
     var seek by remember { mutableStateOf<Long?>(null) }
     var seekRep by remember { mutableIntStateOf(0) }
@@ -134,7 +134,7 @@ fun PlayerScreen(c: PlayerController) {
     fun focus(t: F) { wantN++; want = t to wantN }
     LaunchedEffect(want) {
         val w = want ?: return@LaunchedEffect
-        // Ziel kann gerade erst erscheinen: einige Frames lang versuchen, bis es den Fokus meldet
+        // The target may only just appear: try for a few frames until it reports the focus
         repeat(12) {
             withFrameNanos { }
             runCatching { fr.getValue(w.first).requestFocus() }
@@ -162,11 +162,11 @@ fun PlayerScreen(c: PlayerController) {
     fun openPanel(p: String) { panel = p; view = null; focus(F.PANEL) }
     fun closePanel() { de.jellydroid.launcher.ui.Dropdowns.open = null; val p = panel; panel = null; view = null; ui = true; activity++; focus(if (p == "eps") F.EPISODES_BTN else F.SETTINGS_BTN) }
 
-    // Ausblenden nach 4 s ohne Taste, solange es läuft
+    // Hide after 4 s without a key while playing
     LaunchedEffect(activity, ui, panel, seek, c.playing) {
         if (ui && panel == null && seek == null && c.playing) { delay(4000); hideUi() }
     }
-    // Intro-Pille und Nächste-Folge-Karte bekommen den Fokus, wenn die Leiste weg ist
+    // Intro pill and next episode card get the focus when the bar is gone
     LaunchedEffect(introOn) { if (introOn && panel == null && seek == null) focus(F.SKIP) else if (!introOn && focusedOverlay == F.SKIP) focus(if (ui) F.PLAY else F.HIDDEN) }
     LaunchedEffect(nextOn) { if (nextOn && seek == null) focus(F.NEXT_GO) else if (!nextOn && focusedOverlay == F.NEXT_GO) focus(if (ui) F.PLAY else F.HIDDEN) }
     LaunchedEffect(Unit) { focus(F.PLAY) }
@@ -226,7 +226,7 @@ fun PlayerScreen(c: PlayerController) {
             },
     ) {
         Video(c)
-        // Bis das Bild kommt: Hintergrundbild des Titels
+        // Until the picture arrives: backdrop of the title
         if (c.loading && c.positionMs < 500 || c.error != null) {
             item?.image?.let { RemoteImage(it, Modifier.fillMaxSize()) }
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .55f)))
@@ -242,7 +242,7 @@ fun PlayerScreen(c: PlayerController) {
             ),
         )
 
-        // Fokushalter, solange keine Leiste zu sehen ist
+        // Focus holder while no bar is visible
         Box(
             Modifier.size(1.dp).track(F.HIDDEN).focusRequester(fr.getValue(F.HIDDEN))
                 .focusProperties { canFocus = !ui && panel == null }
@@ -314,7 +314,7 @@ fun PlayerScreen(c: PlayerController) {
 
 private fun Modifier.graphicsAlpha(a: Float) = this.graphicsLayer { alpha = a }
 
-/** Bild: SurfaceView (HDR-fähig), eingepasst und mit Zoom 50–200 %. */
+/** Picture: SurfaceView (HDR capable), fitted and with zoom 50–200 %. */
 @Composable
 private fun Video(c: PlayerController) {
     val zoom = PlayerController.ZOOM[c.zoom] / 100f
@@ -407,7 +407,7 @@ private fun BottomBar(
         ) { at, m -> Preview(c, at, m) }
         TimeRow(seek ?: c.positionMs, c.durationMs)
         Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            // Vorige/nächste Folge: kleinere Symbolknöpfe (40) auf der Mittellinie der Reihe
+            // Previous/next episode: smaller icon buttons (40) on the center line of the row
             if (prev != null) IconButton({ c.playPrev() }, size = 40.dp) { de.jellydroid.launcher.ui.PrevTrackIcon(it, Modifier.size(18.dp)) }
             IconButton({ c.jump(-10_000) }, size = 48.dp) { Jump10Icon(it, false, Modifier.size(22.dp)) }
             IconButton({ c.togglePlay() }, track(Modifier, F.PLAY).focusRequester(fr.getValue(F.PLAY)), size = 48.dp) {
@@ -423,7 +423,7 @@ private fun BottomBar(
     }
 }
 
-/** Unter der Zeitleiste: Stelle, „Endet um“ und Rest. */
+/** Below the timeline: position, "Endet um" and time left. */
 @Composable
 internal fun TimeRow(pos: Long, durationMs: Long) {
     val rest = (durationMs - pos).coerceAtLeast(0)
@@ -436,7 +436,7 @@ internal fun TimeRow(pos: Long, durationMs: Long) {
     }
 }
 
-/** Zeitleiste: Ruhe 4 dp, Fokus 8 dp mit Knopf 16; links/rechts spult mit Vorschau, OK springt hin. */
+/** Timeline: idle 4 dp, focus 8 dp with knob 16; left/right seeks with a preview, OK jumps there. */
 @Composable
 internal fun Timeline(
     positionMs: Long, durationMs: Long, seek: Long?, fr: FocusRequester, onSeek: (Boolean, Int) -> Unit, onCommit: () -> Unit, onCancelSeek: () -> Unit, down: FocusRequester, onUp: () -> Unit, track: (Modifier) -> Modifier,
@@ -482,7 +482,7 @@ internal fun Timeline(
         if (seek != null) {
             val x = (w * f).coerceIn(80.dp, (w - 80.dp).coerceAtLeast(80.dp))
             preview(seek, Modifier.layout { m, _ ->
-                // eigene Messung ohne die 24-dp-Höhe der Zeitleiste, sonst wird das Bild zum Schlitz
+                // own measurement without the 24 dp height of the timeline, otherwise the image becomes a slit
                 val p = m.measure(Constraints())
                 layout(0, 0) { p.place(x.roundToPx() - p.width / 2, -12.dp.roundToPx() - 6.dp.roundToPx() - p.height) }
             })
@@ -490,7 +490,7 @@ internal fun Timeline(
     }
 }
 
-/** Vorschau 160 × 90 über dem Knopf: Trickplay-Bild von Jellyfin (falls vorhanden) und die Zeit. */
+/** Preview 160 × 90 above the knob: trickplay image from Jellyfin (if available) and the time. */
 @Composable
 private fun Preview(c: PlayerController, posMs: Long, modifier: Modifier) {
     val item = c.item
@@ -522,11 +522,11 @@ private fun Preview(c: PlayerController, posMs: Long, modifier: Modifier) {
 internal fun PreviewTime(posMs: Long) =
     Text(fmt(posMs), style = androidx.compose.ui.text.TextStyle(fontFamily = DisplayFont, fontWeight = FontWeight.SemiBold, fontSize = 15.sp), color = Color.White)
 
-/** Karte „Nächste Folge“ (wie Klingel: Rundung 32, Innen 16), läuft 10 s und spielt dann weiter. */
+/** "Nächste Folge" card (like the doorbell: rounding 32, inner 16), runs for 10 s and then continues. */
 @Composable
 private fun NextCard(c: PlayerController, ep: Episode, modifier: Modifier, goFr: FocusRequester, upFr: FocusRequester, downFr: FocusRequester, onFocus: (F?) -> Unit, onCredits: () -> Unit) {
     val shape = RoundedCornerShape(32.dp)
-    // Countdown hält an, solange pausiert ist
+    // The countdown stops while paused
     val p = (c.nextElapsedMs / 10_000f).coerceIn(0f, 1f)
     Column(
         modifier.width(300.dp).clip(shape).background(PanelSurface).border(1.dp, Color.White.copy(alpha = .16f), shape).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 12.dp),
@@ -539,11 +539,11 @@ private fun NextCard(c: PlayerController, ep: Episode, modifier: Modifier, goFr:
                 Text("${ep.episodeNo} · ${ep.name}", style = LauncherType.Row.copy(fontSize = 15.sp), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
             }
         }
-        // Ladeleiste über den Knöpfen (wie die Klingel)
+        // Progress bar above the buttons (like the doorbell)
         Box(Modifier.fillMaxWidth().height(2.5.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = .12f))) {
             Box(Modifier.fillMaxHeight().fillMaxWidth(p).background(Color.White.copy(alpha = .62f)))
         }
-        // Knöpfe 12 vom Rand und vom Boden (32 = 12 + 20)
+        // Buttons 12 from the edge and the bottom (32 = 12 + 20)
         Row(Modifier.fillMaxWidth().bleed(4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PillButton("Jetzt ansehen", primary = true, fill = true, onClick = { c.playNext() }, modifier = Modifier.weight(1f).focusRequester(goFr).onFocusChanged { if (it.isFocused) onFocus(F.NEXT_GO) }.focusProperties { up = upFr; down = downFr })
             PillButton("Abspann", primary = false, fill = true, onClick = onCredits, modifier = Modifier.weight(1f).onFocusChanged { if (it.isFocused) onFocus(F.NEXT_GO) }.focusProperties { up = upFr; down = downFr })
@@ -588,7 +588,7 @@ private fun PerfBox(c: PlayerController, modifier: Modifier) {
     }
 }
 
-// ---------- Seitenfeld: Folgen ----------
+// ---------- Side panel: episodes ----------
 
 @Composable
 private fun EpisodesPanel(c: PlayerController, first: FocusRequester, onPlay: (String) -> Unit) {
@@ -607,14 +607,14 @@ private fun EpisodesPanel(c: PlayerController, first: FocusRequester, onPlay: (S
     var wasOpen by remember { mutableStateOf(false) }
     LaunchedEffect(open) { if (open) wasOpen = true else if (wasOpen) { wasOpen = false; repeat(3) { withFrameNanos { }; runCatching { pill.requestFocus() } } } }
     Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(16.dp)) {
-        // Oben nur die Staffel-Pille (48 hoch, Display 600 18, Pfeil im Kreis 32); die Liste überlagert die Folgen
+        // Only the season pill at the top (48 high, Display 600 18, arrow in a circle 32); the list overlays the episodes
         Box(Modifier.padding(bottom = 12.dp).zIndex(if (open) 5f else 0f)) {
             SeasonPill(
                 "Staffel $season", open,
                 Modifier.fillMaxWidth().focusRequester(pill)
                     .then(if (seasons.size <= 1 || item.id !in eps.map { it.id }) Modifier.focusRequester(first) else Modifier)
                     .onPreviewKeyEvent { e ->
-                        // offen: runter in die Liste, sonst nirgendwohin
+                        // open: down into the list, otherwise nowhere
                         if (!open || e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                         when (e.nativeKeyEvent.keyCode) {
                             AKey.KEYCODE_DPAD_UP, AKey.KEYCODE_DPAD_LEFT, AKey.KEYCODE_DPAD_RIGHT -> true
@@ -670,7 +670,7 @@ private fun EpisodesPanel(c: PlayerController, first: FocusRequester, onPlay: (S
     }
 }
 
-/** Aufklapp-Pille (wie die Raumwahl der Sidebar): 48 hoch, rund, Ink 10 % + Rand 25 %, Fokus voll. */
+/** Dropdown pill (like the room selection of the sidebar): 48 high, round, ink 10 % + border 25 %, focus full. */
 @Composable
 private fun SeasonPill(text: String, open: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
@@ -691,7 +691,7 @@ private fun SeasonPill(text: String, open: Boolean, modifier: Modifier, onClick:
     }
 }
 
-// ---------- Seitenfeld: Einstellungen ----------
+// ---------- Side panel: settings ----------
 
 private val SUBSIZE = listOf("Klein", "Mittel", "Groß")
 private val CHAN = listOf("Original", "5.1", "Stereo")
@@ -710,7 +710,7 @@ private fun SettingsPanel(c: PlayerController, view: String?, cat: String, first
                 Text(t, style = LauncherType.Headline.copy(fontSize = 20.sp, lineHeight = 24.sp), color = Color.White)
             }
         }
-        // Aufklappliste wie in der Konfiguration, die Liste über die volle Breite des Seitenfelds
+        // Dropdown list as in the configuration, the list spans the full width of the side panel
         @Composable
         fun DD(key: String, label: String, options: List<String>, current: Int, modifier: Modifier = Modifier, onPick: (Int) -> Unit) =
             de.jellydroid.launcher.ui.DropdownRow(key, label, options, current, modifier, fullWidth = true, onPick = onPick)
@@ -757,7 +757,7 @@ private fun SettingsPanel(c: PlayerController, view: String?, cat: String, first
                         "Wiedergabe" to if (src.directPlay) "Direct Play" else "Transcoding",
                         "Datei" to src.fileName,
                     ).filter { it.second.isNotBlank() }
-                    // Jede Zeile einzeln fokussierbar (Fokus voll Ink, Radius 12), das Seitenfeld scrollt mit
+                    // Every row focusable on its own (focus full ink, radius 12), the side panel scrolls along
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         kv.forEachIndexed { i, (a, b) -> InfoRow(a, b, last = i == kv.lastIndex, modifier = if (i == 0) Modifier.focusRequester(first) else Modifier) }
                     }
@@ -772,8 +772,8 @@ private fun SettingsPanel(c: PlayerController, view: String?, cat: String, first
             }
             else -> {
                 Text("Einstellungen", style = LauncherType.Headline.copy(fontSize = 20.sp, lineHeight = 24.sp), color = Color.White, modifier = Modifier.padding(start = 8.dp, top = 10.dp, bottom = 12.dp))
-                // Eine Liste (ohne Chips): Qualität, Audio, Untertitel, Zoom, Sleeptimer, Leistungsanzeige, Dateiinfo
-                // Qualität direkt als Aufklappliste (kein Untermenü)
+                // One list (no chips): quality, audio, subtitles, zoom, sleep timer, performance overlay, file info
+                // Quality directly as a dropdown (no submenu)
                 DD("pQual", "Qualität", c.qualities().map { it.label }, c.quality, Modifier.focusRequester(first)) { c.chooseQuality(it) }
                 val a = src?.audio?.firstOrNull { it.index == c.audioIndex }
                 de.jellydroid.launcher.ui.NavRow("Audio", (a?.language ?: a?.label ?: "–").replaceFirstChar { it.uppercase() }.take(14)) { onView("audio") }
@@ -786,12 +786,12 @@ private fun SettingsPanel(c: PlayerController, view: String?, cat: String, first
                 de.jellydroid.launcher.ui.NavRow("Dateiinfo", "") { onView("info") }
             }
         }
-        // Offene Liste ragt über das letzte Feld hinaus: Platz zum Mitscrollen
+        // An open list extends beyond the last field: room to scroll along
         if (de.jellydroid.launcher.ui.Dropdowns.open != null) Spacer(Modifier.height(240.dp))
     }
 }
 
-/** Zeile der Dateiinfo: einzeln fokussierbar, Fokus voll Ink (Radius 12), Bezeichnung dann 62 %. */
+/** Row of the file info: focusable on its own, focus full ink (radius 12), label then 62 %. */
 @Composable
 private fun InfoRow(label: String, value: String, last: Boolean, modifier: Modifier = Modifier) {
     val interaction = remember { MutableInteractionSource() }
@@ -822,7 +822,7 @@ private fun sleepLabel(s: Sleep, series: Boolean): String {
     }
 }
 
-/** Auswahlzeile: wie eine Zeile der Konfiguration, die gewählte ist grün (wie der Auswahl-Chip). */
+/** Selection row: like a configuration row, the selected one is green (like the selection chip). */
 @Composable
 private fun OptionRow(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }

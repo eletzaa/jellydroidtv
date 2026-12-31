@@ -20,7 +20,7 @@ import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** Kleiner Bildlader mit Speicher-Cache, damit keine weitere Bibliothek nötig ist. */
+/** Small image loader with a memory cache so no further library is needed. */
 object ImageCache {
     private val cache = object : LruCache<String, ImageBitmap>(48 * 1024 * 1024) {
         override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4

@@ -82,15 +82,15 @@ import de.jellydroid.launcher.jellyfin.RemoteImage
 val WatchTileWidth = 264.dp
 val MediaTileWidth = 200.dp
 
-/** Hintergrundbild des Titelbilds, hinter der ganzen Oberfläche (folgt der fokussierten Kachel). */
+/** Backdrop of the hero, behind the whole UI (follows the focused tile). */
 @Composable
 fun HeroBackdrop(url: String?) {
     Box(Modifier.fillMaxSize()) {
-        // Weiche Überblendung beim Wechsel (Bilder werden vorab geladen, siehe DiscoverScreen)
+        // Soft crossfade when changing (images are preloaded, see DiscoverScreen)
         Crossfade(targetState = url, animationSpec = tween(900), label = "backdrop") { u ->
             RemoteImage(u, Modifier.fillMaxSize())
         }
-        // Verläufe im Grundton des Designs (dunkel bzw. hell), damit die Schrift lesbar bleibt
+        // Gradients in the base tone of the theme (dark or light) so the text stays readable
         val b = Base
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to b.copy(alpha = .95f), 0.45f to b.copy(alpha = .6f), 1f to b.copy(alpha = .13f))))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to b.copy(alpha = .53f), 0.3f to Color.Transparent, 0.62f to b.copy(alpha = .8f), 1f to b)))
@@ -106,18 +106,18 @@ fun DiscoverScreen(
     onScrolledDown: (Boolean) -> Unit,
 ) {
     val context = LocalContext.current
-    var hero by remember { mutableStateOf<Pair<MediaItem, String>?>(null) } // fokussierte Kachel + Reihe
+    var hero by remember { mutableStateOf<Pair<MediaItem, String>?>(null) } // focused tile + row
     var details by remember { mutableStateOf<MediaItem?>(null) }
     var showLogin by remember { mutableStateOf(false) }
     var rowsFocused by remember { mutableStateOf(false) }
     var focusedRow by remember { mutableIntStateOf(0) }
     val lastVertical = remember { longArrayOf(0L) }
     val scroll = rememberScrollState()
-    // Die Leiste bleibt auf Entdecken immer sichtbar; das Titelbild steht fest, nur die Reihen scrollen.
+    // The bar always stays visible on the discover tab; the hero is fixed, only the rows scroll.
     LaunchedEffect(Unit) { onScrolledDown(false); jf.refresh(); seerr.refresh() }
-    // Konfiguration geändert: Reihen neu laden
+    // Configuration changed: reload rows
     LaunchedEffect(cfg.version) { seerr.refresh() }
-    // „Interessiert mich nicht“ (lokal gemerkt) blendet Titel überall auf Entdecken aus
+    // "Interessiert mich nicht" (stored locally) hides titles everywhere on the discover tab
     val marks = jf.marks
     fun List<MediaItem>.visible() = if (marks == null || marks.notInterested.isEmpty()) this else filter { !marks.isHidden(it) }
     val popularItems = (if (seerr.loggedIn && seerr.popular.isNotEmpty()) seerr.popular else jf.popular).visible()
@@ -133,18 +133,18 @@ fun DiscoverScreen(
                     onPlay = { primaryAction(context, it, jf, seerr) },
                     onDetails = { details = it },
                     onHeroImage = onHeroImage,
-                    // erste Reihe = kompakt, ab der zweiten Reihe ist der Banner ganz weg
+                    // first row = compact, from the second row on the banner is gone
                     stage = if (!rowsFocused) 0 else if (focusedRow == 0) 1 else 2,
                 )
-                // Reihen rasten oben ein, damit Überschrift, Kachel und Titel immer ganz sichtbar sind
+                // Rows snap to the top so heading, tile and title are always fully visible
                 val fadeTop by remember { derivedStateOf { scroll.value > 0 } }
                 Box(Modifier.fillMaxWidth().weight(1f).fadeEdges(top = if (fadeTop) 24.dp else 0.dp)) { RowSnapScroll {
                 Column(
                     Modifier
                         .fillMaxSize()
                         .onFocusChanged { rowsFocused = it.hasFocus }
-                        // Gegen „Doppelsprünge“: solange die Reihe noch einrastet, zählt ein weiterer
-                        // Druck nach oben/unten nicht (der Fernseher meldet bei Ruckeln oft zwei Drücke).
+                        // Against double jumps: while the row is still snapping, another press
+                        // up/down does not count (when stuttering, the TV often reports two presses).
                         .onPreviewKeyEvent { e ->
                             val code = e.nativeKeyEvent.keyCode
                             if (e.type != KeyEventType.KeyDown || (code != android.view.KeyEvent.KEYCODE_DPAD_DOWN && code != android.view.KeyEvent.KEYCODE_DPAD_UP)) return@onPreviewKeyEvent false
@@ -153,9 +153,9 @@ fun DiscoverScreen(
                         }
                         .verticalScroll(scroll),
                 ) {
-                    // null als Reihe = Hinweis „Seerr verbinden“.
-                    // Mit Seerr: Beliebt + Genres aus TMDB (Mediathek und Anfragen gemischt, Gesehenes raus).
-                    // Ohne Seerr: wie bisher nur die eigene Mediathek.
+                    // null as a row = "Seerr verbinden" hint.
+                    // With Seerr: popular + genres from TMDB (library and requests mixed, watched titles removed).
+                    // Without Seerr: only the own library.
                     val rows: List<Triple<String, String, List<MediaItem>>?> = buildList {
                         if (seerr.loggedIn) {
                             if (popularItems.isNotEmpty()) add(Triple("Beliebt", "Gerade gefragt", popularItems))
@@ -177,7 +177,7 @@ fun DiscoverScreen(
                                 onFocus = { hero = it to row.first }, onClick = { details = it }, fadeEdge = false)
                         }
                     }
-                    // Platz unten, damit auch die letzte Reihe oben einrasten kann
+                    // Room at the bottom so the last row can snap to the top too
                     Spacer(Modifier.height(300.dp))
                 }
                 } }
@@ -220,7 +220,7 @@ private fun SeerrConnectRow(onConnect: () -> Unit) {
     }
 }
 
-/** Einmalige Seerr-Anmeldung mit Jellyfin-Benutzer und Passwort. Gespeichert wird nur die Sitzung. */
+/** One-time Seerr login with Jellyfin user and password. Only the session is stored. */
 @Composable
 fun SeerrLoginDialog(seerr: SeerrState, onDismiss: () -> Unit) {
     var user by remember { mutableStateOf("") }
@@ -228,8 +228,8 @@ fun SeerrLoginDialog(seerr: SeerrState, onDismiss: () -> Unit) {
     val fr = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { fr.requestFocus() } }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        // Oben angedockt und flach (Felder nebeneinander), damit das Fenster über der Bildschirmtastatur
-        // ganz sichtbar bleibt; die Tastatur belegt am TV etwa die untere Hälfte.
+        // Docked at the top and flat (fields side by side) so the window stays fully visible above
+        // the on-screen keyboard, which covers about the lower half on the TV.
         Box(Modifier.fillMaxSize().background(Color(0x99000000)), contentAlignment = Alignment.TopCenter) {
             val shape = RoundedCornerShape(26.dp)
             Column(
@@ -248,7 +248,7 @@ fun SeerrLoginDialog(seerr: SeerrState, onDismiss: () -> Unit) {
                 Spacer(Modifier.height(14.dp))
                 val passFr = remember { FocusRequester() }
                 val submit = { if (!seerr.busy && user.isNotBlank() && pass.isNotEmpty()) seerr.login(user, pass, onDismiss) }
-                // Tastatur: ✓ im Benutzernamen springt zum Passwort, ✓ im Passwort meldet an
+                // Keyboard: ✓ in the user name jumps to the password, ✓ in the password logs in
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     Box(Modifier.weight(1f)) {
                         LoginField("Benutzername", user, { user = it }, password = false, modifier = Modifier.focusRequester(fr),
@@ -337,7 +337,7 @@ private fun ConnectPanel(code: String?, error: String?, onStart: () -> Unit) {
             Text("Der Fernseher wartet auf deine Bestätigung …", style = LauncherType.Body, color = InkDim)
         }
         Spacer(Modifier.height(18.dp))
-        // Immer derselbe Knopf, damit der Fokus beim Wechsel nicht verloren geht
+        // Always the same button so the focus is not lost when it changes
         PillButton(
             when { code != null -> "Neuen Code holen"; error != null -> "Erneut versuchen"; else -> "Code anzeigen" },
             primary = true, onClick = onStart, modifier = Modifier.focusRequester(fr),
@@ -347,7 +347,7 @@ private fun ConnectPanel(code: String?, error: String?, onStart: () -> Unit) {
 
 private const val HERO_INTERVAL_MS = 10_000
 
-/** Beschriftung des Hauptknopfs: Seerr-Titel ohne Jellyfin-Kopie werden angefragt statt abgespielt. */
+/** Label of the main button: Seerr titles without a Jellyfin copy are requested instead of played. */
 fun playLabelFor(item: MediaItem): String = when {
     item.service != null -> "▶  In ${de.jellydroid.launcher.data.Services.byKey(item.service)?.name ?: "App"} öffnen"
     item.isSeerr && item.jellyfinId == null -> if ((item.seerrMediaStatus ?: 1) <= 1) "＋  Anfragen" else "◷  Angefragt"
@@ -355,7 +355,7 @@ fun playLabelFor(item: MediaItem): String = when {
     else -> "▶  Abspielen"
 }
 
-/** Hauptaktion passend zu [playLabelFor]. */
+/** Main action matching [playLabelFor]. */
 fun primaryAction(context: android.content.Context, item: MediaItem, jf: JellyfinState, seerr: SeerrState?) {
     when {
         item.service != null -> seerr?.openService(context, item)
@@ -367,9 +367,9 @@ fun primaryAction(context: android.content.Context, item: MediaItem, jf: Jellyfi
 }
 
 /**
- * Banner mit Durchlauf (Entdecken und Startseite): bis zu 6 Titel mit Hintergrundbild,
- * Wechsel alle 10 s mit Überblendung. [focused] (fokussierte Kachel) hat Vorrang, solange [paused].
- * Rechts neben „Details“ lassen sich die Punkte anwählen und mit ‹ › manuell durchklicken.
+ * Banner with rotation (discover tab and start page): up to 6 titles with a backdrop,
+ * changing every 10 s with a crossfade. [focused] (focused tile) takes precedence while [paused].
+ * To the right of "Details" the dots can be selected and stepped through manually with ‹ ›.
  */
 @Composable
 fun FeaturedHero(
@@ -380,20 +380,20 @@ fun FeaturedHero(
     onPlay: (MediaItem) -> Unit,
     onDetails: (MediaItem) -> Unit,
     onHeroImage: (String?) -> Unit,
-    stage: Int = 0, // 0 = voll, 1 = kompakt, 2 = ausgeblendet
-    onComplete: ((MediaItem) -> Unit)? = null, // nur Startseite: „Abschließen“
+    stage: Int = 0, // 0 = full, 1 = compact, 2 = hidden
+    onComplete: ((MediaItem) -> Unit)? = null, // start page only: "Abschließen"
 ) {
     val featured = remember(items) { items.filter { it.backdropImage != null }.ifEmpty { items }.take(6) }
     var index by remember(featured) { mutableIntStateOf(0) }
     val progress = remember { Animatable(0f) }
-    var restart by remember { mutableIntStateOf(0) } // manuelles Blättern startet den Balken neu
+    var restart by remember { mutableIntStateOf(0) } // manual paging restarts the bar
     val scope = rememberCoroutineScope()
     LaunchedEffect(featured, paused, restart) {
         if (featured.size < 2 || paused) return@LaunchedEffect
         while (true) {
-            // nächstes Bild schon laden, damit die Überblendung sofort sitzt
+            // load the next image already so the crossfade is ready immediately
             featured[(index + 1) % featured.size].backdropImage?.let { ImageCache.load(it) }
-            // nach einer Pause (Fokus in den Reihen) läuft der Balken vom alten Stand weiter
+            // after a pause (focus in the rows) the bar continues from where it was
             val rest = (HERO_INTERVAL_MS * (1f - progress.value)).toInt().coerceAtLeast(1)
             progress.animateTo(1f, tween(rest, easing = LinearEasing))
             progress.snapTo(0f)
@@ -401,8 +401,8 @@ fun FeaturedHero(
         }
     }
     val carousel = featured.getOrNull(index)?.let { it to eyebrow }
-    // Beim schnellen Durchklicken nicht bei jeder Kachel Bild und Text überblenden:
-    // erst wenn der Fokus kurz liegen bleibt (das war der Hauptgrund fürs Ruckeln auf Entdecken).
+    // When moving quickly, do not crossfade image and text for every tile:
+    // only once the focus rests briefly (that was the main cause of stuttering on the discover tab).
     var settled by remember { mutableStateOf(focused) }
     LaunchedEffect(focused?.first?.id) {
         if (focused != null && settled != null) kotlinx.coroutines.delay(260)
@@ -448,10 +448,10 @@ private fun Hero(
     stage: Int,
     onComplete: (() -> Unit)? = null,
 ) {
-    // Zwei Stufen beim Runterscrollen: 1 = kompakt (Titel, graue Zeile, Knöpfe), 2 = ganz weg.
-    // Feste Höhen je Stufe, damit nichts springt; der Übergang ist animiert.
+    // Two stages when scrolling down: 1 = compact (title, gray line, buttons), 2 = gone.
+    // Fixed heights per stage so nothing jumps; the transition is animated.
     val height by animateDpAsState(when (stage) { 0 -> 212.dp; 1 -> 136.dp; else -> 0.dp }, appleSpring(), label = "heroH")
-    // auch in Stufe 2 bleibt Abstand zur Leiste, die oberste Reihe liegt nie bündig an
+    // there is spacing to the bar in stage 2 as well, the top row never sits flush
     val top by animateDpAsState(if (stage >= 2) 26.dp else 22.dp, appleSpring(), label = "heroTop")
     val alpha by animateFloatAsState(if (stage >= 2) 0f else 1f, tween(250), label = "heroA")
     Column(
@@ -459,7 +459,7 @@ private fun Hero(
             .padding(top = top)
             .height(height)
             .graphicsLayer { this.alpha = alpha; clip = true }
-            // Seitenrand erst innerhalb des Ausschnitts, sonst wird der vergrößerte Fokus-Knopf links abgeschnitten
+            // Side margin only inside the clip, otherwise the enlarged focus button is cut off on the left
             .padding(start = ScreenStart, end = ScreenEnd),
     ) {
         Crossfade(targetState = shown, animationSpec = tween(600), label = "hero", modifier = Modifier.weight(1f)) { s ->
@@ -482,7 +482,7 @@ private fun Hero(
                         modifier = Modifier.widthIn(max = 480.dp),
                     )
                 } else {
-                    // kompakt: bei Folgen "S1 · F3 · Episodentitel", sonst Jahr · Dauer · Genre
+                    // compact: for episodes "S1 · F3 · episode title", otherwise year · duration · genre
                     item.subtitle?.let {
                         Text(it, style = LauncherType.Body, color = Ink.copy(alpha = .6f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
@@ -505,7 +505,7 @@ private fun Hero(
     }
 }
 
-/** Punkte wie bei Android TV: der laufende Titel ist ein breiter Balken, der sich in 10 s füllt. */
+/** Dots as on Android TV: the current title is a wide bar that fills in 10 s. */
 @Composable
 private fun CarouselDots(count: Int, active: Int, progress: () -> Float, dimmed: Boolean, onStep: (Int) -> Boolean) {
     val interaction = remember { MutableInteractionSource() }
@@ -518,7 +518,7 @@ private fun CarouselDots(count: Int, active: Int, progress: () -> Float, dimmed:
             .clip(shape)
             .background(Ink.copy(alpha = if (focused) .18f else 0f))
             .border(1.dp, Ink.copy(alpha = if (focused) .6f else 0f), shape)
-            // ‹ › blättern; links am ersten Punkt geht der Fokus zurück zu „Details“
+            // ‹ › pages; left on the first dot returns the focus to "Details"
             .onPreviewKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (e.nativeKeyEvent.keyCode) {
@@ -571,7 +571,7 @@ private fun MetaLine(item: MediaItem, tech: List<String> = emptyList()) {
     }
 }
 
-/** Bild und Ton als schmale Rahmen-Etiketten, z. B. 4K · Dolby Vision · Dolby Atmos · 7.1. */
+/** Video and audio as narrow outlined labels, e.g. 4K · Dolby Vision · Dolby Atmos · 7.1. */
 @Composable
 private fun TechLine(tags: List<String>) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -601,7 +601,7 @@ fun MediaRow(
     tileWidth: Dp,
     onFocus: (MediaItem) -> Unit,
     onClick: (MediaItem) -> Unit,
-    focusId: String? = null, // diese Kachel holt sich einmal den Fokus (z. B. nach „Abschließen“)
+    focusId: String? = null, // this tile grabs the focus once (e.g. after "Abschließen")
     fadeEdge: Boolean = true,
 ) {
     Row(Modifier.padding(start = ScreenStart, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -610,12 +610,12 @@ fun MediaRow(
     }
     val state = androidx.compose.foundation.lazy.rememberLazyListState()
     val scope = rememberCoroutineScope()
-    // Fällt die erste Kachel weg (Abschließen), bleibt die Reihe sonst um den Rand verschoben
+    // If the first tile disappears ("Abschließen"), the row would otherwise stay shifted by the margin
     LaunchedEffect(items.firstOrNull()?.id) { state.scrollToItem(0) }
     MinimalScroll {
     LazyRow(
         state = state,
-        // Auf Entdecken blendet der Container einmal für alle Reihen aus (eine Ebene statt zehn)
+        // On the discover tab the container fades once for all rows (one layer instead of ten)
         modifier = Modifier.fillMaxWidth().then(if (fadeEdge) Modifier.fadeRightEdge() else Modifier),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(start = ScreenStart, end = ScreenEnd + 96.dp, top = 12.dp, bottom = 16.dp),
@@ -623,7 +623,7 @@ fun MediaRow(
         itemsIndexed(items, key = { _, it -> it.id }) { i, item ->
             MediaTile(item, tileWidth,
                 onFocus = {
-                    // erste Kachel: Reihe ganz an den Anfang, damit sie bündig mit den Favoriten steht
+                    // first tile: scroll the row to its start so it lines up with the favorites
                     if (i == 0 && state.firstVisibleItemScrollOffset != 0) scope.launch { state.animateScrollToItem(0) }
                     onFocus(item)
                 },
@@ -658,7 +658,7 @@ private fun MediaTile(item: MediaItem, width: Dp, onFocus: () -> Unit, onClick: 
         ) {
             RemoteImage(item.landscapeImage, Modifier.fillMaxSize())
             item.progress?.let { p ->
-                // liegt auf dem Bild, deshalb in beiden Designs weiß
+                // lies on the image, so white in both themes
                 Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(10.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = .35f))) {
                     Box(Modifier.fillMaxHeight().fillMaxWidth(p).background(Color.White))
                 }
@@ -666,8 +666,8 @@ private fun MediaTile(item: MediaItem, width: Dp, onFocus: () -> Unit, onClick: 
         }
         Spacer(Modifier.height(7.dp))
         Text(item.title, style = LauncherType.Tile, color = Ink.copy(alpha = if (focused) 1f else .8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        // Unterzeile immer gleich hoch (auch leer): sonst ändert sich die Reihenhöhe beim
-        // Durchzappen und der Bildschirm wackelt senkrecht
+        // Second line always the same height (even empty): otherwise the row height changes while
+        // moving through it and the screen wobbles vertically
         Text(item.subtitle ?: "", style = LauncherType.Body.copy(fontSize = 11.sp, lineHeight = 14.sp), color = Ink.copy(alpha = .55f), maxLines = 1, minLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -680,7 +680,7 @@ fun DetailDialog(
     onTrailer: (String) -> Unit,
     onComplete: (() -> Unit)? = null,
     jf: JellyfinState? = null,
-    /** Weitere Knöpfe in derselben Reihe (Markierungen wie „Serie ausblenden“). */
+    /** More buttons in the same row (marks like "Serie ausblenden"). */
     actions: List<Pair<String, () -> Unit>> = emptyList(),
 ) {
     var tech by remember(item.id) { mutableStateOf<List<String>>(emptyList()) }
@@ -729,7 +729,7 @@ fun DetailDialog(
 }
 
 
-/** Startseite oben: Banner mit Durchlauf über alles, was du gerade schaust. */
+/** Top of the start page: banner rotating through everything currently being watched. */
 @Composable
 fun StartHero(jf: JellyfinState, focused: MediaItem?, paused: Boolean, stage: Int, onDetails: (MediaItem) -> Unit, onHeroImage: (String?) -> Unit) {
     val context = LocalContext.current
@@ -751,11 +751,11 @@ fun StartHero(jf: JellyfinState, focused: MediaItem?, paused: Boolean, stage: In
     )
 }
 
-/** Weiterschauen für die Startseite: große Kacheln, der Banner folgt dem Fokus, Klick öffnet Details. */
+/** Continue watching for the start page: large tiles, the banner follows the focus, a click opens the details. */
 @Composable
 fun ContinueWatchingRow(jf: JellyfinState, onFocusItem: (MediaItem?) -> Unit, details: MediaItem?, onDetails: (MediaItem?) -> Unit) {
     val context = LocalContext.current
-    var focusAfter by remember { mutableStateOf<String?>(null) } // Kachel, die nach „Abschließen“ den Fokus bekommt
+    var focusAfter by remember { mutableStateOf<String?>(null) } // Tile that gets the focus after "Abschließen"
     if (jf.status == JellyfinStatus.Ready && jf.continueWatching.isNotEmpty()) {
         Column(Modifier.onFocusChanged { if (!it.hasFocus) onFocusItem(null) }) {
             MediaRow("Weiterschauen", "Jellyfin", jf.continueWatching, WatchTileWidth,
@@ -778,7 +778,7 @@ fun ContinueWatchingRow(jf: JellyfinState, onFocusItem: (MediaItem?) -> Unit, de
                 "⊘  Serie ausblenden" to { onDetails(null); jf.hideSeries(context, item) },
             ),
             onComplete = {
-                // nächste Kachel merken (sonst die davor), bevor die abgeschlossene verschwindet
+                // remember the next tile (otherwise the previous one) before the finished one disappears
                 val list = jf.continueWatching
                 val i = list.indexOfFirst { it.id == item.id }
                 focusAfter = (list.getOrNull(i + 1) ?: list.getOrNull(i - 1))?.id

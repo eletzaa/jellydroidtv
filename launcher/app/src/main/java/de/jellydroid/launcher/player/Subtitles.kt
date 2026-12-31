@@ -1,11 +1,11 @@
 package de.jellydroid.launcher.player
 
-/** Ein Untertitel aus einer SRT-Datei. */
+/** A subtitle from an SRT file. */
 data class SubLine(val startMs: Long, val endMs: Long, val text: String)
 
 /**
- * Liest SRT. Der Player zeichnet Text-Untertitel selbst, damit Größe und Verschiebung (±100 ms)
- * in beide Richtungen gehen, bei Direct Play wie beim Umrechnen.
+ * Reads SRT. The player draws text subtitles itself so size and offset (±100 ms)
+ * work in both directions, with direct play as well as transcoding.
  */
 object Srt {
     private val time = Regex("""(\d+):(\d{2}):(\d{2})[,.](\d{1,3})\s*-->\s*(\d+):(\d{2}):(\d{2})[,.](\d{1,3})""")
@@ -28,10 +28,10 @@ object Srt {
         return out
     }
 
-    /** Text, der zur Zeit [posMs] sichtbar ist (mehrere Zeilen untereinander). */
+    /** Text visible at [posMs] (several lines below each other). */
     fun at(list: List<SubLine>, posMs: Long): String? {
         if (list.isEmpty()) return null
-        // Binärsuche auf den letzten Eintrag, der vor posMs beginnt, dann rückwärts überlappende sammeln
+        // Binary search for the last entry starting before posMs, then collect overlapping ones backwards
         var lo = 0; var hi = list.size - 1; var idx = -1
         while (lo <= hi) { val mid = (lo + hi) / 2; if (list[mid].startMs <= posMs) { idx = mid; lo = mid + 1 } else hi = mid - 1 }
         if (idx < 0) return null

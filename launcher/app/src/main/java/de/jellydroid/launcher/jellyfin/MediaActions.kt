@@ -6,14 +6,14 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 
-/** Übergabe an Plezy (Wiedergabe) und SmartTube (Trailer). */
+/** Handover to Plezy (playback) and SmartTube (trailers). */
 object MediaActions {
     private const val PLEZY = "com.edde746.plezy"
     private val SMARTTUBE = listOf("com.teamsmart.videomanager.tv", "org.smarttube.stable", "org.smarttube.beta")
 
     /**
-     * Plezy versteht plezy://play?type=movie|show&tmdb=..&imdb=..&tvdb=.. und sucht den Titel
-     * selbst auf seinen Servern. Bei Serien spielt es die nächste Folge (mode=next).
+     * Plezy understands plezy://play?type=movie|show&tmdb=..&imdb=..&tvdb=.. and searches the title
+     * on its servers itself. For series it plays the next episode (mode=next).
      */
     fun play(context: Context, kind: String, tmdb: String?, imdb: String?, tvdb: String?) {
         val b = Uri.Builder().scheme("plezy").authority("play").appendQueryParameter("type", kind)
@@ -30,7 +30,7 @@ object MediaActions {
         if (!start(context, intent)) toast(context, "Plezy ist nicht installiert")
     }
 
-    /** plezy://play?server=..&id=.. spielt genau diesen Titel; bei einer Serie die nächste Folge. */
+    /** plezy://play?server=..&id=.. plays exactly this title; for a series the next episode. */
     fun playItem(context: Context, serverId: String, itemId: String) {
         val uri = Uri.Builder().scheme("plezy").authority("play")
             .appendQueryParameter("server", serverId)

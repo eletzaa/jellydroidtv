@@ -66,13 +66,13 @@ import de.jellydroid.launcher.ui.PlayIcon
 import kotlinx.coroutines.delay
 
 /**
- * AirPlay-Video im Aussehen des eigenen Players. Läuft beim Empfänger im Prozess ":airplay";
- * gespielt wird dort (`VideoCast`), hier sind nur Bild und Bedienung.
+ * AirPlay video in the look of the built-in player. Runs next to the receiver in the ":airplay" process;
+ * playback happens there (`VideoCast`), only picture and controls are here.
  */
 class AirPlayVideoActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Der Sender hat inzwischen abgebrochen
+        // The sender has aborted in the meantime
         if (AirPlayState.cast == null) return finish()
         setTurnScreenOn(true)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -81,7 +81,7 @@ class AirPlayVideoActivity : ComponentActivity() {
             hide(WindowInsetsCompat.Type.systemBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
-        // Eigener Prozess: Schrift und dunkle Farben gelten nur hier
+        // Separate process: font and dark colors only apply here
         AppFonts.load(applicationContext)
         Pal.light = false
         setContent { CastScreen { close() } }
@@ -89,7 +89,7 @@ class AirPlayVideoActivity : ComponentActivity() {
 
     override fun onStart() { super.onStart(); AirPlayState.castVisible = true }
 
-    /** Ab hier gilt die Ansicht als weg: das nächste Video öffnet eine neue. */
+    /** From here on the view counts as gone: the next video opens a new one. */
     private fun close() {
         if (isFinishing) return
         AirPlayState.castVisible = false
@@ -97,8 +97,8 @@ class AirPlayVideoActivity : ComponentActivity() {
     }
 
     /**
-     * Home-Taste oder andere App: beenden, damit nichts im Hintergrund weiterläuft.
-     * Nach [close] kommt onStop bis zu 10 s verspätet, dann läuft evtl. schon das nächste Video.
+     * Home key or another app: stop so nothing keeps running in the background.
+     * After [close], onStop arrives up to 10 s late, the next video may already be playing then.
      */
     override fun onStop() {
         super.onStop()
@@ -111,11 +111,11 @@ private enum class C { HIDDEN, BACK, TIMELINE, PLAY, FAILED }
 @Composable
 private fun CastScreen(onClose: () -> Unit) {
     val cast = AirPlayState.cast
-    // Kurz warten: beim Wechsel zum nächsten Video kommen Stopp und Start direkt nacheinander
+    // Wait briefly: when changing to the next video, stop and start come right after each other
     LaunchedEffect(cast) { if (cast == null) { delay(700); onClose() } }
 
     Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-        // Die Fläche bleibt über einen Wechsel hinweg bestehen
+        // The surface survives a change
         AndroidView(
             modifier = (cast?.aspect ?: (16f / 9f)).coerceIn(0.3f, 4f).let { Modifier.aspectRatio(it, matchHeightConstraintsFirst = it < 16f / 9f) },
             factory = { ctx ->
@@ -144,7 +144,7 @@ private fun Controls(c: CastState, onExit: () -> Unit) {
     var want by remember { mutableStateOf(C.PLAY to 0) }
     fun focus(t: C) { want = t to want.second + 1 }
     LaunchedEffect(want) {
-        // Ziel oder Fenster kann gerade erst erscheinen: bis zu 5 s lang versuchen
+        // The target or window may only just appear: try for up to 5 s
         repeat(100) {
             withFrameNanos { }
             runCatching { fr.getValue(want.first).requestFocus() }
@@ -152,7 +152,7 @@ private fun Controls(c: CastState, onExit: () -> Unit) {
             delay(50)
         }
     }
-    // Live und unbekannte Länge: keine Zeitleiste
+    // Live and unknown duration: no timeline
     val timed = c.durationMs > 0
 
     fun showUi(t: C?) { ui = true; activity++; t?.let { focus(it) } }
@@ -218,7 +218,7 @@ private fun Controls(c: CastState, onExit: () -> Unit) {
                 ),
             )
         }
-        // Fokushalter, solange keine Leiste zu sehen ist
+        // Focus holder while no bar is visible
         Box(Modifier.size(1.dp).target(C.HIDDEN).focusProperties { canFocus = !ui }.focusable())
 
         if (c.failed) {

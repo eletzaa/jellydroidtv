@@ -1,7 +1,7 @@
-# AirPlay-Empfänger für Jellydroid.
-# Grundlage: android-airplay-server (jqssun, GPL-3.0) mit UxPlay (GPL-3.0), libplist (LGPL-2.1).
-# Anders als dort ohne FFmpeg und ohne selbst gebautes OpenSSL: OpenSSL und Oboe kommen als
-# fertige Bibliotheken aus Maven, damit der Build auch unter Windows ohne Perl/Make läuft.
+# AirPlay receiver for Jellydroid.
+# Based on android-airplay-server (jqssun, GPL-3.0) with UxPlay (GPL-3.0), libplist (LGPL-2.1).
+# Unlike there, no FFmpeg and no self-built OpenSSL: OpenSSL and Oboe come as
+# prebuilt libraries from Maven so that the build also runs on Windows without Perl/Make.
 cmake_minimum_required(VERSION 3.22.1)
 project(airplay_native C CXX)
 
@@ -10,7 +10,7 @@ set(CMAKE_CXX_STANDARD 17)
 
 set(UXPLAY_LIB third_party/UxPlay/lib)
 
-# Von Gradle entpackt (Task extractNativeDeps), siehe build.gradle.kts
+# Unpacked by Gradle (task extractNativeDeps), see build.gradle.kts
 foreach(lib crypto oboe)
     add_library(${lib} SHARED IMPORTED)
     set_target_properties(${lib} PROPERTIES
@@ -46,7 +46,7 @@ target_include_directories(plist
 )
 target_compile_definitions(plist PRIVATE _GNU_SOURCE HAVE_STRNDUP PACKAGE_VERSION="2.6.0")
 
-# ---------- llhttp + playfair (in UxPlay enthalten) ----------
+# ---------- llhttp + playfair (part of UxPlay) ----------
 add_library(llhttp STATIC
     ${UXPLAY_LIB}/llhttp/api.c
     ${UXPLAY_LIB}/llhttp/http.c
@@ -63,7 +63,7 @@ add_library(playfair STATIC
 )
 target_include_directories(playfair PUBLIC ${UXPLAY_LIB}/playfair)
 
-# ---------- UxPlay-Kern + Android-Brücke ----------
+# ---------- UxPlay core + Android bridge ----------
 add_library(airplay_native SHARED
     ${UXPLAY_LIB}/airplay_video.c
     ${UXPLAY_LIB}/byteutils.c

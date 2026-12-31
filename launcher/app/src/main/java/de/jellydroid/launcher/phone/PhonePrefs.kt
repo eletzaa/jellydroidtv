@@ -9,7 +9,7 @@ data class PairedPhone(val id: String, val name: String, val key: ByteArray) {
     override fun hashCode() = id.hashCode()
 }
 
-/** Gekoppelte Handys und Kennung des Fernsehers (Prefs "phone"). */
+/** Paired phones and ID of the TV (prefs "phone"). */
 class PhonePrefs(context: Context) {
     private val app = context.applicationContext
     private val p = app.getSharedPreferences("phone", Context.MODE_PRIVATE)
@@ -17,7 +17,7 @@ class PhonePrefs(context: Context) {
     val tvId: String
         get() = p.getString("tv_id", null) ?: PhoneCrypto.randomBytes(12).joinToString("") { "%02x".format(it) }.also { p.edit().putString("tv_id", it).commit() }
 
-    /** An, solange nicht ausgeschaltet (Launcher Konfiguration › Handy verbinden). */
+    /** On unless switched off (launcher configuration › "Handy verbinden"). */
     var enabled: Boolean
         get() = p.getBoolean("enabled", true)
         set(v) { p.edit().putBoolean("enabled", v).apply() }

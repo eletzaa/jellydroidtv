@@ -9,12 +9,12 @@ import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
 /**
- * Anmeldedaten und Auswahl für Home Assistant, privat in den SharedPreferences "ha".
- * Die Adresse wird nur zur Laufzeit eingegeben (Handy oder Installer), nie im Code abgelegt.
+ * Login data and selection for Home Assistant, private in the SharedPreferences "ha".
+ * The address is only entered at runtime (phone or installer), never stored in the code.
  *
- * Zwei Wege:
- *  - OAuth (Anmeldung per Handy/Installer): client_id + refresh_token, Zugriffstoken wird bei Bedarf erneuert.
- *  - Langlebiger Token aus dem HA-Profil: token.
+ * Two ways:
+ *  - OAuth (login via phone/installer): client_id + refresh_token, the access token is renewed when needed.
+ *  - Long-lived token from the HA profile: token.
  */
 class HaPrefs(context: Context) {
     val p: SharedPreferences = context.applicationContext.getSharedPreferences("ha", Context.MODE_PRIVATE)
@@ -24,24 +24,24 @@ class HaPrefs(context: Context) {
     val mediaPlayer get() = p.getString("media_player", "")!!
     val doorbellEvent get() = p.getString("doorbell_event", "")!!
     val doorButton get() = p.getString("door_button", "")!!
-    /** In der Sidebar gewählter Raum (area_id); leer = Raum des Fernsehers. */
+    /** Room selected in the sidebar (area_id); empty = room of the TV. */
     val room get() = p.getString("room", "")!!
-    /** Standardraum aus der Launcher Konfiguration (area_id); leer = zuletzt gewählten Raum behalten. */
+    /** Default room from the launcher configuration (area_id); empty = keep the last selected room. */
     val defaultRoom get() = p.getString("default_room", "")!!
     val doorbellPopup get() = p.getBoolean("doorbell_popup", true)
-    /** Musikplayer in Jellydroid (V1.23): Kapsel und Vollbild; Quelle ist der Receiver-Player (HEOS). */
+    /** Music player in Jellydroid (V1.23): capsule and full screen; the source is the receiver player (HEOS). */
     val maUse get() = p.getBoolean("ma_use", false)
     val receiver get() = p.getString("receiver", "")!!
-    /** Receiver mit dem Fernseher ein- und ausschalten (V1.27), dazu sein Eingang für den Fernseher. */
+    /** Switch the receiver on and off with the TV (V1.27), plus its input for the TV. */
     val receiverAuto get() = p.getBoolean("receiver_auto", false)
     val receiverSource get() = p.getString("receiver_source", "")!!
-    /** Von Hand gewählter Media Player mit Ein/Aus; zählt nur, wenn die Zuordnung keinen eindeutigen findet. */
+    /** Manually selected media player with on/off; only counts if matching finds no unique one. */
     val receiverPower get() = p.getString("receiver_power", "")!!
-    /** Gewählter Receiver, wenn der Musikplayer an ist, sonst leer. */
+    /** Selected receiver if the music player is on, otherwise empty. */
     val activeReceiver get() = if (maUse) receiver else ""
 
     fun set(key: String, value: String) = p.edit().putString(key, value).apply()
-    /** Media Player wählen; die feste Kennung dazu merkt sich HomeAssistant neu. */
+    /** Select a media player; HomeAssistant stores its stable identifier anew. */
     fun setPlayer(key: String, id: String) = p.edit().putString(key, id).remove(key + "_ref").apply()
     fun setPopup(v: Boolean) = p.edit().putBoolean("doorbell_popup", v).apply()
     fun setBool(key: String, v: Boolean) = p.edit().putBoolean(key, v).apply()
@@ -65,15 +65,15 @@ class HaPrefs(context: Context) {
             .apply()
     }
 
-    /** Abmelden: Zugang weg, Auswahl (Fernseher, Klingel) bleibt für ein erneutes Verbinden. */
+    /** Log out: access gone, the selection (TV, doorbell) stays for connecting again. */
     fun logout() {
         p.edit().remove("url").remove("token").remove("refresh_token").remove("client_id")
             .remove("access_token").remove("access_exp").apply()
     }
 
     /**
-     * Gültiges Zugriffstoken. Blockiert (Netz), also nie auf dem Hauptthread aufrufen.
-     * null = nicht angemeldet oder Anmeldung abgelaufen.
+     * Valid access token. Blocks (network), so never call it on the main thread.
+     * null = not logged in or login expired.
      */
     fun accessToken(http: OkHttpClient, forceRefresh: Boolean = false): String? {
         p.getString("token", "")!!.takeIf { it.isNotBlank() }?.let { return it }
@@ -107,7 +107,7 @@ class HaPrefs(context: Context) {
                 .build()
         }
 
-        /** Code aus dem OAuth-Ablauf gegen Tokens tauschen. */
+        /** Exchange the code from the OAuth flow for tokens. */
         fun exchangeCode(url: String, clientId: String, code: String): JSONObject {
             val body = FormBody.Builder()
                 .add("grant_type", "authorization_code")

@@ -102,18 +102,18 @@ import java.util.Locale
 import android.view.KeyEvent as AKey
 
 /**
- * Zustand des Bearbeiten-Modus (wie das iOS-Kontrollzentrum). Lebt in [Sidebar], damit Zurück
- * ihn beenden kann. [sub] gilt für die fokussierte Kachel: 0 = Kachel, 1 = X, 2 = Größen-Griff.
+ * State of the edit mode (like the iOS Control Center). Lives in [Sidebar] so Back
+ * can end it. [sub] applies to the focused tile: 0 = tile, 1 = X, 2 = resize handle.
  */
 class EditState {
     var on by mutableStateOf(false)
     var moving by mutableStateOf<String?>(null)
     var addOpen by mutableStateOf(false)
     var sub by mutableIntStateOf(0)
-    /** Halt, mit dem die nächste Kachel startet, die den Fokus bekommt (beim Weiterspringen). */
+    /** Stop at which the next tile that gets the focus starts (when moving on). */
     internal var subNext = 0
 
-    /** Zurück: erst Verschieben ablegen, dann Liste schließen, dann den Modus beenden. */
+    /** Back: first drop the moved tile, then close the list, then end the mode. */
     fun back(): Boolean = when {
         moving != null -> { moving = null; true }
         addOpen -> { addOpen = false; true }
@@ -125,7 +125,7 @@ class EditState {
 private const val ROW = 36
 private const val GAP = 8
 
-/** Kachel-Inhalt, wie ihn die Hauptansicht kennt. */
+/** Tile content as the main view knows it. */
 private class TileInfo(val name: String, val sub: String, val icon: @Composable (Color, Int) -> Unit, val bg: Color, val onClick: () -> Unit)
 
 @Composable
@@ -140,7 +140,7 @@ internal fun MainView(actions: SidebarActions, edit: EditState, lastFocus: Strin
     val addBtn = remember { FocusRequester() }
     val tileFr = remember { SidebarTiles.IDS.associateWith { FocusRequester() } }
     val addFr = remember { SidebarTiles.IDS.associateWith { FocusRequester() } }
-    // Fokus nach einer Änderung setzen, sobald das Element zusammengesetzt ist
+    // Set the focus after a change as soon as the element is composed
     var focusTo by remember { mutableStateOf<String?>(null) }
     fun requester(k: String): FocusRequester? = when {
         k == "gear" -> gear
@@ -201,16 +201,16 @@ internal fun MainView(actions: SidebarActions, edit: EditState, lastFocus: Strin
 
     val focusManager = LocalFocusManager.current
     var focusedTile by remember { mutableStateOf<String?>(null) }
-    // Alle Kacheln pochen gleichzeitig; der Takt läuft bei Änderungen weiter (nur im Bearbeiten-Modus,
-    // gelesen erst beim Zeichnen, damit nicht jedes Bild neu zusammengesetzt wird)
+    // All tiles pulse at the same time; the beat continues on changes (edit mode only,
+    // read only when drawing so not every frame is recomposed)
     val pulse = if (edit.on) {
-        rememberInfiniteTransition(label = "poch")
-            .animateFloat(1f, .985f, infiniteRepeatable(tween(700, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "pochS")
+        rememberInfiniteTransition(label = "pulse")
+            .animateFloat(1f, .985f, infiniteRepeatable(tween(700, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "pulseScale")
     } else null
-    // Nicht-Kacheln verwerfen den Start-Halt, falls der Fokus dort statt auf einer Kachel landet
+    // Non-tiles discard the start stop in case the focus lands there instead of on a tile
     val clearSub = { edit.subNext = 0 }
 
-    // Knöpfe unten am Rand; wird es zu hoch (viele große Kacheln), scrollt die Ansicht
+    // Buttons at the bottom edge; if it gets too high (many large tiles), the view scrolls
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
     val viewport = maxHeight
     Column(
@@ -279,7 +279,7 @@ internal fun MainView(actions: SidebarActions, edit: EditState, lastFocus: Strin
                                 AKey.KEYCODE_DPAD_LEFT -> FocusDirection.Left
                                 else -> FocusDirection.Right
                             }
-                            // Landet der Fokus auf einer Kachel, startet sie beim gegenüberliegenden Halt
+                            // If the focus lands on a tile, it starts at the opposite stop
                             edit.subNext = if (back) 2 else 1
                             if (!focusManager.moveFocus(dir)) edit.subNext = 0
                         }
@@ -328,7 +328,7 @@ internal fun MainView(actions: SidebarActions, edit: EditState, lastFocus: Strin
                 }
             }
         } else {
-            // Runder Stift-Knopf 40 unten rechts im Eck (Seite des Profilbilds) startet den Bearbeiten-Modus
+            // Round pen button 40 in the bottom right corner (side of the profile image) starts the edit mode
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
                 SideIconButton({
                     edit.on = true; edit.sub = 0
@@ -342,8 +342,8 @@ internal fun MainView(actions: SidebarActions, edit: EditState, lastFocus: Strin
 }
 
 /**
- * Raster mit 4 Spalten, Reihe 36, Abstand 8, dichtes Auffüllen (wie CSS `grid-auto-flow: row dense`):
- * jede Kachel kommt an die erste freie Stelle von oben, auf die sie passt.
+ * Grid with 4 columns, row 36, spacing 8, dense packing (like CSS `grid-auto-flow: row dense`):
+ * every tile goes to the first free spot from the top where it fits.
  */
 @Composable
 private fun TileGrid(items: List<Pair<String, String>>, tile: @Composable (String, String) -> Unit) {
@@ -392,8 +392,8 @@ private fun TileGrid(items: List<Pair<String, String>>, tile: @Composable (Strin
 }
 
 /**
- * Schnellkachel. 1×2 halb hoch (Radius 12, Symbol 17 neben dem Text), 2×2 und 2×4 normal (Radius 16).
- * Im Bearbeiten-Modus: X oben links, Größen-Griff als Bogen konzentrisch zur Ecke unten rechts.
+ * Quick tile. 1×2 half height (radius 12, icon 17 next to the text), 2×2 and 2×4 normal (radius 16).
+ * In edit mode: X at the top left, resize handle as an arc concentric to the bottom right corner.
  */
 @Composable
 private fun SideTile(
@@ -445,7 +445,7 @@ private fun SideTile(
                 .okKey(click, onLong)
                 .clickable(interactionSource = interaction, indication = null, onClick = click),
         ) {
-          // Am Fernseher keine Schriftskalierung in den Kacheln, sonst werden Texte oben/unten abgeschnitten
+          // No font scaling in the tiles on the TV, otherwise texts are cut off at the top/bottom
           val dens = androidx.compose.ui.platform.LocalDensity.current
           androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(dens.density, 1f)) {
             if (half) {
@@ -460,7 +460,7 @@ private fun SideTile(
                     }
                 }
             } else {
-                // Wie in der Werkstatt: 13 Innenabstand oben und seitlich; der Text darf in den unteren Rand ragen
+                // As in the UI workshop: 13 padding at the top and sides; the text may extend into the bottom margin
                 Column(Modifier.fillMaxSize().padding(start = 13.dp, top = 13.dp, end = 13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     info.icon(S.Text, 21)
                     Column {
@@ -474,7 +474,7 @@ private fun SideTile(
             if (editing) ResizeHandle(half, selected = focused && sub == 2, Modifier.align(Alignment.BottomEnd).padding(end = 2.dp, bottom = 2.dp))
         }
         if (editing) {
-            // X oben links (22, grau); gewählt hell mit Ring
+            // X at the top left (22, gray); selected light with ring
             val xSel = focused && sub == 1
             Box(
                 Modifier
@@ -488,7 +488,7 @@ private fun SideTile(
     }
 }
 
-/** Größen-Griff: Bogen 6 vom Rand, konzentrisch zur Kachelecke (Strich 2,4, 55 %; gewählt voll, 3, im hellen Kreis). */
+/** Resize handle: arc 6 from the edge, concentric to the tile corner (stroke 2.4, 55 %; selected full, 3, in a light circle). */
 @Composable
 private fun ResizeHandle(half: Boolean, selected: Boolean, modifier: Modifier) {
     val color = if (selected) S.OnSelected else S.Text.copy(alpha = .55f)
@@ -512,8 +512,8 @@ private fun ResizeHandle(half: Boolean, selected: Boolean, modifier: Modifier) {
 }
 
 /**
- * Textknopf der Sidebar: 40 hoch, rund, Symbol im eigenen Kreis 30 (Innen 5 auf der Symbolseite),
- * Display Medium 13,5. Fokus voll, Schrift invertiert. [primary] = Füllung Ink 22 %.
+ * Text button of the sidebar: 40 high, round, icon in its own circle 30 (inner 5 on the icon side),
+ * Display Medium 13.5. Focus full, text inverted. [primary] = fill ink 22 %.
  */
 @Composable
 internal fun SidePill(text: String, icon: @Composable (Color) -> Unit, modifier: Modifier = Modifier, primary: Boolean = false, onFocus: (() -> Unit)? = null, onClick: () -> Unit) {
@@ -529,7 +529,7 @@ internal fun SidePill(text: String, icon: @Composable (Color) -> Unit, modifier:
     }
 }
 
-// ---------- Audioausgang ----------
+// ---------- Audio output ----------
 
 @Composable
 internal fun AudioView(actions: SidebarActions, onBack: () -> Unit) {
@@ -565,7 +565,7 @@ internal fun AudioView(actions: SidebarActions, onBack: () -> Unit) {
         pending = d.address
         scope.launch {
             if (!BtAudio.enabled(context)) {
-                BtAudio.connect(context, d.address) // schaltet Bluetooth ein
+                BtAudio.connect(context, d.address) // turns Bluetooth on
                 delay(2_500)
             }
             if (!BtAudio.connect(context, d.address)) {
@@ -614,7 +614,7 @@ internal fun AudioView(actions: SidebarActions, onBack: () -> Unit) {
     }
 }
 
-/** Kasten wie die Raumliste: außen 24 = Zeilen 16 + Abstand 8. */
+/** Box like the room list: outer 24 = rows 16 + spacing 8. */
 @Composable
 private fun SideList(content: @Composable () -> Unit) {
     Column(
@@ -623,10 +623,10 @@ private fun SideList(content: @Composable () -> Unit) {
     ) { content() }
 }
 
-/** Zeile einer Auswahlliste; die Auswahl ist mit QTileOn hinterlegt. */
+/** Row of a selection list; the selection has a QTileOn background. */
 @Composable
 private fun ChoiceRow(label: String, selected: Boolean, modifier: Modifier = Modifier, meta: String? = null, icon: (@Composable (Color) -> Unit)? = null, onClick: () -> Unit) {
-    // Gewählt grün (Schrift #0D1220), gewählt + Fokus grün mit 2-dp-Ring, Fokus allein voll
+    // Selected green (text #0D1220), selected + focus green with a 2 dp ring, focus alone full
     Pressable(RoundedCornerShape(16.dp), if (selected) de.jellydroid.launcher.ui.ChoiceGreen else Color.Transparent, onClick, modifier.fillMaxWidth(), fill = true, focusBorder = selected) {
         val fg = if (selected) Color(0xFF0D1220) else sideInk
         Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

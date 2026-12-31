@@ -73,21 +73,21 @@ import de.jellydroid.launcher.jellyfin.MediaItem
 import de.jellydroid.launcher.jellyfin.SeerrState
 import kotlinx.coroutines.delay
 
-/** Suche über die Lupe links in der Leiste: Seerr nach Filmen und Serien durchsuchen. */
+/** Search via the magnifier on the left of the bar: search Seerr for movies and series. */
 class SearchState {
     var open by mutableStateOf(false)
     var query by mutableStateOf("")
     var results by mutableStateOf<List<MediaItem>>(emptyList())
-    /** Suchbegriff, zu dem [results] gehören (sonst läuft die Suche noch). */
+    /** Search term that [results] belong to (otherwise the search is still running). */
     var resultsFor by mutableStateOf("")
     var error by mutableStateOf<String?>(null)
     var popup by mutableStateOf(false)
-    var filter by mutableIntStateOf(0) // 0 alle, 1 Filme, 2 Serien
+    var filter by mutableIntStateOf(0) // 0 all, 1 movies, 2 series
     var details by mutableStateOf<MediaItem?>(null)
     val field = FocusRequester()
     val firstHit = FocusRequester()
     val more = FocusRequester()
-    val lupe = FocusRequester()
+    val magnifier = FocusRequester()
 
     fun close() {
         open = false; popup = false; query = ""; results = emptyList(); resultsFor = ""; error = null; filter = 0
@@ -101,7 +101,7 @@ class SearchState {
         }
 }
 
-/** Sucht kurz nach der letzten Eingabe. */
+/** Searches shortly after the last input. */
 @Composable
 fun SearchEffects(state: SearchState, seerr: SeerrState) {
     LaunchedEffect(state.query) {
@@ -117,7 +117,7 @@ fun SearchEffects(state: SearchState, seerr: SeerrState) {
 
 private enum class HitStatus(val label: String) { Available("Vorhanden"), Requested("Angefragt"), Missing("＋  Anfragen") }
 
-/** Gleiche Logik wie primaryAction: mit Jellyfin-Kopie wird abgespielt, sonst angefragt. */
+/** Same logic as primaryAction: plays if there is a Jellyfin copy, otherwise requests. */
 private fun statusOf(item: MediaItem) = when {
     !item.isSeerr || item.jellyfinId != null -> HitStatus.Available
     (item.seerrMediaStatus ?: 1) > 1 -> HitStatus.Requested
@@ -153,11 +153,11 @@ private fun StatusChip(status: HitStatus, onFocusedRow: Boolean, small: Boolean 
 
 private fun MediaItem.kindLine() = listOfNotNull(if (type == "Series") "Serie" else "Film", year?.toString()).joinToString(" · ")
 
-/** Die drei besten Treffer unter dem Suchfeld, darunter „Mehr anzeigen“. */
+/** The three best results below the search field, "Mehr anzeigen" below them. */
 @Composable
 fun SearchDropdown(state: SearchState, modifier: Modifier = Modifier) {
     val visible = state.open && state.query.isNotBlank() && !state.popup
-    // Nach dem Popup wieder auf „Mehr anzeigen“
+    // After the popup back to "Mehr anzeigen"
     var wasPopup by remember { mutableStateOf(false) }
     LaunchedEffect(state.popup) {
         if (state.popup) wasPopup = true
@@ -169,7 +169,7 @@ fun SearchDropdown(state: SearchState, modifier: Modifier = Modifier) {
         enter = fadeIn(tween(200)) + scaleIn(tween(260), initialScale = .97f, transformOrigin = TransformOrigin(0f, 0f)),
         exit = fadeOut(tween(150)) + scaleOut(tween(150), targetScale = .98f, transformOrigin = TransformOrigin(0f, 0f)),
     ) {
-        // Konzentrisch: außen 28 = Treffer 20 + Abstand 8
+        // Concentric: outer 28 = results 20 + spacing 8
         val shape = RoundedCornerShape(28.dp)
         val q = state.query.trim()
         val top = state.results.take(3)
@@ -181,7 +181,7 @@ fun SearchDropdown(state: SearchState, modifier: Modifier = Modifier) {
                 .background(Surface)
                 .border(1.dp, Ink.copy(alpha = .16f), shape)
                 .padding(8.dp)
-                // links/rechts bleiben im Dropdown, nach unten geht es nicht weiter
+                // left/right stay in the dropdown, there is nothing further down
                 .onPreviewKeyEvent { e ->
                     e.type == KeyEventType.KeyDown && e.nativeKeyEvent.keyCode in setOf(AKey.KEYCODE_DPAD_LEFT, AKey.KEYCODE_DPAD_RIGHT)
                 },
@@ -215,7 +215,7 @@ fun SearchDropdown(state: SearchState, modifier: Modifier = Modifier) {
     }
 }
 
-/** „Mehr anzeigen“: Textknopf über die ganze Breite. */
+/** "Mehr anzeigen": text button across the full width. */
 @Composable
 private fun MoreButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     PillButton(text, primary = false, onClick = onClick, modifier = modifier.fillMaxWidth(), fill = true)
@@ -254,7 +254,7 @@ private fun HitRow(item: MediaItem, query: String, onClick: () -> Unit, modifier
     }
 }
 
-/** Unterstreicht den gesuchten Teil im Titel. */
+/** Underlines the searched part in the title. */
 private fun highlight(title: String, q: String): androidx.compose.ui.text.AnnotatedString {
     val i = title.indexOf(q, ignoreCase = true)
     return androidx.compose.ui.text.buildAnnotatedString {
@@ -265,7 +265,7 @@ private fun highlight(title: String, q: String): androidx.compose.ui.text.Annota
     }
 }
 
-/** Eingabefeld in der Leiste (erscheint, wenn die Tabs ausgeblendet sind). */
+/** Input field in the bar (appears when the tabs are hidden). */
 @Composable
 fun SearchField(state: SearchState, onFocused: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val keyboard = LocalSoftwareKeyboardController.current
@@ -310,14 +310,14 @@ fun SearchField(state: SearchState, onFocused: (Boolean) -> Unit, modifier: Modi
     }
 }
 
-/** Alle Treffer mit Suchfeld und Filter (Alle, Filme, Serien). */
+/** All results with search field and filter (all, movies, series). */
 @Composable
 fun SearchPopup(state: SearchState) {
     Dialog(onDismissRequest = { state.popup = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val firstTile = remember { FocusRequester() }
         LaunchedEffect(Unit) { delay(120); runCatching { firstTile.requestFocus() } }
         Box(Modifier.fillMaxSize().background(Color(0x99000000)), contentAlignment = Alignment.Center) {
-            // Bei 24 dp Abstand wirken die Inhalte nicht mehr verschachtelt: kein konzentrischer Radius
+            // With 24 dp spacing the content no longer looks nested: no concentric radius
             val shape = RoundedCornerShape(26.dp)
             Box(
                 Modifier
@@ -345,8 +345,8 @@ fun SearchPopup(state: SearchState) {
                             columns = GridCells.Fixed(4),
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp),
-                            // Der Ausschnitt reicht bis 6 dp an den Rand, die Kacheln stehen bei 24 dp.
-                            // So passt die vergrößerte Kachel ganz hinein.
+                            // The clip reaches 6 dp from the edge, the tiles are at 24 dp.
+                            // That way the enlarged tile fits in completely.
                             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 48.dp),
                             modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp).fadeBottomEdge(),
                         ) {
@@ -398,8 +398,8 @@ private fun GridTile(item: MediaItem, onClick: () -> Unit, modifier: Modifier = 
     val focused by interaction.collectIsFocusedAsState()
     val scale by animateFloatAsState(if (focused) 1.07f else 1f, appleSpring(), label = "grid")
     val shape = RoundedCornerShape(16.dp)
-    // Beim Fokus die ganze Kachel samt Titel (und der Ausblendung darunter) ins Bild holen,
-    // sonst bleibt in der untersten Reihe der Titel abgeschnitten.
+    // On focus bring the whole tile including the title (and the fade below) into view,
+    // otherwise the title is cut off in the bottom row.
     val bring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
     val density = androidx.compose.ui.platform.LocalDensity.current
     var h by remember { mutableIntStateOf(0) }
@@ -437,7 +437,7 @@ private fun GridTile(item: MediaItem, onClick: () -> Unit, modifier: Modifier = 
     }
 }
 
-/** Unten weich ausblenden (Raster im Popup). */
+/** Fade out softly at the bottom (grid in the popup). */
 private fun Modifier.fadeBottomEdge(): Modifier = this
     .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
     .then(Modifier.drawWithFade())

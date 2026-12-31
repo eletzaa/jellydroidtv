@@ -6,7 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import de.jellydroid.launcher.airplay.AirPlay
 
-/** TMDB-Filmgenres (IDs), wie Seerr sie zum Filtern erwartet. */
+/** TMDB movie genres (IDs) as Seerr expects them for filtering. */
 object Genres {
     val all = listOf(
         28 to "Action", 12 to "Abenteuer", 16 to "Animation", 35 to "Komödie", 80 to "Krimi",
@@ -20,33 +20,33 @@ object Genres {
 enum class ThemeMode(val label: String) { DARK("Dunkel"), LIGHT("Hell"), AUTO("Dynamisch") }
 
 /**
- * Zentrale Konfiguration des Launchers (Zahnrad › Konfiguration). Alle Werte sind Compose-State,
- * die Oberfläche reagiert also sofort; gespeichert wird in SharedPreferences.
+ * Central configuration of the launcher (gear › configuration). All values are Compose state,
+ * so the UI reacts immediately; they are stored in SharedPreferences.
  */
 class LauncherConfig(context: Context) {
     private val app = context.applicationContext
     private val p = context.getSharedPreferences("config", Context.MODE_PRIVATE)
 
     var theme by mutableStateOf(runCatching { ThemeMode.valueOf(p.getString("theme", "DARK")!!) }.getOrDefault(ThemeMode.DARK)); private set
-    /** Mindestbewertung bei TMDB (0–10). */
+    /** Minimum TMDB rating (0–10). */
     var minRating by mutableStateOf(p.getFloat("min_rating", 7.0f)); private set
-    /** Mindestanzahl an Bewertungen, damit die Note aussagekräftig ist. */
+    /** Minimum number of votes so the rating is meaningful. */
     var minVotes by mutableStateOf(p.getInt("min_votes", 300)); private set
-    /** Wie weit zurück (Jahre, 0 = egal). */
+    /** How far back (years, 0 = any). */
     var yearsBack by mutableStateOf(p.getInt("years_back", 3)); private set
-    /** Nur Filme, die schon fürs Heimkino erschienen sind (Blu-ray/digital zu kaufen oder leihen). */
+    /** Only movies already released for home viewing (Blu-ray/digital to buy or rent). */
     var homeReleaseOnly by mutableStateOf(p.getBoolean("home_release", true)); private set
-    /** Bereits Gesehenes ausblenden. */
+    /** Hide what has been watched already. */
     var hideWatched by mutableStateOf(p.getBoolean("hide_watched", true)); private set
     var showRequests by mutableStateOf(p.getBoolean("show_requests", true)); private set
     var genres by mutableStateOf(p.getString("genres", "28,35,18,53,878,80")!!.split(',').mapNotNull { it.toIntOrNull() }); private set
 
-    /** Streamingdienste, die Elias nutzt, und davon die mit eigener Reihe „Neu bei …“. */
+    /** Streaming services in use, and those of them with their own "Neu bei …" row. */
     var servicesUsed by mutableStateOf(p.getStringSet("services_used", setOf("netflix"))!!.toSet()); private set
     var servicesRows by mutableStateOf(p.getStringSet("services_rows", setOf("netflix"))!!.toSet()); private set
-    /** Womit Titel aus der Jellyfin-Mediathek abgespielt werden: "jellydroid" (eigener Player) oder Paket einer App. */
+    /** What plays titles from the Jellyfin library: "jellydroid" (built-in player) or an app's package. */
     var jellyfinApp by mutableStateOf(p.getString("jellyfin_app", "jellydroid")!!); private set
-    /** Ort für „Dynamisch“ (Index in Places.all). */
+    /** Place for "Dynamisch" (index in Places.all). */
     var place by mutableStateOf(p.getInt("place", 0)); private set
     var jellyfinUrl by mutableStateOf(p.getString("jellyfin_url", "")!!); private set
     var seerrUrl by mutableStateOf(p.getString("seerr_url", "")!!); private set
@@ -66,20 +66,20 @@ class LauncherConfig(context: Context) {
     fun updateJellyfinUrl(u: String) { jellyfinUrl = u.trim().trimEnd('/'); p.edit().putString("jellyfin_url", jellyfinUrl).apply() }
     fun updateSeerrUrl(u: String) { seerrUrl = u.trim().trimEnd('/'); p.edit().putString("seerr_url", seerrUrl).apply() }
 
-    /** AirPlay-Empfänger (Bildschirmsynchronisierung vom iPhone/Mac). */
+    /** AirPlay receiver (screen mirroring from iPhone/Mac). */
     var airplayEnabled by mutableStateOf(p.getBoolean("airplay_enabled", true)); private set
     var airplayPin by mutableStateOf(p.getBoolean("airplay_pin", false)); private set
 
-    /** Die Sidebar schaltet AirPlay direkt in den Prefs; beim Zurückkehren neu lesen. */
+    /** The sidebar toggles AirPlay directly in the prefs; re-read when returning. */
     fun reloadExternal() { airplayEnabled = p.getBoolean("airplay_enabled", true) }
     fun updateAirplayEnabled(v: Boolean) { airplayEnabled = v; p.edit().putBoolean("airplay_enabled", v).apply(); syncAirPlay(app) }
     fun updateAirplayPin(v: Boolean) { airplayPin = v; p.edit().putBoolean("airplay_pin", v).apply(); syncAirPlay(app) }
 
-    /** Name des Fernsehers für AirPlay und die Jellydroid App. */
+    /** Name of the TV for AirPlay and the Jellydroid app. */
     var tvName by mutableStateOf(TvName.get(app)); private set
     fun updateTvName(v: String) { TvName.set(app, v); tvName = TvName.get(app) }
 
-    /** Zähler, der bei jeder Änderung hochgeht (Seerr-Reihen neu laden). */
+    /** Counter that goes up on every change (reload Seerr rows). */
     var version by mutableStateOf(0); private set
 
     private fun changed() { version++ }
@@ -97,14 +97,14 @@ class LauncherConfig(context: Context) {
     }
 
     companion object {
-        /** Die Konfiguration der laufenden Oberfläche, damit Änderungen vom Handy sofort sichtbar sind. */
+        /** The configuration of the running UI, so changes from the phone are visible immediately. */
         var live: LauncherConfig? = null
         val VOTE_STEPS = listOf(50, 100, 200, 300, 500, 1000, 2000)
         val YEAR_STEPS = listOf(1, 2, 3, 5, 10, 0)
     }
 }
 
-/** Startet oder stoppt den AirPlay-Empfänger gemäß Konfiguration (beim Start, nach Neustart, bei Änderungen). */
+/** Starts or stops the AirPlay receiver according to the configuration (on start, after reboot, on changes). */
 fun syncAirPlay(context: Context) {
     val p = context.getSharedPreferences("config", Context.MODE_PRIVATE)
     AirPlay.apply(

@@ -73,10 +73,10 @@ fun TopBar(
     val density = LocalDensity.current
     var rowW by remember { mutableIntStateOf(0) }
     var sysW by remember { mutableIntStateOf(0) }
-    // Beim Runterscrollen gleitet die Leiste nach oben weg, damit nie Kacheln unter dem Glas liegen.
+    // When scrolling down, the bar glides up and away so tiles never lie under the glass.
     val hideOffset by animateFloatAsState(if (hidden) -140f else 0f, appleSpring(), label = "bar")
-    // Manche Fernbedienungen (Chromecast mit Google TV) liefern einen Druck als mehrere
-    // Rechts/Links-Ereignisse. In der Leiste zählt daher nur ein Schritt pro Druck.
+    // Some remotes (Chromecast with Google TV) deliver one press as several
+    // right/left events. So only one step per press counts in the bar.
     var lastStep by remember { mutableStateOf(0L) }
     Row(
         modifier
@@ -95,7 +95,7 @@ fun TopBar(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Offen reicht das Suchfeld bis an die rechte Kapsel (12 dp Abstand)
+        // When open, the search field reaches the right capsule (12 dp spacing)
         val openW = if (rowW > 0 && sysW > 0) rowW - sysW - with(density) { 12.dp.roundToPx() } else 0
         TabCapsule(tabs, selected, onSelect, actions, search, openW)
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -116,29 +116,29 @@ private fun TabCapsule(
     openW: Int,
 ) {
     var rowFocused by remember { mutableStateOf(false) }
-    var lupeFocused by remember { mutableStateOf(false) }
-    // Weiß nur, wenn ein Tab selbst den Fokus hat. Sonst (Lupe, Seite) bleibt die sichtbare Seite grau.
-    val tabFocused = rowFocused && !lupeFocused && !search.open
-    // Abstand zwischen Lupe und Tabs erscheint nur, wenn die Lupe fokussiert ist
-    val lupeGap by androidx.compose.animation.core.animateDpAsState(if (lupeFocused && !search.open) 8.dp else 0.dp, appleSpring(), label = "lupeGap")
+    var magnifierFocused by remember { mutableStateOf(false) }
+    // White only if a tab itself has the focus. Otherwise (magnifier, page) the visible page stays gray.
+    val tabFocused = rowFocused && !magnifierFocused && !search.open
+    // Spacing between magnifier and tabs only appears when the magnifier is focused
+    val magnifierGap by androidx.compose.animation.core.animateDpAsState(if (magnifierFocused && !search.open) 8.dp else 0.dp, appleSpring(), label = "magnifierGap")
     var fieldFocused by remember { mutableStateOf(false) }
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
-    // 0 = Tabs, 1 = Suchfeld. Etwas weicher als die Standardfeder, damit man das Ausfahren sieht.
+    // 0 = tabs, 1 = search field. A bit softer than the default spring so the expansion is visible.
     val p by animateFloatAsState(if (search.open) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 140f), label = "search")
     var closedW by remember { mutableIntStateOf(0) }
     LaunchedEffect(search.open) {
         if (search.open) {
             delay(60); runCatching { search.field.requestFocus() }; keyboard?.show()
         } else if (closedW > 0) {
-            runCatching { search.lupe.requestFocus() }
+            runCatching { search.magnifier.requestFocus() }
         }
     }
     val tabX = remember { mutableStateMapOf<Int, Float>() }
     val tabW = remember { mutableStateMapOf<Int, Float>() }
     val density = LocalDensity.current
 
-    // Kommt der Fokus von unten in die Leiste, landet er immer auf dem aktiven Tab,
-    // statt auf dem nächstgelegenen (das hat bisher ungewollt den Tab gewechselt).
+    // If the focus enters the bar from below, it always lands on the active tab
+    // instead of the closest one (which used to switch the tab unintentionally).
     val tabFocus = remember(tabs.size) { List(tabs.size) { FocusRequester() } }
 
     val lensX by animateFloatAsState(tabX[selected] ?: 0f, appleSpring(), label = "lensX")
@@ -157,13 +157,13 @@ private fun TabCapsule(
             .then(if (fieldFocused) Modifier.border(2.dp, Ink.copy(alpha = .85f), capsuleShape) else Modifier)
             .padding(5.dp)
             .onFocusChanged { rowFocused = it.hasFocus }
-            // Von unten (und von der Systemkapsel) immer auf den aktiven Tab, nie auf die Lupe
+            // From below (and from the system capsule) always to the active tab, never to the magnifier
             .focusProperties { enter = { if (search.open) FocusRequester.Default else tabFocus.getOrNull(selected) ?: FocusRequester.Default } }
             .focusGroup(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Lupe(search, onFocused = { lupeFocused = it }, onOpen = { search.open = true })
-        androidx.compose.foundation.layout.Spacer(Modifier.width(lupeGap))
+        Magnifier(search, onFocused = { magnifierFocused = it }, onOpen = { search.open = true })
+        androidx.compose.foundation.layout.Spacer(Modifier.width(magnifierGap))
         Box(
             contentAlignment = Alignment.CenterStart,
             modifier = if (p > 0f) Modifier.weight(1f) else Modifier,
@@ -186,7 +186,7 @@ private fun TabCapsule(
                         .height(34.dp)
                         .graphicsLayer { alpha = (1f - p * 2.5f).coerceIn(0f, 1f) }
                         .then(
-                            // Fokus auf einem Tab: Linse voll Ink. Sonst (auch bei Lupen-Fokus) grau mit hellem Rand.
+                            // Focus on a tab: lens full ink. Otherwise (also with the magnifier focused) gray with a light border.
                             if (tabFocused) Modifier.background(Ink.copy(alpha = (1f - p * 2.5f).coerceIn(0f, 1f)), CircleShape)
                             else Modifier.glass(tint = 0.06f, alpha = (1f - p * 2.5f).coerceIn(0f, 1f)),
                         ),
@@ -200,7 +200,7 @@ private fun TabCapsule(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 tabs.forEachIndexed { i, title ->
-                    // Startseite verschwindet zuerst, dann Entdecken, dann Apps
+                    // "Startseite" disappears first, then "Entdecken", then "Apps"
                     val a = (1f - (p - i * 0.12f) / 0.45f).coerceIn(0f, 1f)
                     TabItem(
                         title = title,
@@ -226,22 +226,22 @@ private fun TabCapsule(
     }
 }
 
-/** Lupe links vor den Tabs. Fokussiert fährt daneben „Suchen“ aus. Fokus allein öffnet nichts, erst OK. */
+/** Magnifier to the left of the tabs. When focused, "Suchen" slides out next to it. Focus alone opens nothing, only OK does. */
 @Composable
-private fun Lupe(search: SearchState, onFocused: (Boolean) -> Unit, onOpen: () -> Unit) {
+private fun Magnifier(search: SearchState, onFocused: (Boolean) -> Unit, onOpen: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     LaunchedEffect(focused) { onFocused(focused) }
     val active = focused && !search.open
-    val bg by animateColorAsState(if (active) Ink else Color.Transparent, label = "lupe")
+    val bg by animateColorAsState(if (active) Ink else Color.Transparent, label = "magnifier")
     val fg = if (active) InkInverse else Ink
-    val endPad by androidx.compose.animation.core.animateDpAsState(if (active) 16.dp else 8.5.dp, appleSpring(), label = "lupePad")
+    val endPad by androidx.compose.animation.core.animateDpAsState(if (active) 16.dp else 8.5.dp, appleSpring(), label = "magnifierPad")
     Row(
         Modifier
             .height(34.dp)
             .clip(CircleShape)
             .background(bg)
-            .focusRequester(search.lupe)
+            .focusRequester(search.magnifier)
             .focusProperties { canFocus = !search.open }
             .clickable(interactionSource = interaction, indication = null, onClick = onOpen)
             .padding(start = 8.5.dp, end = endPad),
@@ -279,7 +279,7 @@ private fun TabItem(title: String, active: Boolean, lensBright: Boolean, onFocus
             .height(34.dp)
             .clip(CircleShape)
             .onFocusChanged { if (it.isFocused && de.jellydroid.launcher.NavKeys.recent()) onFocus() }
-            // ohne Standard-Fokusschimmer: der hat beim Tabwechsel kurz dunkel aufgeblitzt
+            // without the default focus shimmer: it briefly flashed dark on tab changes
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onFocus)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
@@ -289,8 +289,8 @@ private fun TabItem(title: String, active: Boolean, lensBright: Boolean, onFocus
 }
 
 /**
- * Musik-Kapsel links neben der Systemleiste, solange über den Receiver Musik läuft (nicht bei offener Suche).
- * Erscheint von rechts (Skala .92 > 1, 0,5 s), nur beim Erscheinen, nicht bei Play/Pause.
+ * Music capsule to the left of the system bar while music plays via the receiver (not with the search open).
+ * Appears from the right (scale .92 > 1, 0.5 s), only when appearing, not on play/pause.
  */
 @Composable
 private fun MusicCapsule(visible: Boolean) {
@@ -331,8 +331,8 @@ private fun SystemCapsule(actions: SystemActions, modifier: Modifier = Modifier)
                 .background(Ink.copy(alpha = .55f), CircleShape),
         )
         CircleButton(onClick = actions::openAccount) { color ->
-            // Profilbild legt der Installer ab: /sdcard/Android/data/de.jellydroid.launcher/files/avatar.jpg
-            // (oder .png). Ohne Datei erscheint ein neutrales Symbol.
+            // The installer stores the profile image: /sdcard/Android/data/de.jellydroid.launcher/files/avatar.jpg
+            // (or .png). Without a file a neutral icon appears.
             val context = androidx.compose.ui.platform.LocalContext.current
             val avatar = rememberAvatar(context)
             if (avatar != null) {
@@ -348,7 +348,7 @@ private fun SystemCapsule(actions: SystemActions, modifier: Modifier = Modifier)
                 }
             }
         }
-        // Sidebar (Einstellungen, Quelle, WLAN, AirPlay) und direkt Home Assistant
+        // Sidebar (settings, source, Wi-Fi, AirPlay) and Home Assistant directly
         CircleButton(onClick = { de.jellydroid.launcher.sidebar.SidebarController.open(de.jellydroid.launcher.sidebar.SideView.Main) }) { color -> SidebarIcon(color) }
         CircleButton(onClick = { de.jellydroid.launcher.sidebar.SidebarController.open(de.jellydroid.launcher.sidebar.SideView.Ha) }) { color -> HouseIcon(color) }
     }

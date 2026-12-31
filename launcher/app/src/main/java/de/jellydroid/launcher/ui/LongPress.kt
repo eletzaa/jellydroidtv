@@ -13,8 +13,8 @@ private class PressState { var down = false; var long = false }
 private fun isOk(code: Int) = code == AKey.KEYCODE_DPAD_CENTER || code == AKey.KEYCODE_ENTER || code == AKey.KEYCODE_NUMPAD_ENTER
 
 /**
- * OK-Taste der Fernbedienung: kurz = [onClick], lang gedrückt = [onLongClick] (wie bei Android TV).
- * Touch/Maus laufen weiter über clickable.
+ * OK key of the remote: short = [onClick], long press = [onLongClick] (as on Android TV).
+ * Touch/mouse still go through clickable.
  */
 @Composable
 fun Modifier.okKey(onClick: () -> Unit, onLongClick: () -> Unit): Modifier {

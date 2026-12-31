@@ -94,7 +94,7 @@ void android_callbacks_update_playback_info(android_callback_ctx_t *ctx, double 
     ctx->playback_duration = duration;
     ctx->playback_rate = rate;
     ctx->playback_ready = ready;
-    /* auch bei Abbruch (duration -1), sonst hält /play den Server bis zu 10 s auf */
+    /* also on abort (duration -1), otherwise /play blocks the server for up to 10 s */
     if ((ready || duration < 0.0) && !ctx->play_ready) {
         ctx->play_ready = 1;
         pthread_cond_signal(&ctx->play_ready_cond);
@@ -306,7 +306,7 @@ static bool _check_register(void *cls, const char *pk_str) {
 
 static void _video_play(void *cls, const char *location, const float start_position) {
     android_callback_ctx_t *ctx = (android_callback_ctx_t *)cls;
-    /* Adresse nicht ins Log: sie verrät, was angesehen wird, und kann Zugangsschlüssel enthalten */
+    /* keep the address out of the log: it reveals what is being watched and may contain access keys */
     LOGI("video_play @ %.2fs", start_position);
     pthread_mutex_lock(&ctx->playback_info_lock);
     ctx->play_ready = 0;
@@ -336,7 +336,7 @@ static void _video_wait_ready(void *cls) {
 static void _video_scrub(void *cls, const float position) {
     android_callback_ctx_t *ctx = (android_callback_ctx_t *)cls;
     LOGI("video_scrub %.2fs", position);
-    /* vor der Antwort auf /scrub: ein pausiertes iPhone fragt die neue Stelle nur einmal ab */
+    /* before answering /scrub: a paused iPhone asks for the new position only once */
     pthread_mutex_lock(&ctx->playback_info_lock);
     ctx->playback_position = position;
     pthread_mutex_unlock(&ctx->playback_info_lock);

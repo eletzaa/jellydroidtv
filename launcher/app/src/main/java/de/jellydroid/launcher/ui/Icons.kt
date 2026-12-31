@@ -52,7 +52,7 @@ fun SourceIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.si
 
 // ---- Sidebar ----
 
-/** Hilfsfunktion: Pfad im 24er-Raster (wie die Symbole der Vorschau), Strich in Grid-Einheiten. */
+/** Helper: path in the 24 grid (like the icons of the preview), stroke in grid units. */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.line24(color: Color, sw: Float, vararg pts: Float) {
     val k = size.minDimension / 24f
     val p = androidx.compose.ui.graphics.Path()
@@ -136,7 +136,7 @@ fun PlugIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size
 
 @Composable
 fun SceneIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
-    // Stern/Funkeln für Szenen
+    // Star/sparkle for scenes
     line24(color, 1.8f, 12f, 3f, 13.8f, 10.2f, 21f, 12f, 13.8f, 13.8f, 12f, 21f, 10.2f, 13.8f, 3f, 12f, 10.2f, 10.2f, 12f, 3f)
 }
 
@@ -198,7 +198,7 @@ fun ClockIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.siz
     line24(color, 2.2f, 12f, 8f, 12f, 12f, 14.8f, 13.8f)
 }
 
-/** Pfeil nach links bzw. rechts für Stepper-Werte (fett, wie Zurück/Untermenü). */
+/** Arrow to the left or right for stepper values (bold, like back/submenu). */
 @Composable
 fun ChevronLeftIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
     line24(color, 3.4f, 14.5f, 6f, 8.5f, 12f, 14.5f, 18f)
@@ -212,7 +212,7 @@ fun PauseIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.siz
     line24(color, 3.4f, 15.5f, 5.5f, 15.5f, 18.5f)
 }
 
-/** ▶| Nächste Folge. */
+/** ▶| next episode. */
 @Composable
 fun NextIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
     val k = size.minDimension / 24f
@@ -222,7 +222,7 @@ fun NextIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size
     line24(color, 2.6f, 18f, 6f, 18f, 18f)
 }
 
-/** 10 s zurück (forward = false) bzw. vor: Kreisbogen mit Pfeil und der Zahl 10. */
+/** 10 s back (forward = false) or forward: arc with an arrow and the number 10. */
 @Composable
 fun Jump10Icon(color: Color, forward: Boolean, modifier: Modifier = Modifier) {
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
@@ -243,7 +243,7 @@ fun Jump10Icon(color: Color, forward: Boolean, modifier: Modifier = Modifier) {
 
 // ---- Sidebar (V1.20) ----
 
-/** Lautsprecher (Audioausgang TV). */
+/** Speaker (audio output TV). */
 @Composable
 fun SpeakerIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
     line24(color, 1.9f, 4f, 9.5f, 7.5f, 9.5f, 12.5f, 5.5f, 12.5f, 18.5f, 7.5f, 14.5f, 4f, 14.5f, 4f, 9.5f)
@@ -253,20 +253,20 @@ fun SpeakerIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.s
     drawArc(color, -50f, 100f, false, Offset((13.3f - 7.6f) * k, (12f - 7.6f) * k), Size(15.2f * k, 15.2f * k), style = s)
 }
 
-/** Bluetooth-Rune. */
+/** Bluetooth rune. */
 @Composable
 fun BluetoothIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
     line24(color, 1.9f, 7f, 7.5f, 17f, 16.5f, 12f, 21f, 12f, 3f, 17f, 7.5f, 7f, 16.5f)
 }
 
-/** Stift (Sidebar konfigurieren). */
+/** Pen (configure the sidebar). */
 @Composable
 fun PenIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
     line24(color, 2f, 4f, 20f, 8f, 20f, 19f, 9f, 15f, 5f, 4f, 16f, 4f, 20f)
     line24(color, 2f, 13f, 7f, 17f, 11f)
 }
 
-/** SVG-Pfad im 24er-Raster auf die Fläche skaliert zeichnen. */
+/** Draw an SVG path in the 24 grid scaled to the surface. */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.svg24(d: String, color: Color, stroke: Float? = null, evenOdd: Boolean = false) {
     val path = androidx.compose.ui.graphics.vector.PathParser().parsePathString(d).toPath()
     if (evenOdd) path.fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
@@ -277,7 +277,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.svg24(d: String, co
     }
 }
 
-/** Durchgestrichenes Auge (Serie ausblenden). */
+/** Crossed-out eye (hide series). */
 @Composable
 fun EyeOffIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
     svg24("M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z", color, 2f)
@@ -285,13 +285,13 @@ fun EyeOffIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.si
     svg24("M4.5 4.5L19.5 19.5", color, 2.4f)
 }
 
-/** YouTube-Logo einfarbig: abgerundetes Rechteck mit ausgeschnittenem Dreieck (Trailer). */
+/** YouTube logo in one color: rounded rectangle with a cut-out triangle (trailer). */
 @Composable
 fun YouTubeIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
     svg24("M6 4.5H18A4.5 4.5 0 0 1 22.5 9V15A4.5 4.5 0 0 1 18 19.5H6A4.5 4.5 0 0 1 1.5 15V9A4.5 4.5 0 0 1 6 4.5ZM10 9V15L15.5 12Z", color, evenOdd = true)
 }
 
-/** Zurück zum vorigen Titel |◀ (Musikplayer). */
+/** Back to the previous title |◀ (music player). */
 @Composable
 fun PrevTrackIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
     svg24("M17.5 6L9.5 12L17.5 18Z", color)
@@ -299,7 +299,7 @@ fun PrevTrackIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier
     svg24("M6 6V18", color, 2.4f)
 }
 
-/** Nächster Titel ▶| (Musikplayer). */
+/** Next title ▶| (music player). */
 @Composable
 fun NextTrackIcon(color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
     svg24("M6.5 6L14.5 12L6.5 18Z", color)

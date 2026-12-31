@@ -1,13 +1,13 @@
-# --- Lokale Werkzeuge (werden von Skripten und Installer genutzt, nicht veröffentlichen) ---
+# --- Local tools (used by scripts and the installer, not published) ---
 platform-tools/
 installer/platform-tools/
 
-# --- Gerätedaten und Sicherungen des Fernsehers ---
+# --- Device data and backups of the TV ---
 sicherung/
 sicherungen/
 installer/sicherungen/
 
-# --- Beim Benutzen des Installers entstehende Dateien ---
+# --- Files created while using the installer ---
 installer/installer-einstellungen.*
 installer/installer-protokoll.txt
 installer/launcher.apk
@@ -15,26 +15,26 @@ installer/eigene-dateien/
 setup.json
 avatar.*
 
-# --- Transferpakete ---
+# --- Transfer packages ---
 _*.tgz
 
-# --- Weitergabe-Paket (erzeugt von paket-erstellen.ps1) ---
+# --- Distribution package (created by create-package.ps1) ---
 Jellydroid/
 Jellydroid.zip
 
-# --- Schlüssel, Zugangsdaten, Pakete ---
+# --- Keys, credentials, packages ---
 *.keystore
 launcher/signing/
 *.jks
 *.apk
-# Versionierte Launcher-APKs gehören ins Repo (aktuelle + Archiv ab V1.9; ältere enthalten SF Pro und bleiben privat)
+# Versioned launcher APKs belong in the repo (current + archive since V1.9; older ones contain SF Pro and stay private)
 !launcher/ausgabe/Jellydroid-V*.apk
 !launcher/ausgabe/archiv/Jellydroid-V*.apk
 *.aab
 .env
 local.properties
 
-# --- Build und Caches ---
+# --- Build and caches ---
 .gradle/
 .kotlin/
 build/
@@ -45,7 +45,7 @@ captures/
 .idea/
 *.iml
 
-# --- Graphify: Graph und Bericht kommen ins Repo, Cache und lokale Pfade nicht ---
+# --- Graphify: graph and report go into the repo, cache and local paths do not ---
 **/graphify-out/cache/
 **/graphify-out/graph.html
 **/graphify-out/.graphify_build_state.json
@@ -55,4 +55,4 @@ captures/
 Thumbs.db
 desktop.ini
 .DS_Store
-docs/vorschau/schrift/
+docs/preview/dist/

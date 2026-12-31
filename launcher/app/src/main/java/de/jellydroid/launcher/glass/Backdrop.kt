@@ -8,7 +8,7 @@ import android.graphics.RadialGradient
 import android.graphics.Shader
 import kotlin.math.max
 
-/** Heller Standard-Hintergrund: helles Grau mit warmem Licht links und kühlem Ton rechts. */
+/** Light default background: light gray with warm light on the left and a cool tone on the right. */
 fun paintGlowLight(width: Int, height: Int): Bitmap {
     val w = max(width, 2)
     val h = max(height, 2)
@@ -18,7 +18,7 @@ fun paintGlowLight(width: Int, height: Int): Bitmap {
     val wf = w.toFloat()
     val hf = h.toFloat()
     p.shader = LinearGradient(0f, 0f, wf, 0f,
-        // etwas gedämpfter als reines Weiß, damit der Bildschirm nicht blendet
+        // a bit softer than pure white so the screen does not glare
         intArrayOf(0xFFDCD6CC.toInt(), 0xFFCFD3D7.toInt(), 0xFFC2CAD1.toInt(), 0xFFB4BEC8.toInt()),
         floatArrayOf(0f, .35f, .65f, 1f), Shader.TileMode.CLAMP)
     c.drawRect(0f, 0f, wf, hf, p)
@@ -28,7 +28,7 @@ fun paintGlowLight(width: Int, height: Int): Bitmap {
     return bmp
 }
 
-/** Dunkler Standard-Hintergrund ohne Bilddaten (Apps-Tab und solange nichts geladen ist). */
+/** Dark default background without image data (Apps tab and while nothing is loaded). */
 fun paintGlow(width: Int, height: Int): Bitmap {
     val w = max(width, 2)
     val h = max(height, 2)
@@ -37,7 +37,7 @@ fun paintGlow(width: Int, height: Int): Bitmap {
     val p = Paint(Paint.ANTI_ALIAS_FLAG)
     val wf = w.toFloat()
     val hf = h.toFloat()
-    // Vorlage von Elias: warmer Lichtschein links, über Petrol-Grau ins Nachtblau rechts, feine Körnung
+    // Warm glow on the left, via petrol gray into night blue on the right, fine grain
     p.shader = LinearGradient(0f, 0f, wf, 0f,
         intArrayOf(0xFF3A464C.toInt(), 0xFF2A3C46.toInt(), 0xFF1A2A35.toInt(), 0xFF0D151D.toInt()),
         floatArrayOf(0f, .35f, .65f, 1f), Shader.TileMode.CLAMP)
@@ -46,11 +46,11 @@ fun paintGlow(width: Int, height: Int): Bitmap {
         intArrayOf(0xB3D2C8B8.toInt(), 0x66788C92, 0x1A4A6470, 0x00000000),
         floatArrayOf(0f, .4f, .75f, 1f), Shader.TileMode.CLAMP)
     c.drawRect(0f, 0f, wf, hf, p)
-    // leicht abdunkeln, damit weiße Schrift überall gut lesbar bleibt
+    // darken slightly so white text stays readable everywhere
     p.shader = null
     p.color = 0x40000000
     c.drawRect(0f, 0f, wf, hf, p)
-    // Körnung
+    // Grain
     val rnd = java.util.Random(7)
     val px = IntArray(w)
     for (y in 0 until h) {

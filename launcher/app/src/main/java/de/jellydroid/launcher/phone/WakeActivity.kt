@@ -5,7 +5,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 
-/** Durchsichtiges Fenster, das nur den Bildschirm einschaltet (Handy-App, Einschalten aus dem Standby). */
+/** Transparent window that only turns the screen on (phone app, power on from standby). */
 class WakeActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

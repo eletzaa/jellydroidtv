@@ -10,12 +10,12 @@ import java.io.File
 import java.io.RandomAccessFile
 
 /**
- * Schriften des Launchers.
+ * Fonts of the launcher.
  *
- * Standard: Inter (res/font/inter_*, SIL Open Font License, Lizenztext in assets/lizenzen/).
- * Eigene Schrift: Der Installer schiebt eine oder mehrere TTF/OTF-Dateien einer Schriftfamilie an den TV,
- * SetupImport kopiert sie nach filesDir/schrift/. Die Schriftstärke jeder Datei steht in ihrer OS/2-Tabelle;
- * kursive Schnitte werden übersprungen. Fehlt eine Stärke, nimmt Compose die nächstliegende.
+ * Default: Inter (res/font/inter_*, SIL Open Font License, license text in assets/licenses/).
+ * Custom font: the installer pushes one or more TTF/OTF files of a font family to the TV,
+ * SetupImport copies them to filesDir/schrift/. The weight of each file is in its OS/2 table;
+ * italic styles are skipped. If a weight is missing, Compose takes the closest one.
  */
 object AppFonts {
     private const val TAG = "AppFonts"
@@ -36,7 +36,7 @@ object AppFonts {
 
     @Volatile var display: FontFamily = interDisplay; private set
     @Volatile var text: FontFamily = interText; private set
-    /** true, wenn eine eigene Schrift aus dem Installer aktiv ist. */
+    /** true if a custom font from the installer is active. */
     @Volatile var custom: Boolean = false; private set
 
     fun dir(context: Context) = File(context.filesDir, "schrift")
@@ -45,7 +45,7 @@ object AppFonts {
 
     fun load(context: Context) {
         val family = runCatching { customFamily(dir(context)) }
-            .onFailure { Log.w(TAG, "Eigene Schrift nicht lesbar", it) }.getOrNull()
+            .onFailure { Log.w(TAG, "Custom font not readable", it) }.getOrNull()
         if (family != null) { display = family; text = family; custom = true }
         else { display = interDisplay; text = interText; custom = false }
     }
@@ -53,7 +53,7 @@ object AppFonts {
     private fun customFamily(dir: File): FontFamily? {
         val files = dir.listFiles()?.filter { isFontFile(it) }?.sortedBy { it.name }.orEmpty()
         if (files.isEmpty()) return null
-        // Je Stärke eine Datei, aufrechte Schnitte bevorzugt
+        // One file per weight, upright styles preferred
         val byWeight = LinkedHashMap<Int, File>()
         val infos = files.filter { android.graphics.Typeface.Builder(it).build() != null }
             .mapNotNull { f -> readInfo(f)?.let { f to it } }
@@ -65,10 +65,10 @@ object AppFonts {
 
     private class Info(val weight: Int, val italic: Boolean)
 
-    /** Liest usWeightClass und fsSelection (kursiv) aus der OS/2-Tabelle. Ohne OS/2: normal, aufrecht. */
+    /** Reads usWeightClass and fsSelection (italic) from the OS/2 table. Without OS/2: normal, upright. */
     private fun readInfo(f: File): Info? = RandomAccessFile(f, "r").use { r ->
         val tag = r.readInt()
-        // 0x00010000 = TrueType, 'OTTO' = CFF, 'true' = altes Apple-TrueType
+        // 0x00010000 = TrueType, 'OTTO' = CFF, 'true' = old Apple TrueType
         if (tag != 0x00010000 && tag != 0x4F54544F && tag != 0x74727565) return null
         val n = r.readUnsignedShort()
         r.skipBytes(6)

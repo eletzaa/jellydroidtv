@@ -1,0 +1,13 @@
+# key	name	packages (comma)	opens_title_directly
+# key must match Services.kt in the launcher
+netflix	Netflix	com.netflix.ninja,com.netflix.mediaclient	yes
+disney	Disney+	com.disney.disneyplus	yes
+prime	Prime Video	com.amazon.amazonvideo.livingroom,com.amazon.avod.thirdpartyclient	no
+wow	WOW	de.sky.online	no
+joyn	Joyn	de.prosiebensat1digital.seventv	no
+rtl	RTL+	de.rtli.tvnow	no
+appletv	Apple TV+	com.apple.atve.androidtv.appletv	no
+magenta	MagentaTV	de.telekom.magentatv.tv	no
+paramount	Paramount+	com.cbs.ott	no
+crunchyroll	Crunchyroll	com.crunchyroll.crunchyroid	no
+mubi	MUBI	com.mubi	no

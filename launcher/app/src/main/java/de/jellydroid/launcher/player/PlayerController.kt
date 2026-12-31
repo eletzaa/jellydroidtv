@@ -33,7 +33,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Qualitätsstufe: null = Original. */
+/** Quality level: null = original. */
 data class Quality(val label: String, val short: String, val bitrate: Long?)
 
 sealed interface Sleep {
@@ -43,14 +43,14 @@ sealed interface Sleep {
 }
 
 /**
- * Hält ExoPlayer, die Jellyfin-Sitzung und alle Einstellungen des Players.
- * Die Oberfläche liest nur die Compose-Werte und ruft die Funktionen auf.
+ * Holds ExoPlayer, the Jellyfin session and all player settings.
+ * The UI only reads the Compose values and calls the functions.
  */
 @OptIn(UnstableApi::class)
 class PlayerController(private val context: Context, client: JellyfinClient, private val scope: CoroutineScope, private val onExit: () -> Unit) {
     val api = PlayerApi(client)
 
-    // ---------- Zustand für die Oberfläche ----------
+    // ---------- State for the UI ----------
     var item by mutableStateOf<PlayItem?>(null); private set
     var source by mutableStateOf<Source?>(null); private set
     var error by mutableStateOf<String?>(null); private set
@@ -61,17 +61,17 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
     var episodes by mutableStateOf<List<Episode>>(emptyList()); private set
     var intro by mutableStateOf<Segment?>(null); private set
     var outro by mutableStateOf<Segment?>(null); private set
-    /** Untertiteltext, der gerade sichtbar ist (eigene Darstellung der Text-Untertitel). */
+    /** Subtitle text that is currently visible (text subtitles are rendered here). */
     var subText by mutableStateOf<String?>(null); private set
-    /** Bild-Untertitel von Exo (PGS bei Direct Play). */
+    /** Image subtitles from Exo (PGS with direct play). */
     var exoCues by mutableStateOf<CueGroup?>(null); private set
     var videoAspect by mutableFloatStateOf(16f / 9f); private set
 
-    // Einstellungen
+    // Settings
     var quality by mutableIntStateOf(0); private set
     var audioIndex by mutableIntStateOf(-1); private set
     var audioDelayMs by mutableIntStateOf(0); private set
-    var channels by mutableIntStateOf(0); private set // 0 Original, 1 = 5.1, 2 = Stereo
+    var channels by mutableIntStateOf(0); private set // 0 original, 1 = 5.1, 2 = stereo
     var subIndex by mutableIntStateOf(-1); private set
     var subSize by mutableIntStateOf(1); private set
     var subDelayMs by mutableIntStateOf(0); private set
@@ -79,14 +79,14 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
     var sleep by mutableStateOf<Sleep>(Sleep.Off); private set
     var perf by mutableStateOf(false)
 
-    // Nächste Folge
+    // Next episode
     var nextShownAt by mutableLongStateOf(0L); private set
-    /** Abgelaufene Zeit des Countdowns; zählt nur, solange abgespielt wird. */
+    /** Elapsed time of the countdown; only counts while playing. */
     var nextElapsedMs by mutableLongStateOf(0L); private set
     private var lastTickAt = 0L
     private var nextOff = false
 
-    // Leistungsanzeige
+    // Performance overlay
     var droppedFrames by mutableIntStateOf(0); private set
     var audioDecoded by mutableStateOf(false); private set
 
@@ -98,7 +98,7 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
 
     @Volatile private var audioOffsetUs = 0L
 
-    /** Ton-Verzögerung: die Tonuhr meldet ihre Zeit verschoben, das Bild folgt ihr. */
+    /** Audio delay: the audio clock reports its time shifted, the picture follows it. */
     private val renderers = object : DefaultRenderersFactory(context) {
         override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink? {
             val sink = super.buildAudioSink(context, enableFloatOutput, enableAudioTrackPlaybackParams) ?: return null
@@ -121,7 +121,7 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
         .setMediaSourceFactory(DefaultMediaSourceFactory(http))
         .setSeekBackIncrementMs(10_000).setSeekForwardIncrementMs(10_000)
         .build().apply {
-            // Text-Untertitel zeichnet der Player selbst
+            // The player draws text subtitles itself
             trackSelectionParameters = trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
             addListener(object : Player.Listener {
                 override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying; reportSoon() }
@@ -148,12 +148,12 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
         scope.launch { while (isActive) { tick(); delay(100) } }
     }
 
-    // ---------- Laden ----------
+    // ---------- Loading ----------
 
-    /** Wie ein Titel startet. null = wie üblich (gemerkte Stelle, Standardspuren). */
+    /** How a title starts. null = as usual (remembered position, default tracks). */
     data class Start(val posMs: Long? = null, val audio: Int? = null, val sub: Int? = null, val playing: Boolean = true)
 
-    /** Spielt einen Titel; läuft schon einer, wird der vorher bei Jellyfin beendet. */
+    /** Plays a title; if one is already running, it is ended in Jellyfin first. */
     fun open(itemId: String, opt: Start = Start()) {
         val old = item; val oldSrc = source; val pos = exo.currentPosition
         if (old != null) exo.stop()
@@ -182,11 +182,11 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
         audioIndex = -1; subIndex = -1
         val src = withContext(Dispatchers.IO) { api.playbackInfo(it, DeviceProfile.build(context, maxChannels()), qualities().getOrNull(quality)?.bitrate, opt.audio, null, false) }
         audioIndex = opt.audio?.takeIf { a -> src.audio.any { t -> t.index == a } } ?: src.defaultAudio
-        // Standard-Untertitel nur, wenn erzwungen (z. B. fremdsprachige Stellen)
+        // Default subtitles only if forced (e.g. foreign language passages)
         subIndex = opt.sub?.takeIf { s -> s < 0 || src.subs.any { t -> t.index == s } }?.coerceAtLeast(-1)
             ?: src.subs.firstOrNull { it.index == src.defaultSub && it.isForced }?.index ?: -1
         play(src, posMs, opt.playing)
-        // Bild-Untertitel kann nur Jellyfin einbrennen, wenn umgerechnet wird
+        // Only Jellyfin can burn in image subtitles when transcoding
         if (opt.sub != null && !src.directPlay && currentSub()?.isImageSub == true) reload()
         if (subIndex >= 0) loadSubs()
         scope.launch {
@@ -207,7 +207,7 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
 
     private fun maxChannels(): Int? = when (channels) { 1 -> 6; 2 -> 2; else -> null }
 
-    /** Stellt Ton, Qualität oder Kanäle um: neu bei Jellyfin anfragen, an derselben Stelle weiter. */
+    /** Changes audio, quality or channels: ask Jellyfin again, continue at the same position. */
     private fun reload() {
         val it = item ?: return
         val old = source ?: return
@@ -232,7 +232,7 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
         }
     }
 
-    /** Wählt in Exo die Ton- und Bild-Untertitelspur passend zu den Jellyfin-Spuren (nur Direct Play). */
+    /** Selects the audio and image subtitle track in Exo matching the Jellyfin tracks (direct play only). */
     private fun applyTracks() {
         val src = source ?: return
         val b = exo.trackSelectionParameters.buildUpon()
@@ -264,7 +264,7 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
         }
     }
 
-    // ---------- Einstellungen ----------
+    // ---------- Settings ----------
 
     fun qualities(): List<Quality> {
         val s = source
@@ -292,7 +292,7 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
     fun stepZoom(d: Int) { zoom = (zoom + d).coerceIn(0, ZOOM.lastIndex) }
     fun chooseSleep(s: Sleep) { sleep = s }
 
-    // ---------- Steuerung ----------
+    // ---------- Controls ----------
 
     fun togglePlay() { if (exo.isPlaying) exo.pause() else { if (exo.playbackState == Player.STATE_ENDED) exo.seekTo(0); exo.play() } }
     fun seekTo(ms: Long) {
@@ -323,7 +323,7 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
 
     fun playEpisode(id: String) = open(id)
 
-    /** Ab hier erscheint die Karte „Nächste Folge“: Abspann laut Jellyfin, sonst 30 s vor Schluss. */
+    /** From here on the next episode card appears: credits according to Jellyfin, otherwise 30 s before the end. */
     private fun nextAtMs(): Long = outro?.startMs?.takeIf { it > 0 } ?: (durationMs - 30_000)
 
     private fun onEnded() {
@@ -345,12 +345,12 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
         if (exo.playbackState == Player.STATE_IDLE) return
         positionMs = exo.currentPosition
         if (exo.duration > 0) durationMs = exo.duration
-        // Untertitel
+        // Subtitles
         if (subLines.isNotEmpty()) {
             val t = Srt.at(subLines, positionMs - subDelayMs)
             if (t != subText) subText = t
         } else if (subText != null) subText = null
-        // Nächste Folge
+        // Next episode
         if (nextShownAt == 0L && !nextOff && sleep != Sleep.EndOfMedium && durationMs > 60_000 && positionMs >= nextAtMs() && nextEpisode() != null && playing) {
             nextShownAt = System.currentTimeMillis(); nextElapsedMs = 0L
         }
@@ -358,9 +358,9 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
         if (nextShownAt > 0 && exo.isPlaying) nextElapsedMs += (t - lastTickAt).coerceIn(0, 500)
         lastTickAt = t
         if (nextShownAt > 0 && nextElapsedMs >= 10_000) { nextShownAt = 0L; nextElapsedMs = 0L; playNext() }
-        // Sleeptimer
+        // Sleep timer
         (sleep as? Sleep.At)?.let { if (System.currentTimeMillis() >= it.atMillis) { sleep = Sleep.Off; exo.pause(); exit(); return } }
-        // Fortschritt alle 10 s
+        // Progress every 10 s
         val now = System.currentTimeMillis()
         if (started && now - lastReport > 10_000) {
             lastReport = now
@@ -374,7 +374,7 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
 
     private var exited = false
 
-    /** Beenden: Stand an Jellyfin melden (Weiterschauen), Player freigeben. */
+    /** Stop: report the position to Jellyfin (continue watching), release the player. */
     fun exit() {
         if (exited) return
         exited = true
@@ -382,10 +382,10 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
         val it = item; val src = source; val pos = exo.currentPosition
         exo.pause()
         if (it != null && src != null && started) {
-            // eigener Scope: die Activity ist gleich weg, die Meldung soll trotzdem ankommen
+            // own scope: the activity is about to go away, the report should still arrive
             CoroutineScope(Dispatchers.IO).launch { runCatching { api.stopped(it, src, pos) } }
         }
-        started = false // sonst meldet tick() die Pause noch nach dem Ende
+        started = false // otherwise tick() reports the pause after the end
         Handler(context.mainLooper).post { exo.release() }
         onExit()
     }
@@ -393,7 +393,7 @@ class PlayerController(private val context: Context, client: JellyfinClient, pri
     fun bufferSec(): Long = ((exo.bufferedPosition - exo.currentPosition) / 1000).coerceAtLeast(0)
 
     companion object {
-        /** Der laufende Player (für die Handy-App). Nur im Hauptthread benutzen. */
+        /** The running player (for the phone app). Only use on the main thread. */
         var active: PlayerController? = null; private set
         val ZOOM = listOf(50, 75, 90, 100, 110, 120, 130, 140, 150, 175, 200)
         fun mbit(bps: Long) = String.format(java.util.Locale.GERMANY, "%.1f Mbit/s", bps / 1_000_000.0).replace(",0 ", " ")

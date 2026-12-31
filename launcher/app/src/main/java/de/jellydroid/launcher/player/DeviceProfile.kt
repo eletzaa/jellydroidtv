@@ -10,8 +10,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Beschreibt Jellyfin, was dieser Fernseher selbst abspielen kann (Decoder und Tondurchleitung an die Anlage).
- * Alles andere rechnet der Server um (HLS).
+ * Tells Jellyfin what this TV can play itself (decoders and audio passthrough to the receiver).
+ * The server transcodes everything else (HLS).
  */
 object DeviceProfile {
 
@@ -19,7 +19,7 @@ object DeviceProfile {
         MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { !it.isEncoder }.flatMap { it.supportedTypes.toList() }.map { it.lowercase() }.toSet()
     }.getOrDefault(emptySet())
 
-    /** [maxChannels]: null = Original (Durchleitung), 6 = 5.1, 2 = Stereo. */
+    /** [maxChannels]: null = original (passthrough), 6 = 5.1, 2 = stereo. */
     @OptIn(UnstableApi::class)
     fun build(context: Context, maxChannels: Int?): JSONObject {
         val dec = decoders()
@@ -32,7 +32,7 @@ object DeviceProfile {
             if ("video/mpeg2" in dec) add("mpeg2video")
             if ("video/x-vnd.on2.vp8" in dec) add("vp8")
         }
-        // Ton, den Exo selbst dekodiert oder an Fernseher/Anlage durchreicht
+        // Audio that Exo decodes itself or passes through to the TV/receiver
         val audio = buildList {
             addAll(listOf("aac", "mp3", "mp2", "opus", "flac", "vorbis", "pcm_s16le", "pcm_s24le", "alac"))
             if ("audio/ac3" in dec || caps.supportsEncoding(C.ENCODING_AC3)) add("ac3")
@@ -55,13 +55,13 @@ object DeviceProfile {
             .put(JSONObject().put("Type", "Audio").put("Container", "aac").put("Protocol", "hls").put("AudioCodec", "aac").put("Context", "Streaming"))
         val codec = JSONArray()
         if (maxChannels != null) {
-            // 5.1 oder Stereo: mehr Kanäle gelten als nicht direkt abspielbar, Jellyfin rechnet den Ton um
+            // 5.1 or stereo: more channels count as not directly playable, Jellyfin converts the audio
             codec.put(JSONObject().put("Type", "VideoAudio").put("Conditions", JSONArray().put(
                 JSONObject().put("Condition", "LessThanEqual").put("Property", "AudioChannels").put("Value", maxChannels.toString()).put("IsRequired", false),
             )))
         }
         val subs = JSONArray()
-        // Text-Untertitel holt der Player als SRT, Bild-Untertitel spielt Exo eingebettet ab
+        // The player fetches text subtitles as SRT, Exo plays embedded image subtitles
         listOf("srt", "subrip", "ass", "ssa", "vtt", "webvtt", "mov_text", "ttml").forEach { subs.put(JSONObject().put("Format", it).put("Method", "External")) }
         listOf("pgssub", "pgs", "dvdsub", "dvbsub").forEach { subs.put(JSONObject().put("Format", it).put("Method", "Embed")) }
         return JSONObject()

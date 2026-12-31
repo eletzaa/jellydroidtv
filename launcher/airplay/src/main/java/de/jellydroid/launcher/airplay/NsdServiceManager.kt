@@ -1,4 +1,4 @@
-// Übernommen aus android-airplay-server von jqssun (GPL-3.0), für Jellydroid angepasst.
+// Taken from android-airplay-server by jqssun (GPL-3.0), adapted for Jellydroid.
 package de.jellydroid.launcher.airplay
 
 import android.content.Context

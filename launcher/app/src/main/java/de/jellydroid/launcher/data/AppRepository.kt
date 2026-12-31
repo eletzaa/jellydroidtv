@@ -16,13 +16,13 @@ data class AppEntry(
     val label: String,
     val banner: ImageBitmap?,
     val icon: ImageBitmap?,
-    /** Vorinstallierte System-App ohne Update: lässt sich nicht deinstallieren. */
+    /** Preinstalled system app without an update: cannot be uninstalled. */
     val isSystem: Boolean = false,
 )
 
 class AppRepository(private val context: Context) {
 
-    /** Alle startbaren Apps, TV-Apps zuerst erkannt, alphabetisch sortiert. */
+    /** All launchable apps, TV apps detected first, sorted alphabetically. */
     fun loadApps(): List<AppEntry> {
         val pm = context.packageManager
         val result = LinkedHashMap<String, AppEntry>()
@@ -49,7 +49,7 @@ class AppRepository(private val context: Context) {
 
     private val prefs = context.getSharedPreferences("favorites", Context.MODE_PRIVATE)
 
-    /** Gespeicherte Reihenfolge der Favoriten (Paketnamen), null = noch nie angepasst. */
+    /** Saved order of favorites (package names), null = never customized. */
     fun savedFavorites(): List<String>? =
         prefs.getString("order", null)?.split(',')?.filter { it.isNotBlank() }
 
@@ -57,7 +57,7 @@ class AppRepository(private val context: Context) {
         prefs.edit().putString("order", order.joinToString(",")).apply()
     }
 
-    /** Favoriten in gespeicherter Reihenfolge; ohne Anpassung die bekannten Lieblings-Apps. */
+    /** Favorites in saved order; the well-known favorite apps if never customized. */
     fun favorites(apps: List<AppEntry>, order: List<String>?, count: Int = 7): List<AppEntry> {
         val byPkg = apps.associateBy { it.packageName }
         if (order != null) return order.mapNotNull { byPkg[it] }
@@ -76,7 +76,7 @@ class AppRepository(private val context: Context) {
         }
     }
 
-    /** Öffnet die Deinstallations-Abfrage von Android (dort muss noch einmal bestätigt werden). */
+    /** Opens Android's uninstall dialog (needs to be confirmed there). */
     fun uninstall(app: AppEntry) {
         val intent = Intent(Intent.ACTION_DELETE, android.net.Uri.parse("package:${app.packageName}"))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -98,7 +98,7 @@ class AppRepository(private val context: Context) {
     }
 
     companion object {
-        /** Apps, die nicht im Raster erscheinen sollen (Paketnamen). */
+        /** Apps that should not appear in the grid (package names). */
         val HIDDEN_PACKAGES = setOf<String>()
 
         val FAVORITE_PACKAGES = listOf(
