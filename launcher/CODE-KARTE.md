@@ -1,6 +1,6 @@
 # Code-Karte Jellydroid (launcher/)
 
-Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.31.
+Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.32.
 
 ## Start und Systemdienste (app/src/main/java/de/jellydroid/launcher/)
 - `JellydroidApp.kt`: Application, führt SetupImport aus (nur im Hauptprozess), startet HA und AirPlay
@@ -34,7 +34,7 @@ Paket `de.jellydroid.launcher`, Kotlin + Compose for TV. Stand V1.31.
 - `HomeAssistant.kt`: WebSocket-Singleton, Zustände, Räume (`rooms`, `selectRoom`), `iconOf`, Dienstaufrufe
 - `HaPrefs.kt`: Prefs "ha" (Adresse, Token, media_player, room, default_room = Standardraum, Klingel, Receiver ab V1.22).
 - `PlayerMatch.kt` (V1.27): ordnet Media Player desselben Geräts über Player-ID, Geräte-Kennung und Seriennummer zu (Music Assistant, Ein/Aus), merkt sich feste Kennungen
-- `ReceiverPower.kt` (V1.27): Receiver mit dem Fernseher ein (Bildschirm an/Neustart, Eingang wählen, laufende Musik bleibt) und aus (nur auf dem TV-Eingang)
+- `ReceiverPower.kt` (V1.27): Receiver mit dem Fernseher ein (Bildschirm an/Neustart, Eingang wählen, laufende Musik bleibt) und aus (nur auf dem TV-Eingang). Schaltet der Fernseher den Receiver beim Ausschalten stumm, nimmt er das zurück (V1.32)
 - `HaSetupServer.kt` + `Qr.kt`: Handy-Anmeldung (HA-Adresse je `state` gemerkt)
 - `MdiIcons.kt`: HA-Symbole über die Schrift `res/font/mdi_icons.ttf` + `assets/mdi.txt`
 

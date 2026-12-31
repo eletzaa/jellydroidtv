@@ -54,6 +54,9 @@ object HomeAssistant {
     /** Wird auf dem Hauptthread gerufen, wenn die Klingel läutet (setzt die Bedienungshilfe). */
     var onDoorbell: ((String) -> Unit)? = null
 
+    /** Jede Zustandsänderung auf dem Hauptthread: (vorher, jetzt). Setzt ReceiverPower. */
+    var onChange: ((HaEntity, HaEntity) -> Unit)? = null
+
     private var app: Context? = null
     private var ws: WebSocket? = null
     private var nextId = 1
@@ -175,6 +178,7 @@ object HomeAssistant {
                 val ns = d.optJSONObject("new_state")
                 val os = d.optJSONObject("old_state")
                 if (ns != null) states[id] = ns.toEntity() else states.remove(id)
+                if (os != null && ns != null) onChange?.invoke(os.toEntity(), ns.toEntity())
                 checkDoorbell(id, os, ns)
             }
         }
