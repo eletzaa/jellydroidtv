@@ -17,8 +17,8 @@ android {
         applicationId = "de.jellydroid.launcher"
         minSdk = 28
         targetSdk = 34
-        versionCode = 132
-        versionName = "1.32"
+        versionCode = 133
+        versionName = "1.33"
     }
 
     // The signing key is NOT in the (public) repo. Order:

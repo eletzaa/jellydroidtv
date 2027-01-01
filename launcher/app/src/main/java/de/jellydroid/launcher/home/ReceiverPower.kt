@@ -63,8 +63,7 @@ object ReceiverPower {
         HomeAssistant.call("media_player", "volume_mute", e.id, JSONObject().put("is_volume_muted", false))
     }
 
-    private fun onTvSource(p: HaPrefs, e: HaEntity) =
-        p.receiverSource.isNotBlank() && e.attrs.optString("source").equals(p.receiverSource, ignoreCase = true)
+    private fun onTvSource(p: HaPrefs, e: HaEntity) = onTvSource(e, p.receiverSource)
 
     fun tvOn(context: Context) {
         offAt = 0
