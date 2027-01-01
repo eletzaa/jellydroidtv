@@ -30,6 +30,7 @@ import de.jellydroid.launcher.data.ThemeMode
 import de.jellydroid.launcher.home.HaPrefs
 import de.jellydroid.launcher.home.HaSetupServer
 import de.jellydroid.launcher.home.HomeAssistant
+import de.jellydroid.launcher.home.ReceiverVolume
 import de.jellydroid.launcher.jellyfin.JellyfinClient
 import de.jellydroid.launcher.player.PlayerActivity
 import de.jellydroid.launcher.player.PlayerController
@@ -66,8 +67,9 @@ class PhoneCommands(private val app: Context) {
             "text" -> text(if (p.has("t")) p.getString("t") else fail("bad_request"), p.optBoolean("done"))
             "vol" -> volume(p)
             "mute" -> onMain {
-                val on = if (p.has("on")) p.getBoolean("on") else !audio.isStreamMute(AudioManager.STREAM_MUSIC)
-                adjust(if (on) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE)
+                val r = ReceiverVolume.current(app)
+                val on = if (p.has("on")) p.getBoolean("on") else !(r?.muted ?: audio.isStreamMute(AudioManager.STREAM_MUSIC))
+                if (r != null) ReceiverVolume.mute(r, on) else adjust(if (on) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE)
             }
             "power" -> if (p.optBoolean("on", !power.isInteractive)) wake() else onMain {
                 if (service?.performGlobalAction(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN) != true) fail("not_possible")
@@ -111,7 +113,8 @@ class PhoneCommands(private val app: Context) {
                 .put("on", power.isInteractive).put("keys", if (Build.VERSION.SDK_INT >= 33 && service != null) "all" else "own"))
             .put("front", if (c != null) "player" else if (front == null || front == app.packageName) "jellydroid" else front)
         val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-        o.put("vol", if (audio.isVolumeFixed || max <= 0) JSONObject.NULL else JSONObject()
+        val r = ReceiverVolume.current(app)
+        o.put("vol", if (r != null) JSONObject().put("level", r.percent).put("mute", r.muted) else if (audio.isVolumeFixed || max <= 0) JSONObject.NULL else JSONObject()
             .put("level", Math.round(audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100f / max)).put("mute", audio.isStreamMute(AudioManager.STREAM_MUSIC)))
         o.put("player", c?.let(::playerState) ?: JSONObject.NULL)
         o.put("update", Updates.json()).put("todo", Features.open(app).count { it.key != "handyapp" })
@@ -193,9 +196,11 @@ class PhoneCommands(private val app: Context) {
         val d = p.optInt("d")
         when {
             p.has("set") -> {
+                val level = p.getInt("set").coerceIn(0, 100)
+                ReceiverVolume.current(app)?.let { ReceiverVolume.set(it, level); return@onMain }
                 if (audio.isVolumeFixed) fail("not_possible")
                 val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-                audio.setStreamVolume(AudioManager.STREAM_MUSIC, Math.round(p.getInt("set").coerceIn(0, 100) * max / 100f), AudioManager.FLAG_SHOW_UI)
+                audio.setStreamVolume(AudioManager.STREAM_MUSIC, Math.round(level * max / 100f), AudioManager.FLAG_SHOW_UI)
             }
             d == 0 -> fail("bad_request")
             else -> repeat(kotlin.math.abs(d).coerceAtMost(10)) { adjust(if (d > 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER) }

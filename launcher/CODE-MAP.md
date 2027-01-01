@@ -1,6 +1,6 @@
 # Code map Jellydroid (launcher/)
 
-Package `de.jellydroid.launcher`, Kotlin + Compose for TV. As of V1.32.
+Package `de.jellydroid.launcher`, Kotlin + Compose for TV. As of V1.33.
 
 Language: code, comments, file names and log texts are English, only texts the user sees are German.
 These German names stay because installed launchers, the phone app or stored settings use them: `ausgabe/archiv` (APKs on GitHub),
@@ -39,6 +39,7 @@ These German names stay because installed launchers, the phone app or stored set
 - `HaPrefs.kt`: prefs "ha" (address, token, media_player, room, default_room, doorbell, receiver since V1.22)
 - `PlayerMatch.kt` (V1.27): matches media players of the same device via player id, device identifier and serial number (Music Assistant, on/off), remembers fixed identifiers
 - `ReceiverPower.kt` (V1.27): receiver on with the TV (screen on/restart, select the input, music that is playing stays) and off (only on the TV input). If the TV mutes the receiver when turning off, it undoes that (V1.32)
+- `ReceiverVolume.kt` (V1.33): volume of the receiver for the phone while it is on the TV input (Android reports 100 % then)
 - `HaSetupServer.kt` + `Qr.kt`: sign-in via phone (HA address remembered per `state`)
 - `MdiIcons.kt`: HA icons via the font `res/font/mdi_icons.ttf` + `assets/mdi.txt`
 

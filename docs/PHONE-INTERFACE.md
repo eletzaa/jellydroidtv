@@ -104,7 +104,7 @@ Sent as an event on every change and every 5 seconds during playback. In between
 - `front`: `jellydroid` (launcher), `player` (Jellydroid player) or the package name of the app in the foreground.
 - `tv.keys`: `all` = the D-pad works everywhere (Android 13 and later). `own` = only guaranteed in Jellydroid; in other apps
   the TV tries and answers with `keys_blocked` if the app does not allow it.
-- `vol`: 0 to 100. `null` if the TV does not report a volume; `vol` with `d` still works.
+- `vol`: 0 to 100. `null` if the TV does not report a volume; `vol` with `d` still works. From V1.33 this is the volume of the receiver while it is on the TV input.
 - `player`: `null` if the Jellydroid player is not running. Times in milliseconds. `sub` = -1 means off.
   `audio`/`sub` are Jellyfin stream indices, `quality` is the position in `qualities`. `intro` = the intro can be skipped.
 - `update` (since V1.31): `ver` = newer version the TV found at startup or on request, otherwise `null`.
