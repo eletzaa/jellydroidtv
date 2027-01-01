@@ -63,8 +63,8 @@ import de.jellydroid.launcher.sidebar.S
 import kotlinx.coroutines.launch
 
 /**
- * Aufklapplisten wie die Raumwahl der Sidebar (Konfiguration, Player-Staffel).
- * Höchstens eine Liste ist offen; Zurück schließt nur die Liste.
+ * Dropdowns like the room selection of the sidebar (configuration, player season).
+ * At most one list is open; Back only closes the list.
  */
 object Dropdowns {
     var open by mutableStateOf<String?>(null)
@@ -73,8 +73,8 @@ object Dropdowns {
 private val OptionText = TextStyle(fontFamily = DisplayFont, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 16.sp)
 
 /**
- * Liste: Radius 24, Innenabstand 8, Zeilenabstand 4, Zeilen Radius 16 (Display 500 13).
- * Gewählt grün, fokussiert voll (Sidebar-Farben), gewählt + Fokus grün mit 2-dp-Ring. Scrollt beim Durchgehen mit.
+ * List: radius 24, padding 8, row spacing 4, rows radius 16 (Display 500 13).
+ * Selected green, focused full (sidebar colors), selected + focus green with a 2 dp ring. Scrolls along while moving.
  */
 @Composable
 fun DropdownList(
@@ -84,7 +84,7 @@ fun DropdownList(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     maxHeight: Dp = 250.dp,
-    /** Hoch von der ersten Zeile: zurück zur Pille (Player-Staffel); sonst bleibt der Fokus in der Liste. */
+    /** Up from the first row: back to the pill (player season); otherwise the focus stays in the list. */
     upFromFirst: FocusRequester? = null,
 ) {
     val first = remember { FocusRequester() }
@@ -153,7 +153,7 @@ private fun DropdownOption(label: String, selected: Boolean, modifier: Modifier,
                 else -> S.Text
             },
             maxLines = 1, softWrap = false,
-            // Lange Namen laufen nur auf der fokussierten Zeile langsam durch
+            // Long names only scroll slowly on the focused row
             overflow = if (focused) TextOverflow.Clip else TextOverflow.Ellipsis,
             modifier = if (focused) Modifier.basicMarquee(iterations = Int.MAX_VALUE, spacing = MarqueeSpacing(24.dp), velocity = 28.dp) else Modifier,
         )
@@ -161,8 +161,8 @@ private fun DropdownOption(label: String, selected: Boolean, modifier: Modifier,
 }
 
 /**
- * Wert-Pille einer Aufklappzeile: 32 hoch, Pfeil im Kreis 24, dreht sich beim Öffnen.
- * So breit wie der Text selbst; ist er länger als der freie Platz, läuft er langsam durch (einzeilig).
+ * Value pill of a dropdown row: 32 high, arrow in a circle 24, turns when opening.
+ * As wide as the text itself; if it is longer than the free space, it scrolls slowly (single line).
  */
 @Composable
 fun DropdownValue(text: String, rowFocused: Boolean, open: Boolean) {
@@ -189,8 +189,8 @@ fun DropdownValue(text: String, rowFocused: Boolean, open: Boolean) {
 }
 
 /**
- * Zeile mit Aufklappliste (ersetzt die Stepper der Konfiguration). OK öffnet, Auswahl schließt,
- * Zurück schließt ohne Änderung. Die Liste überlagert die Felder darunter (346 breit, 8 vom rechten Rand).
+ * Row with a dropdown (replaces the steppers of the configuration). OK opens, selecting closes,
+ * Back closes without a change. The list overlays the fields below (346 wide, 8 from the right edge).
  */
 @Composable
 fun DropdownRow(key: String, label: String, options: List<String>, current: Int, modifier: Modifier = Modifier, fullWidth: Boolean = false, onPick: (Int) -> Unit) {
@@ -214,7 +214,7 @@ fun DropdownRow(key: String, label: String, options: List<String>, current: Int,
                     if (options.isNotEmpty()) Dropdowns.open = if (open) null else key
                 },
         ) {
-            // Name der Zeile immer einzeilig, mit Sicherheitsabstand zur Pille; die Pille nimmt den Rest
+            // Name of the row always on one line with a safe distance to the pill; the pill takes the rest
             Text(label, style = RowLabel, color = fg, maxLines = 1, softWrap = false)
             Box(Modifier.weight(1f).padding(start = 16.dp), contentAlignment = Alignment.CenterEnd) {
                 DropdownValue(options.getOrNull(current) ?: "–", focused, open)
@@ -226,10 +226,10 @@ fun DropdownRow(key: String, label: String, options: List<String>, current: Int,
                 onPick = { i -> Dropdowns.open = null; if (i != current) onPick(i) },
                 onClose = { Dropdowns.open = null },
                 modifier = Modifier.layout { m, c ->
-                    // Konfiguration 346 breit rechtsbündig, im Player-Seitenfeld über die volle Breite
+                    // Configuration 346 wide right-aligned, full width in the player side panel
                     val w = if (fullWidth) c.maxWidth else minOf(346.dp.roundToPx(), c.maxWidth)
                     val p = m.measure(Constraints(minWidth = w, maxWidth = w, maxHeight = Constraints.Infinity))
-                    // Größe 0: die Zeile behält ihre Höhe, die Liste liegt über den Feldern darunter
+                    // Size 0: the row keeps its height, the list lies above the fields below
                     layout(0, 0) { p.place(if (fullWidth) 0 else c.maxWidth - w - 8.dp.roundToPx(), 44.dp.roundToPx()) }
                 },
             )
@@ -238,8 +238,8 @@ fun DropdownRow(key: String, label: String, options: List<String>, current: Int,
 }
 
 /**
- * Beim Fokus auch etwas Platz darüber zeigen (Abschnittstitel), damit beim Hochscrollen
- * nichts halb abgeschnitten bleibt.
+ * On focus also show some space above it (section title) so nothing stays half cut off
+ * when scrolling up.
  */
 @Composable
 fun Modifier.revealAbove(above: Dp = 56.dp): Modifier {

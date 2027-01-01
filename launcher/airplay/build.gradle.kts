@@ -4,7 +4,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// Lokal (bauen.ps1): Build-Ausgabe außerhalb von OneDrive, sonst sperrt die Synchronisation Dateien.
+// Local builds (build.ps1): build output outside OneDrive, otherwise syncing locks files.
 System.getenv("JELLYDROID_BUILD_DIR")?.let { layout.buildDirectory.set(file("$it/airplay")) }
 
 val nativeDeps: Configuration by configurations.creating { isTransitive = false }
@@ -17,7 +17,7 @@ android {
 
     defaultConfig {
         minSdk = 28
-        // Philips-Fernseher sind ARM; x86 nur für den Emulator.
+        // Philips TVs are ARM; x86 is for the emulator only.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         externalNativeBuild {
             cmake {
@@ -30,7 +30,7 @@ android {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
             version = "3.22.1"
-            // Zwischendateien des C-Builds ebenfalls außerhalb von OneDrive
+            // Intermediate files of the C build outside OneDrive as well
             System.getenv("JELLYDROID_BUILD_DIR")?.let { buildStagingDirectory = file("$it/airplay-cxx") }
         }
     }
@@ -45,8 +45,8 @@ android {
     sourceSets["main"].jniLibs.srcDir(nativeDepsDir.map { it.dir("jniLibs") })
 }
 
-// Oboe und OpenSSL kommen als fertige Bibliotheken aus Maven (Prefab-AARs). Statt des Prefab-Werkzeugs,
-// das an JAVA_TOOL_OPTIONS scheitert (bauen.ps1 setzt sie), werden .so und Header hier selbst entpackt.
+// Oboe and OpenSSL come as prebuilt libraries from Maven (Prefab AARs). Instead of the Prefab tool,
+// which fails on JAVA_TOOL_OPTIONS (set by build.ps1), the .so files and headers are unpacked here.
 tasks.register<Sync>("extractNativeDeps") {
     from({ nativeDeps.files.map { zipTree(it) } })
     for (m in listOf("crypto", "oboe")) {
@@ -73,7 +73,7 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.tv:tv-material:1.0.0")
-    // AirPlay-Video: dieselbe Fassung wie der eigene Player im App-Modul
+    // AirPlay video: same version as the built-in player in the app module
     val media3 = "1.4.1"
     implementation("androidx.media3:media3-exoplayer:$media3")
     implementation("androidx.media3:media3-exoplayer-hls:$media3")

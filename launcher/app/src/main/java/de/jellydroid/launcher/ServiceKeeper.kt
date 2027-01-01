@@ -9,9 +9,9 @@ import android.provider.Settings
 import android.util.Log
 
 /**
- * Die Philips-Firmware löscht beim Neustart (und nach Updates) die Freischaltung
- * des Home-Tasten-Dienstes. Mit WRITE_SECURE_SETTINGS (einmalig per adb vergeben)
- * trägt sich der Launcher selbst wieder ein.
+ * On restart (and after updates) the Philips firmware clears the activation
+ * of the Home key service. With WRITE_SECURE_SETTINGS (granted once via adb)
+ * the launcher registers itself again.
  */
 object ServiceKeeper {
     private const val TAG = "JellydroidHome"
@@ -19,7 +19,7 @@ object ServiceKeeper {
     fun ensure(context: Context) {
         val ctx = context.applicationContext
         if (ctx.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") != PackageManager.PERMISSION_GRANTED) {
-            Log.w(TAG, "WRITE_SECURE_SETTINGS fehlt, Selbstheilung nicht möglich")
+            Log.w(TAG, "WRITE_SECURE_SETTINGS missing, self-healing not possible")
             return
         }
         val me = ComponentName(ctx, HomeButtonService::class.java).flattenToString()
@@ -29,9 +29,9 @@ object ServiceKeeper {
             val list = current.split(':').filter { it.isNotBlank() }
             val enabled = Settings.Secure.getInt(cr, Settings.Secure.ACCESSIBILITY_ENABLED, 0) == 1
             if (me in list && enabled) {
-                // Eingetragen heißt nicht gebunden: Nach einem "am force-stop" (z. B. durch den
-                // Installer) führt Android den Dienst als abgestürzt und bindet ihn nicht neu.
-                // Dann kurz austragen und wieder eintragen, das bindet ihn frisch.
+                // Registered does not mean bound: after an "am force-stop" (e.g. by the
+                // installer) Android lists the service as crashed and does not rebind it.
+                // Then unregister and register it briefly, which binds it anew.
                 Handler(Looper.getMainLooper()).postDelayed({
                     if (!HomeButtonService.running) rebind(ctx, me)
                 }, 3_000)
@@ -42,24 +42,24 @@ object ServiceKeeper {
                 Settings.Secure.putString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, newValue)
             }
             Settings.Secure.putInt(cr, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
-            Log.i(TAG, "Dienst wieder eingetragen (vorher: '$current', an=$enabled)")
-            // Android setzt den Hauptschalter kurz danach wieder auf 0, solange der Dienst
-            // noch nicht gebunden ist. Deshalb den Schalter mehrmals nachziehen.
+            Log.i(TAG, "Service registered again (before: '$current', on=$enabled)")
+            // Android soon resets the main switch to 0 as long as the service
+            // is not bound yet. So set the switch several times.
             val h = Handler(Looper.getMainLooper())
             longArrayOf(800, 2_000, 4_000, 8_000).forEach { d ->
                 h.postDelayed({
                     try {
                         if (Settings.Secure.getInt(cr, Settings.Secure.ACCESSIBILITY_ENABLED, 0) != 1) {
                             Settings.Secure.putInt(cr, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
-                            Log.i(TAG, "Hauptschalter nach $d ms wieder auf 1 gesetzt")
+                            Log.i(TAG, "Main switch set to 1 again after $d ms")
                         }
                     } catch (e: Exception) {
-                        Log.w(TAG, "Hauptschalter: ${e.message}")
+                        Log.w(TAG, "Main switch: ${e.message}")
                     }
                 }, d)
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Selbstheilung fehlgeschlagen: ${e.message}")
+            Log.w(TAG, "Self-healing failed: ${e.message}")
         }
     }
 
@@ -73,15 +73,15 @@ object ServiceKeeper {
                 try {
                     Settings.Secure.putString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, (others + me).joinToString(":"))
                     Settings.Secure.putInt(cr, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
-                    Log.i(TAG, "Dienst war eingetragen, aber nicht gebunden: neu eingetragen")
-                } catch (e: Exception) { Log.w(TAG, "Neu eintragen: ${e.message}") }
+                    Log.i(TAG, "Service was registered but not bound: registered anew")
+                } catch (e: Exception) { Log.w(TAG, "Registering anew: ${e.message}") }
             }, 500)
         } catch (e: Exception) {
-            Log.w(TAG, "Neu binden fehlgeschlagen: ${e.message}")
+            Log.w(TAG, "Rebinding failed: ${e.message}")
         }
     }
 
-    /** Nach dem Boot mehrmals prüfen, falls die Firmware erst später zurücksetzt. */
+    /** Check several times after boot in case the firmware resets it later. */
     fun ensureRepeatedly(context: Context) {
         val h = Handler(Looper.getMainLooper())
         longArrayOf(0, 5_000, 20_000, 60_000).forEach { d -> h.postDelayed({ ensure(context) }, d) }

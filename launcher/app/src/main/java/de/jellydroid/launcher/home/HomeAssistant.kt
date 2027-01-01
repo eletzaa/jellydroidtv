@@ -15,7 +15,7 @@ import okhttp3.WebSocketListener
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Ein Gerät aus Home Assistant mit Zustand und Attributen. */
+/** A Home Assistant device with state and attributes. */
 data class HaEntity(val id: String, val state: String, val attrs: JSONObject) {
     val domain get() = id.substringBefore('.')
     val name: String get() = attrs.optString("friendly_name").ifBlank { id.substringAfter('.') }
@@ -26,11 +26,11 @@ data class HaEntity(val id: String, val state: String, val attrs: JSONObject) {
 enum class HaStatus { Off, Connecting, Ready, AuthFailed, Error }
 
 /**
- * Verbindung zu Home Assistant über die WebSocket-API, ein Mal pro Prozess.
- * Hält die Geräte des Raums aktuell (state_changed) und meldet die Türklingel.
+ * Connection to Home Assistant via the WebSocket API, once per process.
+ * Keeps the devices of the room up to date (state_changed) and reports the doorbell.
  *
- * Raum = Bereich des gewählten media_player (Bereich der Entität, sonst des Geräts).
- * Protokoll: adb logcat -s JellydroidHA
+ * Room = area of the selected media_player (area of the entity, otherwise of the device).
+ * Log: adb logcat -s JellydroidHA
  */
 object HomeAssistant {
     private const val TAG = "JellydroidHA"
@@ -38,23 +38,23 @@ object HomeAssistant {
 
     var status by mutableStateOf(HaStatus.Off); private set
     var roomName by mutableStateOf(""); private set
-    /** Gerade gezeigter Bereich (area_id) und der Bereich des Fernsehers. */
+    /** Currently shown area (area_id) and the area of the TV. */
     var roomId by mutableStateOf<String?>(null); private set
     var homeRoomId by mutableStateOf<String?>(null); private set
-    /** Bereiche mit steuerbaren Geräten für die Raumauswahl: (area_id, Name). */
+    /** Areas with controllable devices for the room selection: (area_id, name). */
     var rooms by mutableStateOf(emptyList<Pair<String, String>>()); private set
-    /** Entitäten des Raums (Licht, Schalter, Szenen, Heizung), sortiert. */
+    /** Entities of the room (light, switch, scenes, heating), sorted. */
     var roomIds by mutableStateOf(emptyList<String>()); private set
     val states = mutableStateMapOf<String, HaEntity>()
-    /** Für die Auswahl in der Konfiguration: (entity_id, Anzeigename). */
+    /** For the selection in the configuration: (entity_id, display name). */
     var mediaPlayers by mutableStateOf(emptyList<Pair<String, String>>()); private set
     var doorbellEvents by mutableStateOf(emptyList<Pair<String, String>>()); private set
     var doorOpeners by mutableStateOf(emptyList<Pair<String, String>>()); private set
 
-    /** Wird auf dem Hauptthread gerufen, wenn die Klingel läutet (setzt die Bedienungshilfe). */
+    /** Called on the main thread when the doorbell rings (set by the accessibility service). */
     var onDoorbell: ((String) -> Unit)? = null
 
-    /** Jede Zustandsänderung auf dem Hauptthread: (vorher, jetzt). Setzt ReceiverPower. */
+    /** Every state change on the main thread: (before, now). Set by ReceiverPower. */
     var onChange: ((HaEntity, HaEntity) -> Unit)? = null
 
     private var app: Context? = null
@@ -68,23 +68,23 @@ object HomeAssistant {
     private var entityArea = HashMap<String, String>()
     private var hiddenIds = HashSet<String>()
     private var areaNames = HashMap<String, String>()
-    /** Symbol aus dem Entitätsregister (in HA selbst gesetzt), hat Vorrang vor dem Attribut. */
+    /** Icon from the entity registry (set in HA itself), takes precedence over the attribute. */
     private var registryIcons = HashMap<String, String>()
-    /** Media Player mit ihren festen Kennungen, für die Zuordnung (PlayerMatch). */
+    /** Media players with their stable identifiers, for matching (PlayerMatch). */
     private var players by mutableStateOf(emptyMap<String, PlayerInfo>())
     private var registryReload = false
     private val roomDomains = listOf("climate", "scene", "light", "switch")
 
     fun prefs(context: Context) = HaPrefs(context)
 
-    /** Verbinden, falls angemeldet. Mehrfacher Aufruf ist harmlos. */
+    /** Connect if logged in. Calling it repeatedly is harmless. */
     fun start(context: Context) {
         app = context.applicationContext
         if (ws != null || status == HaStatus.Connecting) return
         connect()
     }
 
-    /** Nach neuer Anmeldung oder geänderter Auswahl neu verbinden. */
+    /** Reconnect after a new login or changed selection. */
     fun restart(context: Context) {
         app = context.applicationContext
         main.post {
@@ -114,10 +114,10 @@ object HomeAssistant {
                 val socket = HaPrefs.http.newWebSocket(req, Listener(gen, token))
                 post(gen) { ws = socket }
             } catch (e: HaPrefs.AuthExpired) {
-                Log.w(TAG, "Anmeldung abgelaufen")
+                Log.w(TAG, "Login expired")
                 post(gen) { status = HaStatus.AuthFailed }
             } catch (e: Exception) {
-                Log.w(TAG, "Verbindung fehlgeschlagen: ${e.message}")
+                Log.w(TAG, "Connection failed: ${e.message}")
                 post(gen) { failed() }
             }
         }.start()
@@ -139,7 +139,7 @@ object HomeAssistant {
             post(gen) { handle(webSocket, m, token) }
         }
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-            Log.w(TAG, "WebSocket getrennt: ${t.message}")
+            Log.w(TAG, "WebSocket disconnected: ${t.message}")
             post(gen) { failed() }
         }
         override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
@@ -151,10 +151,10 @@ object HomeAssistant {
         when (m.optString("type")) {
             "auth_required" -> socket.send(JSONObject().put("type", "auth").put("access_token", token).toString())
             "auth_invalid" -> {
-                Log.w(TAG, "Token abgelehnt")
+                Log.w(TAG, "Token rejected")
                 status = HaStatus.AuthFailed
                 socket.close(1000, null); ws = null
-                // OAuth: Zugriffstoken einmal neu holen, vielleicht war es nur abgelaufen
+                // OAuth: fetch the access token anew once, maybe it had just expired
                 val ctx = app
                 if (ctx != null && !retriedAuth && HaPrefs(ctx).p.getString("refresh_token", "")!!.isNotBlank()) {
                     retriedAuth = true
@@ -163,7 +163,7 @@ object HomeAssistant {
                 }
             }
             "auth_ok" -> {
-                Log.i(TAG, "Verbunden")
+                Log.i(TAG, "Connected")
                 retryMs = 5_000L
                 retriedAuth = false
                 loadAll(socket)
@@ -206,7 +206,7 @@ object HomeAssistant {
         send(socket, "subscribe_events", JSONObject().put("event_type", "entity_registry_updated"))
     }
 
-    /** Eintrag in HA umbenannt oder neu: Register nach kurzer Sammelpause neu lesen. */
+    /** Entry renamed or added in HA: re-read the registry after a short collecting pause. */
     private fun reloadRegistry(socket: WebSocket) {
         if (registryReload) return
         registryReload = true
@@ -219,31 +219,31 @@ object HomeAssistant {
         }, 2_000)
     }
 
-    /** Gemerkte Media Player auf ihre heutige entity_id bringen (in HA umbenannt) bzw. ihre feste Kennung merken. */
+    /** Bring stored media players to their current entity_id (renamed in HA) or store their stable identifier. */
     private fun syncPlayers(prefs: HaPrefs) {
         for (key in listOf("receiver", "receiver_power")) {
             val id = prefs.p.getString(key, "")!!.ifBlank { null } ?: continue
             val ref = prefs.p.getString(key + "_ref", "")!!
             val now = if (ref.isBlank()) id else PlayerMatch.resolve(players, ref) ?: id
             val info = players[now] ?: continue
-            if (now != id) Log.i(TAG, "$key: $id heißt jetzt $now")
+            if (now != id) Log.i(TAG, "$key: $id is now called $now")
             prefs.p.edit().putString(key, now).putString(key + "_ref", PlayerMatch.ref(info)).apply()
         }
     }
 
-    /** Music-Assistant-Eintrag zum Player, über die Player-ID. */
+    /** Music Assistant entry of the player, via the player ID. */
     fun musicAssistantOf(id: String): HaEntity? = PlayerMatch.musicAssistant(players, id)?.let { states[it] }
 
     private fun features(id: String) = states[id]?.attrs?.optLong("supported_features", 0L) ?: 0L
 
-    /** Eindeutig zugeordneter Media Player mit Ein/Aus und Eingangswahl zum Receiver, sonst null. */
+    /** Uniquely matched media player with on/off and input selection for the receiver, otherwise null. */
     fun matchedPower(receiver: String): String? = PlayerMatch.power(players, receiver, ::features)
 
-    /** Wie [matchedPower], ohne Treffer der von Hand gewählte. */
+    /** Like [matchedPower], the manually selected one if there is no match. */
     fun powerPlayer(prefs: HaPrefs): String? =
         matchedPower(prefs.receiver) ?: prefs.receiverPower.takeIf { PlayerMatch.canPower(features(it)) }
 
-    /** Alle Media Player, die Ein, Aus und Eingangswahl können. */
+    /** All media players that support on, off and input selection. */
     fun powerPlayers(): List<Pair<String, String>> = mediaPlayers.filter { PlayerMatch.canPower(features(it.first)) }
 
     private fun JSONObject.toEntity() = HaEntity(optString("entity_id"), optString("state"), optJSONObject("attributes") ?: JSONObject())
@@ -278,7 +278,7 @@ object HomeAssistant {
 
         homeRoomId = entityArea[prefs.mediaPlayer]
         val used = states.keys.filter { it !in hidden && it.substringBefore('.') in roomDomains }.mapNotNull { entityArea[it] }.toSet()
-        // Reihenfolge wie in HA (Bereichsregister), der Raum des Fernsehers zuerst
+        // Same order as in HA (area registry), the room of the TV first
         val areaOrder = (0 until areas.length()).map { areas.getJSONObject(it).optString("area_id") }.filter { it in used }
         rooms = (listOfNotNull(homeRoomId?.takeIf { it in used }) + areaOrder.filter { it != homeRoomId }).map { it to (areaName[it] ?: it) }
         val chosen = prefs.defaultRoom.takeIf { it.isNotBlank() && it in used } ?: prefs.room.takeIf { it.isNotBlank() && it in used }
@@ -291,23 +291,23 @@ object HomeAssistant {
         roomIds = if (room == null) emptyList() else states.keys
             .filter { entityArea[it] == room && it !in hiddenIds && it.substringBefore('.') in roomDomains }
             .sortedWith(compareBy({ roomDomains.indexOf(it.substringBefore('.')) }, { states[it]?.name?.lowercase() }))
-        Log.i(TAG, "Raum '$roomName' mit ${roomIds.size} Geräten")
+        Log.i(TAG, "Room '$roomName' with ${roomIds.size} devices")
     }
 
-    /** Beim Öffnen der Sidebar: gesetzten Standardraum wieder wählen. */
+    /** When opening the sidebar: select the configured default room again. */
     fun applyDefaultRoom(context: Context) {
         val d = HaPrefs(context).defaultRoom
         if (d.isBlank() || d == roomId || rooms.none { it.first == d }) return
         selectRoom(context, d)
     }
 
-    /** Raumauswahl in der Sidebar; der Raum des Fernsehers setzt die Auswahl zurück. */
+    /** Room selection in the sidebar; the room of the TV resets the selection. */
     fun selectRoom(context: Context, areaId: String) {
         HaPrefs(context).set("room", if (areaId == homeRoomId) "" else areaId)
         showRoom(areaId)
     }
 
-    /** HA-Symbol der Entität ("mdi:..."), falls gesetzt. */
+    /** HA icon of the entity ("mdi:..."), if set. */
     fun iconOf(e: HaEntity): String? = registryIcons[e.id] ?: e.attrs.optString("icon").ifBlank { null }
 
     private fun checkDoorbell(id: String, old: JSONObject?, new: JSONObject?) {
@@ -315,13 +315,13 @@ object HomeAssistant {
         val prefs = HaPrefs(ctx)
         if (id != prefs.doorbellEvent || !prefs.doorbellPopup || new == null || old == null) return
         val ns = new.optString("state"); val os = old.optString("state")
-        // event-Entitäten: Zustand = Zeitpunkt des letzten Ereignisses; ändert er sich, hat es geklingelt
+        // event entities: state = time of the last event; if it changes, the bell rang
         if (ns == os || ns == "unavailable" || ns == "unknown" || os == "unavailable") return
-        Log.i(TAG, "Türklingel: $id")
+        Log.i(TAG, "Doorbell: $id")
         onDoorbell?.invoke(states[id]?.name ?: "Haustür")
     }
 
-    // ---- Steuerung ----
+    // ---- Control ----
 
     fun call(domain: String, service: String, entityId: String, data: JSONObject = JSONObject()) {
         val socket = ws ?: return
@@ -329,11 +329,11 @@ object HomeAssistant {
             .put("domain", domain).put("service", service)
             .put("service_data", data)
             .put("target", JSONObject().put("entity_id", entityId))) { r ->
-            if (!r.optBoolean("success", true)) Log.w(TAG, "$domain.$service fehlgeschlagen: ${r.optJSONObject("error")}")
+            if (!r.optBoolean("success", true)) Log.w(TAG, "$domain.$service failed: ${r.optJSONObject("error")}")
         }
     }
 
-    /** Dienst mit Antwort (return_response), z. B. music_assistant.get_queue; onResponse bekommt "response" oder null. */
+    /** Service with a response (return_response), e.g. music_assistant.get_queue; onResponse receives "response" or null. */
     fun callWithResponse(domain: String, service: String, entityId: String, data: JSONObject = JSONObject(), onResponse: (JSONObject?) -> Unit) {
         val socket = ws ?: return onResponse(null)
         send(socket, "call_service", JSONObject()
@@ -342,18 +342,18 @@ object HomeAssistant {
             .put("target", JSONObject().put("entity_id", entityId))
             .put("return_response", true)) { r ->
             val resp = r.optJSONObject("result")?.optJSONObject("response")
-            if (resp == null) Log.w(TAG, "$domain.$service ohne Antwort: ${r.optJSONObject("error")}")
+            if (resp == null) Log.w(TAG, "$domain.$service without a response: ${r.optJSONObject("error")}")
             onResponse(resp)
         }
     }
 
-    /** Eingänge eines media_player (source_list), z. B. für die Receiver-Auswahl. */
+    /** Inputs of a media_player (source_list), e.g. for the receiver selection. */
     fun sourcesOf(id: String): List<String> {
         val a = states[id]?.attrs?.optJSONArray("source_list") ?: return emptyList()
         return (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() }
     }
 
-    /** Volle Adresse eines Bildes aus HA (entity_picture ist meist relativ und braucht kein Token). */
+    /** Full address of an HA image (entity_picture is usually relative and needs no token). */
     fun pictureUrl(context: Context, path: String): String? {
         if (path.isBlank()) return null
         if (path.startsWith("http")) return path
@@ -362,7 +362,7 @@ object HomeAssistant {
     }
 
     fun toggle(e: HaEntity) {
-        // Sofort umschalten, die Bestätigung von HA überschreibt es gleich wieder
+        // Switch immediately, the confirmation from HA overwrites it right after
         states[e.id] = e.copy(state = if (e.on) "off" else "on")
         call(e.domain, "toggle", e.id)
     }
@@ -387,7 +387,7 @@ object HomeAssistant {
     }
 }
 
-/** Helligkeit in Prozent (0, wenn aus). */
+/** Brightness in percent (0 when off). */
 val HaEntity.brightnessPct: Int get() = if (!on) 0 else ((attrs.optDouble("brightness", 255.0) / 255.0) * 100).toInt().coerceIn(1, 100)
 val HaEntity.dimmable: Boolean get() = attrs.optJSONArray("supported_color_modes")?.let { a -> (0 until a.length()).any { a.optString(it) != "onoff" } } ?: attrs.has("brightness")
 val HaEntity.supportsKelvin: Boolean get() = attrs.optJSONArray("supported_color_modes")?.let { a ->

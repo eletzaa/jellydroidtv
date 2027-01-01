@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import de.jellydroid.launcher.data.AppEntry
 
-/** Breite der App-Kacheln (im Mockup 9,6 em). */
+/** Width of the app tiles (9.6 em in the mockup). */
 val AppTileWidth = 124.dp
 
 @Composable
@@ -86,7 +86,7 @@ fun AppTile(
                 )
             }
         }
-        // Glanzkante oben links, wie bei den Glasflächen
+        // Highlight edge at the top left, as on the glass surfaces
         Box(
             Modifier
                 .fillMaxSize()
@@ -103,7 +103,7 @@ fun AppTile(
     }
 }
 
-/** Letzte Kachel der Favoriten: führt zu allen Apps, um weitere hinzuzufügen. */
+/** Last tile of the favorites: leads to all apps to add more. */
 @Composable
 fun AddTile(onClick: () -> Unit, width: Dp = AppTileWidth) {
     val interaction = remember { MutableInteractionSource() }

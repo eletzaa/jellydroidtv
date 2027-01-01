@@ -1,5 +1,5 @@
-// AirPlay-Empfänger für Jellydroid. Ablauf (Start, Callbacks, MAC-Adresse) nach android-airplay-server
-// von jqssun (GPL-3.0), auf Bildschirmsynchronisierung und Video gekürzt.
+// AirPlay receiver for Jellydroid. Flow (start, callbacks, MAC address) based on android-airplay-server
+// by jqssun (GPL-3.0), reduced to screen mirroring and video.
 package de.jellydroid.launcher.airplay
 
 import android.app.Notification
@@ -25,8 +25,8 @@ import java.security.SecureRandom
 import kotlin.math.pow
 
 /**
- * Läuft im eigenen Prozess ":airplay" (siehe Manifest). Stürzt der native Teil ab, bleibt der
- * Startbildschirm davon unberührt.
+ * Runs in its own process ":airplay" (see manifest). If the native part crashes, the
+ * home screen is not affected.
  */
 class AirPlayService : Service(), RaopCallbackHandler {
 
@@ -42,7 +42,7 @@ class AirPlayService : Service(), RaopCallbackHandler {
 
     lateinit var video: VideoRenderer; private set
     private val audio = AudioRenderer()
-    /** Wiedergabe von AirPlay-Video, gesteuert vom iPhone und von der Fernbedienung. */
+    /** Playback of AirPlay video, controlled by the iPhone and the remote. */
     private lateinit var cast: VideoCast
 
     override fun onCreate() {
@@ -85,7 +85,7 @@ class AirPlayService : Service(), RaopCallbackHandler {
         val keyFile = filesDir.resolve("airplay.pem").absolutePath
         handle = NativeBridge.nativeInit(this, hwAddr(), name, keyFile, true, requirePin)
         if (handle == 0L) {
-            Log.e(TAG, "nativeInit fehlgeschlagen")
+            Log.e(TAG, "nativeInit failed")
             shutdown()
             return
         }
@@ -97,20 +97,20 @@ class AirPlayService : Service(), RaopCallbackHandler {
         val sw = w.coerceAtMost(maxW)
         val sh = h.coerceAtMost(maxH)
         NativeBridge.nativeSetH265Enabled(handle, h265)
-        // Ohne FFmpeg kein ALAC: iPhone und Mac schicken dann AAC.
+        // No FFmpeg, no ALAC: iPhone and Mac send AAC instead.
         NativeBridge.nativeSetCodecs(handle, false, true)
-        // AirPlay-Video: Apps schicken den Link, der Fernseher spielt selbst
+        // AirPlay video: apps send the link, the TV plays it itself
         NativeBridge.nativeSetHlsEnabled(handle, true)
-        // Tonspur bestimmt das iPhone (oder die Vorgabe des Videos), sonst liefe bei YouTube oft die KI-Synchronisation
+        // The iPhone picks the audio track (or the default of the video), otherwise YouTube would often play the AI dub
         NativeBridge.nativeSetLang(handle, "")
         NativeBridge.nativeSetFeature(handle, NativeBridge.FT_MIRROR, true)
-        // Foto (1), FairPlay-Video (2) und Diashow (5) aus. Sonst schicken iPad-Apps
-        // (z. B. ImmoScout) Bilder/Inhalte als eigene Ansicht statt den Bildschirm zu spiegeln.
+        // Photo (1), FairPlay video (2) and slideshow (5) off. Otherwise iPad apps
+        // (e.g. ImmoScout) send pictures/content as a separate view instead of mirroring the screen.
         NativeBridge.nativeSetFeature(handle, 1, false)
         NativeBridge.nativeSetFeature(handle, 2, false)
         NativeBridge.nativeSetFeature(handle, 5, false)
-        // Audio-Bit bleibt gesetzt wie im getesteten Original: ohne es beendet iOS die Spiegelung vermutlich nach etwa 60 s.
-        // Musik-Lautsprecher wird der TV trotzdem nicht, weil kein _raop._tcp angemeldet wird.
+        // The audio bit stays set as in the tested original: without it iOS probably ends mirroring after about 60 s.
+        // The TV still does not become a music speaker because no _raop._tcp is registered.
         NativeBridge.nativeSetFeature(handle, NativeBridge.FT_AUDIO, true)
         NativeBridge.nativeSetPlist(handle, "maxFPS", MAX_FPS)
         NativeBridge.nativeSetPlist(handle, "overscanned", 0)
@@ -119,7 +119,7 @@ class AirPlayService : Service(), RaopCallbackHandler {
 
         val port = NativeBridge.nativeStart(handle, 0)
         if (port < 0) {
-            Log.e(TAG, "Server-Start fehlgeschlagen")
+            Log.e(TAG, "Server start failed")
             shutdown()
             return
         }
@@ -130,11 +130,11 @@ class AirPlayService : Service(), RaopCallbackHandler {
         ))
         runningConfig = Triple(true, name, requirePin)
         AirPlayState.running = true
-        Log.i(TAG, "AirPlay läuft als „$serverName“ auf Port $port (${sw}x$sh, H.265=$h265)")
+        Log.i(TAG, "AirPlay is running as '$serverName' on port $port (${sw}x$sh, H.265=$h265)")
     }
 
     private fun shutdown() {
-        // Wartet /play noch auf die Wiedergabe, gibt das den Server frei
+        // If /play is still waiting for playback, this releases the server
         if (handle != 0L) NativeBridge.nativeUpdatePlaybackInfo(handle, 0f, -1f, 0f, false, false)
         cast.stop()
         audio.detachEngine()
@@ -157,7 +157,7 @@ class AirPlayService : Service(), RaopCallbackHandler {
         super.onDestroy()
     }
 
-    // ---- Bildfläche der Vollbild-Ansicht ----
+    // ---- Surface of the full screen view ----
     fun attachSurface(s: Surface) = video.setSurface(s)
     fun detachSurface(s: Surface) = video.clearSurface(s)
 
@@ -167,16 +167,16 @@ class AirPlayService : Service(), RaopCallbackHandler {
     fun castSeek(ms: Long) = cast.seekTo(ms / 1000f)
     fun castStop() { cast.stop(); cast.dismiss() }
 
-    /** Verbindung vom Fernseher aus beenden (Zurück-Taste in der Vollbild-Ansicht). */
+    /** End the connection from the TV (Back key in the full screen view). */
     fun disconnect() {
         val cfg = runningConfig ?: return
         shutdown()
         startServer(cfg.second, cfg.third)
     }
 
-    // ---- Callbacks aus dem nativen Teil (fremde Threads) ----
+    // ---- Callbacks from the native part (foreign threads) ----
 
-    // Muss void zurückgeben: die native Seite sucht onLog(String)V
+    // Must return void: the native side looks up onLog(String)V
     fun onLog(msg: String) { Log.d(TAG, msg) }
 
     override fun onVideoData(data: ByteArray, ntpTimeNs: Long, isH265: Boolean) =
@@ -212,7 +212,7 @@ class AirPlayService : Service(), RaopCallbackHandler {
 
     override fun onConnectionInit() {
         connections++
-        // Nur während einer Verbindung wach halten, sonst stört es den Standby des Fernsehers.
+        // Keep awake only during a connection, otherwise it interferes with the TV's standby.
         if (wakeLock == null) wakeLock = (getSystemService(POWER_SERVICE) as PowerManager)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "jellydroid:airplay").apply { setReferenceCounted(false); acquire(4 * 60 * 60 * 1000L) }
         main.post { AirPlayState.connected = true }
@@ -228,7 +228,7 @@ class AirPlayService : Service(), RaopCallbackHandler {
         }
     }
 
-    override fun onConnectionReset(reason: Int) { Log.w(TAG, "Verbindung zurückgesetzt, Grund $reason") }
+    override fun onConnectionReset(reason: Int) { Log.w(TAG, "Connection reset, reason $reason") }
 
     override fun onDisplayPin(pin: String) {
         main.post { AirPlayState.pin = pin; openScreen() }
@@ -245,11 +245,11 @@ class AirPlayService : Service(), RaopCallbackHandler {
     }
 
     override fun onVideoPlay(location: String, startPositionSeconds: Float) {
-        // Herkunft fürs Logcat, die Adresse selbst nicht
-        Log.i(TAG, "AirPlay-Video startet (${location.substringBefore("://", "?")}) bei ${startPositionSeconds.toInt()} s")
+        // Origin for logcat, not the address itself
+        Log.i(TAG, "AirPlay video starts (${location.substringBefore("://", "?")}) at ${startPositionSeconds.toInt()} s")
         cast.play(location, startPositionSeconds)
         main.post { AirPlayState.pin = null }
-        // Kurz warten: Die Jellydroid App bricht direkt wieder ab, wenn sie den Titel selbst übergibt
+        // Wait briefly: the Jellydroid app aborts right away if it hands over the title itself
         main.removeCallbacks(openCast)
         main.postDelayed(openCast, 500)
     }
@@ -259,14 +259,14 @@ class AirPlayService : Service(), RaopCallbackHandler {
     override fun onVideoStop() { cast.stop() }
     override fun onVideoSessionPoll() = Unit
 
-    // ---- Hilfen ----
+    // ---- Helpers ----
 
     private fun openScreen() {
         if (AirPlayState.screenVisible) return
         runCatching {
             startActivity(Intent(this, AirPlayActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION))
-        }.onFailure { Log.w(TAG, "Vollbild konnte nicht geöffnet werden", it) }
+        }.onFailure { Log.w(TAG, "Could not open the full screen view", it) }
     }
 
     private val openCast = Runnable {
@@ -274,7 +274,7 @@ class AirPlayService : Service(), RaopCallbackHandler {
         runCatching {
             startActivity(Intent().setClassName(packageName, VIDEO_SCREEN)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION))
-        }.onFailure { Log.w(TAG, "Video-Ansicht konnte nicht geöffnet werden", it) }
+        }.onFailure { Log.w(TAG, "Could not open the video view", it) }
     }
 
     @Suppress("DEPRECATION")
@@ -283,7 +283,7 @@ class AirPlayService : Service(), RaopCallbackHandler {
         (getSystemService(WINDOW_SERVICE) as WindowManager).defaultDisplay.getRealMetrics(m)
         val w = maxOf(m.widthPixels, m.heightPixels)
         val h = minOf(m.widthPixels, m.heightPixels)
-        // Mehr als 1080p bringt beim Spiegeln nichts und kostet Bandbreite.
+        // More than 1080p gains nothing when mirroring and costs bandwidth.
         return if (h > 1080) 1920 to 1080 else w to h
     }
 
@@ -296,7 +296,7 @@ class AirPlayService : Service(), RaopCallbackHandler {
                 }
             }
         }
-        // Android liefert Apps meist keine echte MAC: feste Zufallsadresse pro Installation.
+        // Android usually gives apps no real MAC: fixed random address per installation.
         prefs.getString("mac", null)?.split(":")?.mapNotNull { it.toIntOrNull(16)?.toByte() }
             ?.toByteArray()?.takeIf { usable(it) }?.let { return it }
         val mac = ByteArray(6).also { SecureRandom().nextBytes(it) }
@@ -329,7 +329,7 @@ class AirPlayService : Service(), RaopCallbackHandler {
         private const val TAG = "JellydroidAirPlay"
         private const val CHANNEL = "airplay"
         private const val MAX_FPS = 60
-        /** Liegt im App-Modul, damit sie die Bausteine des Players nutzt. Läuft trotzdem im Prozess ":airplay". */
+        /** Lives in the app module so it can use the player's components. Still runs in the ":airplay" process. */
         private const val VIDEO_SCREEN = "de.jellydroid.launcher.player.AirPlayVideoActivity"
 
         @Volatile var instance: AirPlayService? = null; private set

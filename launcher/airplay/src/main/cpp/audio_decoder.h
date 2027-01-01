@@ -316,7 +316,7 @@ static inline std::unique_ptr<Decoder> makeDecoder(int ct, int spf, int sampleRa
         if (AMediaCodec *codec = startMediaCodec(*c, log, realtimePriority, lowLatency))
             return std::make_unique<MediaCodecDecoder>(codec, timeline, lat);
     }
-    // Jellydroid: ohne FFmpeg gibt es keinen Software-Decoder; ALAC wird darum nicht angeboten.
+    // Jellydroid: without FFmpeg there is no software decoder, so ALAC is not offered.
     (void)forceSw;
     if (forceSw) {
         if (AMediaCodec *codec = startMediaCodec(*c, log, realtimePriority, lowLatency))

@@ -1,0 +1,68 @@
+# package	name	group	recommended	description
+# group: ads | philips | google | freeview | protected
+# recommended: yes = preselected
+# protected = is NEVER removed and shown as locked in the installer
+org.droidtv.usagelogger	Philips Nutzungsdaten	ads	yes	Sendet Nutzungsstatistik an Philips/TP Vision.
+org.droidtv.nettvrecommender	Top-Auswahl (Empfehlungen)	ads	yes	Philips-Empfehlungen und Werbeflächen.
+com.google.android.feedback	Google Feedback	ads	yes	Diagnose- und Feedback-Upload an Google.
+com.zeasn.whalelive	Whale Live-Kanäle	ads	yes	Werbefinanzierte Live-Kanäle (Zeasn).
+org.droidtv.demome	Demo-Modus	ads	yes	Laden-Demomodus, im Wohnzimmer nutzlos.
+org.droidtv.nettv.market	Smart TV Sammlung	philips	yes	Philips App-Galerie mit beworbenen Apps.
+org.droidtv.amazonalexa	Alexa-Integration	philips	no	Sprachsteuerung über Amazon Alexa.
+io.mimi.tvapp	Mimi Klangpersonalisierung	philips	no	Hörprofil-App von Mimi.
+io.mimi.sdk.service	Mimi Hintergrunddienst	philips	no	Gehört zu Mimi, nur zusammen entfernen.
+com.phorus.playfi.tv	DTS Play-Fi	philips	no	Multiroom-Audio (Play-Fi-Lautsprecher).
+com.phorus.playfi.softap	DTS Play-Fi Hotspot	philips	no	Gehört zu Play-Fi.
+com.vewd.core.browserui	Webbrowser (Vewd)	philips	no	Vorinstallierter Browser.
+org.droidtv.astrahdplus	HD+ Info	philips	no	Werbe-/Info-App für HD+ (Satellit).
+org.droidtv.android.fitness	Philips Fitness	philips	yes	Fitness-App.
+org.droidtv.nettvapp1814	Vorinstallierter App-Link 1814	philips	no	Verknüpfung aus der Philips-App-Galerie.
+org.droidtv.nettvapp3093	Vorinstallierter App-Link 3093	philips	no	Verknüpfung aus der Philips-App-Galerie.
+org.droidtv.nettvapp3463	Vorinstallierter App-Link 3463	philips	no	Verknüpfung aus der Philips-App-Galerie.
+org.droidtv.nettvapp4546	Vorinstallierter App-Link 4546	philips	no	Verknüpfung aus der Philips-App-Galerie.
+org.droidtv.nettvapp5245	Vorinstallierter App-Link 5245	philips	no	Verknüpfung aus der Philips-App-Galerie.
+org.droidtv.nettvapp5326	Vorinstallierter App-Link 5326	philips	no	Verknüpfung aus der Philips-App-Galerie.
+org.droidtv.nettvapp5512	Vorinstallierter App-Link 5512	philips	no	Verknüpfung aus der Philips-App-Galerie.
+org.droidtv.dropboxprovider	Dropbox-Anbindung	philips	no	Dropbox im Medienbrowser.
+com.google.android.youtube.tvmusic	YouTube Music	google	no	Musik-App von YouTube.
+com.google.android.videos	Google Play Filme	google	yes	Eingestellter Dienst.
+com.google.android.play.games	Google Play Spiele	google	yes	Spiele-Hub von Google.
+com.google.android.apps.tachyon	Google Duo / Meet	google	no	Videotelefonie.
+com.google.android.youtube.tv	YouTube	google	no	Offizielle YouTube-App mit Werbung.
+com.google.android.marvin.talkback	TalkBack	google	no	Bildschirmleser für Sehbehinderte.
+com.google.android.katniss	Google Assistant / Suche	google	no	RISKANT: Sprachsuche und Suche im Startbildschirm fallen weg.
+com.google.android.apps.mediashell	Chromecast built-in	google	no	RISKANT: Vom Handy auf den TV streamen geht danach nicht mehr.
+uk.co.freeview.amc_catchup	Freeview AMC Catchup	freeview	yes	Britisches Freeview-Angebot, in DE ohne Nutzen.
+uk.co.freeview.amc_horror	Freeview AMC Horror	freeview	yes	Britisches Freeview-Angebot.
+uk.co.freeview.bbc	Freeview BBC	freeview	yes	Britisches Freeview-Angebot.
+uk.co.freeview.bbc_sounds	Freeview BBC Sounds	freeview	yes	Britisches Freeview-Angebot.
+uk.co.freeview.ch4_vod	Freeview Channel 4	freeview	yes	Britisches Freeview-Angebot.
+uk.co.freeview.ch5	Freeview Channel 5	freeview	yes	Britisches Freeview-Angebot.
+uk.co.freeview.explore	Freeview Explore	freeview	yes	Britisches Freeview-Angebot.
+uk.co.freeview.itv	Freeview ITV	freeview	yes	Britisches Freeview-Angebot.
+uk.co.freeview.onnow	Freeview On Now	freeview	yes	Britisches Freeview-Angebot.
+uk.co.freeview.sony_kids_vod	Freeview Sony Kids	freeview	yes	Britisches Freeview-Angebot.
+uk.co.freeview.stv	Freeview STV	freeview	yes	Britisches Freeview-Angebot.
+uk.co.freeview.uktv	Freeview UKTV	freeview	yes	Britisches Freeview-Angebot.
+org.droidtv.nettvregistration	Philips-Registrierung	protected	no	NICHT entfernen: ohne sie stürzt das TV-System in einer Schleife ab.
+org.droidtv.channels	TV-Guide / Sender	protected	no	Senderliste und TV-Guide.
+com.google.android.tvlauncher	Android-TV-Startbildschirm	protected	no	Bleibt als Rückfall-Startbildschirm.
+com.google.android.tvrecommendations	Startbildschirm-Reihen	protected	no	Daran hängen die Reihen auf dem Startbildschirm.
+com.google.android.gms	Google Play-Dienste	protected	no	Grundlage für fast alle Apps.
+com.google.android.gsf	Google Services Framework	protected	no	Grundlage für Google-Konto und Play Store.
+com.android.vending	Google Play Store	protected	no	App-Installation.
+com.google.android.tungsten.setupwraith	Einrichtungsassistent	protected	no	Ersteinrichtung.
+com.google.android.tv.remote.service	Fernbedienungsdienst	protected	no	Fernbedienung und Handy-Fernbedienung.
+com.google.android.webview	Android System WebView	protected	no	Viele Apps zeigen Inhalte damit an.
+com.android.tv.settings	Einstellungen	protected	no	Android-Einstellungen.
+org.droidtv.settings	Philips-Einstellungen	protected	no	Bild, Ton, Ambilight.
+org.droidtv.playtv	TV-Wiedergabe	protected	no	Antenne/Kabel/Satellit.
+org.droidtv.xtv	TV-System	protected	no	Kernbestandteil der Philips-Firmware.
+org.droidtv.xtvsystem	TV-System-Dienst	protected	no	Kernbestandteil der Philips-Firmware.
+org.droidtv.tvsystemui	TV-Systemoberfläche	protected	no	Kernbestandteil der Philips-Firmware.
+org.droidtv.hdmiservice	HDMI-Dienst	protected	no	HDMI-Eingänge und CEC.
+org.droidtv.homeintentresolver	Startbildschirm-Weiche	protected	no	Steuert, welcher Startbildschirm kommt.
+org.droidtv.GlobalKey	Tasten-Dienst	protected	no	Sondertasten der Fernbedienung.
+de.jellydroid.launcher	Eigener Launcher	protected	no	Wird vom Installer verwaltet.
+de.elias.launcher	Jellydroid bis V1.9	protected	no	Wird beim Einrichten durch die neue Version ersetzt.
+com.edde746.plezy	Plezy	protected	no	Jellyfin-Wiedergabe.

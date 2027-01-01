@@ -16,7 +16,7 @@ object LauncherColors {
     val TextOnLight = Color(0xFF0D1220)
 }
 
-/** Schriften: Standard ist Inter (mitgeliefert, OFL). Eine eigene Schrift aus dem Installer ersetzt beide (siehe AppFonts). */
+/** Fonts: the default is Inter (bundled, OFL). A custom font from the installer replaces both (see AppFonts). */
 val DisplayFont: FontFamily get() = AppFonts.display
 val TextFont: FontFamily get() = AppFonts.text
 
@@ -30,5 +30,5 @@ object LauncherType {
     val Tile get() = TextStyle(fontFamily = DisplayFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
 }
 
-/** Apples Standardfeder: kritisch gedämpft (1,0), Antwortzeit 0,35 s → Steifigkeit (2π/0,35)² ≈ 322. */
+/** Apple's default spring: critically damped (1.0), response time 0.35 s → stiffness (2π/0.35)² ≈ 322. */
 fun <T> appleSpring() = spring<T>(dampingRatio = 1f, stiffness = 322f)

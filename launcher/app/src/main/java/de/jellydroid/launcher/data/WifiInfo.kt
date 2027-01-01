@@ -5,7 +5,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
 
-/** Netzwerk für die Sidebar. [ssid] fehlt, wenn Android den Namen nicht verrät (Standortberechtigung). */
+/** Network for the sidebar. [ssid] is missing if Android does not reveal the name (location permission). */
 data class NetInfo(val kind: Kind, val ssid: String?, val level: Int, val band: String?) {
     enum class Kind { Wifi, Ethernet, None }
     val signalText get() = when (level) { 4 -> "sehr gut"; 3 -> "gut"; 2 -> "mittel"; else -> "schwach" }

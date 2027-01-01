@@ -32,14 +32,14 @@ import de.jellydroid.launcher.data.AppEntry
 
 data class MenuOption(val label: String, val action: () -> Unit)
 
-/** Menü nach langem Drücken auf eine App, wie bei Android TV. */
+/** Menu after a long press on an app, as on Android TV. */
 @Composable
 fun AppMenu(app: AppEntry, options: List<MenuOption>, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val fr = remember { FocusRequester() }
         LaunchedEffect(Unit) { runCatching { fr.requestFocus() } }
-        // Das Menü öffnet, während OK noch gedrückt ist. Das Loslassen (und weitere Wiederhol-
-        // Ereignisse) darf hier nichts auslösen; erst ein neuer OK-Druck zählt.
+        // The menu opens while OK is still pressed. The release (and further repeat
+        // events) must not trigger anything here; only a new OK press counts.
         val armed = remember { booleanArrayOf(false) }
         Box(
             Modifier
@@ -52,7 +52,7 @@ fun AppMenu(app: AppEntry, options: List<MenuOption>, onDismiss: () -> Unit) {
                     if (e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0) {
                         armed[0] = true
                         false
-                    } else true // Loslassen bzw. Wiederholung vom langen Druck schlucken
+                    } else true // Swallow the release or repeat of the long press
                 },
             contentAlignment = Alignment.Center,
         ) {

@@ -4,30 +4,30 @@
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
-    <!-- Selbstheilung: Philips löscht die Bedienungshilfe bei jedem Neustart.
-         WRITE_SECURE_SETTINGS wird einmalig per adb vergeben (pm grant). -->
+    <!-- Self-healing: Philips clears the accessibility service on every restart.
+         WRITE_SECURE_SETTINGS is granted once via adb (pm grant). -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
         xmlns:tools="http://schemas.android.com/tools" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Sidebar: WLAN-Name und Signal. Den Standort vergibt der Installer einmalig per adb (pm grant),
-         ohne ihn verrät Android den Netznamen nicht. -->
+    <!-- Sidebar: Wi-Fi name and signal. The installer grants location once via adb (pm grant),
+         without it Android does not reveal the network name. -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <!-- Handy-App: Fernseher aus dem Standby einschalten -->
+    <!-- Phone app: wake the TV from standby -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- Apps deinstallieren (Android fragt jedes Mal selbst noch einmal nach) -->
+    <!-- Uninstall apps (Android asks for confirmation itself every time) -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
-    <!-- Updates des Launchers: Android fragt vor der Installation nach, ab Android 12 nicht mehr -->
+    <!-- Launcher updates: Android asks before installing, from Android 12 on it no longer does -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
-    <!-- Sidebar › Audioausgang: Bluetooth-Audiogeräte verbinden (Android 11: BLUETOOTH_ADMIN genügt) -->
+    <!-- Sidebar › audio output: connect Bluetooth audio devices (Android 11: BLUETOOTH_ADMIN is enough) -->
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
 
-    <!-- Android 11+: ohne diese Abfrage sieht der Launcher die installierten Apps nicht -->
+    <!-- Android 11+: without this query the launcher cannot see the installed apps -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -42,7 +42,7 @@
         <package android:name="org.smarttube.stable" />
         <package android:name="org.smarttube.beta" />
         <package android:name="com.netflix.ninja" />
-        <!-- Streamingdienste und Jellyfin-Apps für die Konfiguration -->
+        <!-- Streaming services and Jellyfin apps for the configuration -->
         <package android:name="com.amazon.amazonvideo.livingroom" />
         <package android:name="com.amazon.avod.thirdpartyclient" />
         <package android:name="com.netflix.mediaclient" />
@@ -79,13 +79,13 @@
             android:screenOrientation="landscape"
             android:configChanges="keyboard|keyboardHidden|navigation|screenSize|smallestScreenSize|screenLayout|orientation|uiMode"
             android:resizeableActivity="false">
-            <!-- Startbildschirm -->
+            <!-- Home screen -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-            <!-- Zusätzlich als normale App startbar, zum Testen -->
+            <!-- Also launchable as a normal app, for testing -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
@@ -93,7 +93,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Eigener Player (V1.18) -->
+        <!-- Built-in player (V1.18) -->
         <activity
             android:name=".player.PlayerActivity"
             android:exported="false"
@@ -101,7 +101,7 @@
             android:configChanges="keyboard|keyboardHidden|navigation|screenSize|smallestScreenSize|screenLayout|orientation|uiMode"
             android:resizeableActivity="false" />
 
-        <!-- AirPlay-Video (V1.30): läuft beim AirPlay-Empfänger im Prozess ":airplay" -->
+        <!-- AirPlay video (V1.30): runs next to the AirPlay receiver in the ":airplay" process -->
         <activity
             android:name=".player.AirPlayVideoActivity"
             android:process=":airplay"
@@ -113,7 +113,7 @@
             android:configChanges="keyboard|keyboardHidden|navigation|screenSize|smallestScreenSize|screenLayout|orientation|uiMode"
             android:resizeableActivity="false" />
 
-        <!-- Schaltet den Bildschirm für die Handy-App ein (V1.28) -->
+        <!-- Turns the screen on for the phone app (V1.28) -->
         <activity
             android:name=".phone.WakeActivity"
             android:exported="false"
@@ -121,7 +121,7 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
-        <!-- Plan B: fängt die Home-Taste ab, weil die Philips-Firmware den Standard-Startbildschirm ignoriert -->
+        <!-- Plan B: intercepts the Home key because the Philips firmware ignores the default home screen -->
         <service
             android:name=".HomeButtonService"
             android:exported="false"
@@ -144,12 +144,12 @@
             </intent-filter>
         </receiver>
         <receiver android:name=".update.InstallReceiver" android:exported="false" />
-        <!-- Kopplung der Jellydroid App im Installer (V1.29): nur adb hat die Berechtigung DUMP -->
+        <!-- Pairing the Jellydroid app in the installer (V1.29): only adb has the DUMP permission -->
         <receiver
             android:name=".phone.PairReceiver"
             android:exported="true"
             android:permission="android.permission.DUMP" />
-        <!-- Merkt sich, wann ein Bluetooth-Audiogerät zuletzt verbunden war (Sidebar › Audioausgang) -->
+        <!-- Remembers when a Bluetooth audio device was last connected (Sidebar › audio output) -->
         <receiver
             android:name=".data.BtAudio$SeenReceiver"
             android:exported="true">

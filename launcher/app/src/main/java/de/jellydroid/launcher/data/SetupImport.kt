@@ -6,15 +6,15 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * Übernimmt die Vorkonfiguration aus dem TV-Installer.
+ * Applies the configuration prepared by the TV installer.
  *
- * Der Installer legt per adb die Datei
+ * Via adb the installer puts the file
  *   /sdcard/Android/data/de.jellydroid.launcher/files/setup.json
- * ab (für andere Apps nicht lesbar), beendet den Launcher und startet ihn neu.
- * Hier werden die Werte in die vorhandenen SharedPreferences geschrieben und die Datei gelöscht.
+ * (not readable by other apps), stops the launcher and starts it again.
+ * Here the values are written to the existing SharedPreferences and the file is deleted.
  *
- * Läuft in JellydroidApp.onCreate (jeder Prozessstart) und zur Sicherheit in MainActivity.onCreate VOR setContent, damit LauncherConfig, JellyfinClient und
- * SeerrClient die neuen Werte schon beim Erzeugen lesen:
+ * Runs in JellydroidApp.onCreate (every process start) and, to be safe, in MainActivity.onCreate BEFORE setContent, so that LauncherConfig, JellyfinClient and
+ * SeerrClient already read the new values when they are created:
  *     SetupImport.run(this)
  */
 object SetupImport {
@@ -28,7 +28,7 @@ object SetupImport {
         var result = "ok"
         try {
             val o = JSONObject(file.readText())
-            if (o.optInt("version", 0) != 1) { Log.w(TAG, "Unbekannte Version"); result = "fehler: unbekannte Version ${o.optInt("version", 0)}"; return }
+            if (o.optInt("version", 0) != 1) { Log.w(TAG, "Unknown version"); result = "fehler: unbekannte Version ${o.optInt("version", 0)}"; return }
 
             o.optJSONObject("config")?.let { c ->
                 val e = context.getSharedPreferences("config", Context.MODE_PRIVATE).edit()
@@ -40,14 +40,14 @@ object SetupImport {
                 c.optJSONArray("services_used")?.let { a -> e.putStringSet("services_used", (0 until a.length()).map { a.getString(it) }.toSet()) }
                 c.optJSONArray("services_rows")?.let { a -> e.putStringSet("services_rows", (0 until a.length()).map { a.getString(it) }.toSet()) }
                 if (c.has("airplay_enabled")) e.putBoolean("airplay_enabled", c.optBoolean("airplay_enabled", true))
-                // Ein Name für AirPlay und die Jellydroid App (ab V1.29). Ältere Installer schicken nur airplay_name.
+                // One name for AirPlay and the Jellydroid app (since V1.29). Older installers only send airplay_name.
                 (TvName.clean(c.optString("tv_name")) ?: TvName.clean(c.optString("airplay_name"))?.takeIf { it != "Jellydroid" })
                     ?.let { e.putString(TvName.KEY, it) }
                 if (c.has("sidebar_key")) e.putInt("sidebar_key", c.optInt("sidebar_key", -1))
-                // Kacheln der Sidebar (ab V1.20): "ha:2x2,src:2x2,net:1x2,audio:1x2,air:2x2", Reihenfolge = Liste
+                // Sidebar tiles (since V1.20): "ha:2x2,src:2x2,net:1x2,audio:1x2,air:2x2", order = list
                 c.optString("sidebar_tiles").takeIf { it.isNotBlank() }?.let { e.putString(SidebarTiles.KEY, SidebarTiles.parse(it).format()) }
                 e.apply()
-                // Schrift: "standard" = Inter, "eigene" = Dateien, die der Installer vorher nach files/schrift-neu/ geschoben hat
+                // Font: "standard" = Inter, "eigene" = files the installer pushed to files/schrift-neu/ beforehand
                 c.optString("font").takeIf { it.isNotBlank() }?.let { font -> importFont(context, dir, font)?.let { result = it } }
             }
 
@@ -57,7 +57,7 @@ object SetupImport {
                     .putString("order", order.joinToString(",")).apply()
             }
 
-            // Jellyfin-Anmeldung aus dem Quick Connect am PC. device_id gehört zum Token, daher mit übernehmen.
+            // Jellyfin login from Quick Connect on the PC. device_id belongs to the token, so take it along.
             o.optJSONObject("jellyfin")?.let { j ->
                 val token = j.optString("token"); val user = j.optString("user_id"); val dev = j.optString("device_id")
                 if (token.isNotBlank() && user.isNotBlank() && dev.isNotBlank()) {
@@ -68,7 +68,7 @@ object SetupImport {
                 }
             }
 
-            // Seerr: nur das Sitzungs-Cookie, nie das Passwort (wie SeerrClient.login).
+            // Seerr: only the session cookie, never the password (like SeerrClient.login).
             o.optJSONObject("seerr")?.let { s ->
                 val cookie = s.optString("cookie"); val id = s.optInt("user_id", -1)
                 if (cookie.startsWith("connect.sid=") && id >= 0) {
@@ -76,8 +76,8 @@ object SetupImport {
                         .putString("cookie", cookie).putInt("user_id", id).apply()
                 }
             }
-            // Home Assistant: Adresse + (OAuth: client_id und refresh_token) oder langlebiger token,
-            // dazu die Auswahl für Raum und Türklingel. Alles optional.
+            // Home Assistant: address + (OAuth: client_id and refresh_token) or long-lived token,
+            // plus the selection for room and doorbell. All optional.
             o.optJSONObject("homeassistant")?.let { h ->
                 val e = context.getSharedPreferences("ha", Context.MODE_PRIVATE).edit()
                 val url = h.optString("url").trim().trimEnd('/')
@@ -91,29 +91,29 @@ object SetupImport {
                 }
                 for (k in listOf("media_player", "doorbell_event", "door_button", "default_room")) if (h.has(k)) e.putString(k, h.optString(k).trim())
                 if (h.has("doorbell_popup")) e.putBoolean("doorbell_popup", h.optBoolean("doorbell_popup", true))
-                // Receiver: Musikplayer und automatisches Ein/Aus
+                // Receiver: music player and automatic on/off
                 for (k in listOf("receiver", "receiver_power")) if (h.has(k)) e.putString(k, h.optString(k).trim()).remove(k + "_ref")
                 if (h.has("receiver_source")) e.putString("receiver_source", h.optString("receiver_source").trim())
                 if (h.has("receiver_auto")) e.putBoolean("receiver_auto", h.optBoolean("receiver_auto", false))
                 if (h.has("ma_use")) e.putBoolean("ma_use", h.optBoolean("ma_use", false))
                 e.apply()
             }
-            // Läuft schon etwas mit den alten Werten (Home Assistant, AirPlay), neu starten.
+            // If something already runs with the old values (Home Assistant, AirPlay), restart it.
             if (o.has("homeassistant")) de.jellydroid.launcher.home.HomeAssistant.restart(context)
             runCatching { de.jellydroid.launcher.data.syncAirPlay(context) }
-            Log.i(TAG, "Vorkonfiguration übernommen")
+            Log.i(TAG, "Setup applied")
         } catch (e: Exception) {
-            Log.w(TAG, "setup.json nicht lesbar", e)
+            Log.w(TAG, "setup.json not readable", e)
             result = "fehler: " + (e.message ?: e.javaClass.simpleName).replace('\n', ' ')
         } finally {
             file.delete()
             File(dir, "schrift-neu").deleteRecursively()
-            // Rückmeldung für den Installer (liest und löscht die Datei)
+            // Feedback for the installer (which reads and deletes the file)
             runCatching { File(dir, "setup-ergebnis.txt").writeText(result + "\n") }
         }
     }
 
-    /** Übernimmt die Schriftwahl. Gibt bei Problemen eine Fehlermeldung für setup-ergebnis.txt zurück. */
+    /** Applies the font choice. On problems returns an error message for setup-ergebnis.txt. */
     private fun importFont(context: Context, dir: File, font: String): String? {
         val target = de.jellydroid.launcher.ui.AppFonts.dir(context)
         var error: String? = null

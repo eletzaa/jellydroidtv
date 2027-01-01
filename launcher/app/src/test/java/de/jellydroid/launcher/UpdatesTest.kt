@@ -15,21 +15,26 @@ class UpdatesTest {
         {"name":"Jellydroid-V1.33.apk.txt","sha":"c","size":3,"download_url":"x"},
         {"name":"archiv","sha":"d","size":0,"download_url":null}]""")
 
-    @Test fun versionen() {
+    @Test fun versions() {
         assertTrue(Releases.compare("1.9", "1.10") < 0); assertEquals(0, Releases.compare("1.31", "1.31")); assertTrue(Releases.compare("2.0", "1.99") > 0)
         assertEquals("1.32", Releases.newest(list, "1.31")!!.version); assertEquals("u32", Releases.newest(list, "1.31")!!.url)
         assertNull(Releases.newest(list, "1.32"))
     }
 
-    @Test fun neuerungen() {
-        val tsv = File("../../installer/daten/funktionen.tsv").readText()
+    @Test fun newFeatures() {
+        val tsv = File("../../installer/data/features.tsv").readText()
         assertEquals(listOf("tvname", "profilbild", "airplayvideo"), Releases.news(tsv, "1.28", "1.30").map { it.key })
         assertEquals("launcher", Releases.news(tsv, "1.28", "1.30")[0].page)
     }
 
-    /** Wie `git hash-object`. */
-    @Test fun pruefsumme() {
-        val f = File.createTempFile("sha", null).apply { writeText("hallo\n"); deleteOnExit() }
+    /** Installed versions read the old path, so both files have to match. */
+    @Test fun featureListCopy() {
+        assertEquals(File("../../installer/data/features.tsv").readText(), File("../../installer/daten/funktionen.tsv").readText())
+    }
+
+    /** Like `git hash-object`. */
+    @Test fun checksum() {
+        val f = File.createTempFile("sha", null).apply { writeText("hello\n"); deleteOnExit() }
         val git = ProcessBuilder("git", "hash-object", f.path).start().inputStream.bufferedReader().readText().trim()
         assertEquals(git, Releases.gitSha(f))
     }

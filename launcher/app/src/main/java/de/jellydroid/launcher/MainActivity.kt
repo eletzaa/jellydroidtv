@@ -11,20 +11,20 @@ import de.jellydroid.launcher.ui.LauncherApp
 
 class MainActivity : ComponentActivity() {
 
-    /** Wird bei jedem Druck auf die Home-Taste erhöht, damit der Launcher zur Startseite springt. */
+    /** Incremented on every press of the Home key so the launcher jumps to the start page. */
     private val homePresses = mutableIntStateOf(0)
-    /** Wird erhöht, wenn die Sidebar "Launcher Konfiguration" öffnen will. */
+    /** Incremented when the sidebar wants to open the launcher configuration. */
     private val configRequests = mutableIntStateOf(0)
 
-    /** Wird erhöht, wenn die Jellydroid App „Funktionen einrichten“ am Fernseher öffnet. */
+    /** Incremented when the Jellydroid app opens the feature setup on the TV. */
     private val setupRequests = mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Vorkonfiguration vom TV-Installer (setup.json) übernehmen, bevor die Oberfläche die Werte liest
+        // Apply the setup from the TV installer (setup.json) before the UI reads the values
         de.jellydroid.launcher.data.SetupImport.run(this)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        // Ein Startbildschirm lässt sich nicht mit "Zurück" schließen.
+        // A home screen cannot be closed with Back.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = Unit
         })
@@ -68,12 +68,12 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_OPEN = "open"
         const val OPEN_CONFIG = "config"
         const val OPEN_SETUP = "setup"
-        /** Der Launcher ist gerade vorne. */
+        /** The launcher is in front right now. */
         var resumed = false; private set
     }
 }
 
-/** Zeitpunkt des letzten Steuerkreuz-Drucks. Tabs wechseln nur, wenn der Fokus wirklich per Steuerkreuz kam. */
+/** Time of the last D-pad press. Tabs only switch if the focus really came from the D-pad. */
 object NavKeys {
     @Volatile var lastNavKey = 0L
     fun recent(ms: Long = 400) = android.os.SystemClock.uptimeMillis() - lastNavKey < ms

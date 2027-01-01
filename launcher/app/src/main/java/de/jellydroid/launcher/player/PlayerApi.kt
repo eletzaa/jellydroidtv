@@ -4,7 +4,7 @@ import de.jellydroid.launcher.jellyfin.JellyfinClient
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Eine Ton- oder Untertitelspur aus Jellyfin (Index = Jellyfin-Stream-Index). */
+/** An audio or subtitle track from Jellyfin (index = Jellyfin stream index). */
 data class Track(
     val index: Int,
     val label: String,
@@ -15,16 +15,16 @@ data class Track(
     val isForced: Boolean = false,
     val isExternal: Boolean = false,
 ) {
-    /** Bild-Untertitel (PGS, DVD) lassen sich nicht als Text holen. */
+    /** Image subtitles (PGS, DVD) cannot be fetched as text. */
     val isImageSub: Boolean get() = codec in setOf("pgssub", "pgs", "dvdsub", "dvbsub", "vobsub", "hdmv_pgs_subtitle", "dvd_subtitle")
 }
 
-/** Trickplay-Kacheln für die Vorschau in der Zeitleiste (Jellyfin 10.9+). */
+/** Trickplay tiles for the preview in the timeline (Jellyfin 10.9+). */
 data class Trickplay(val width: Int, val height: Int, val tileW: Int, val tileH: Int, val count: Int, val intervalMs: Int)
 
 data class Segment(val startMs: Long, val endMs: Long)
 
-/** Alles, was der Player zu einem Titel wissen muss. */
+/** Everything the player needs to know about a title. */
 data class PlayItem(
     val id: String,
     val type: String,
@@ -42,7 +42,7 @@ data class PlayItem(
 
 data class Episode(val id: String, val seasonNo: Int, val episodeNo: Int, val name: String, val runtimeMin: Int?, val played: Boolean, val progress: Float?, val image: String?)
 
-/** Antwort von PlaybackInfo: wie gestreamt wird und welche Spuren es gibt. */
+/** Response of PlaybackInfo: how it is streamed and which tracks exist. */
 data class Source(
     val id: String,
     val playSessionId: String?,
@@ -59,18 +59,18 @@ data class Source(
     val subs: List<Track>,
     val defaultAudio: Int,
     val defaultSub: Int,
-    /** Für die Dateiinfo: Bildrate, Farbtiefe/Farbraum, Dateiname. */
+    /** For the file info: frame rate, color depth/color space, file name. */
     val frameRate: String = "",
     val colorDepth: String = "",
     val fileName: String = "",
 )
 
-/** Jellyfin-Aufrufe des Players. Alle blockierend, also aus Dispatchers.IO aufrufen. */
+/** Jellyfin calls of the player. All blocking, so call them from Dispatchers.IO. */
 class PlayerApi(val client: JellyfinClient) {
     private val uid get() = client.userId ?: throw IllegalStateException("nicht angemeldet")
     private val base get() = client.baseUrl
 
-    /** Lädt den Titel; bei einer Serie die nächste Folge (Weiterschauen) bzw. die erste. */
+    /** Loads the title; for a series the next episode (continue watching) or the first one. */
     fun item(id: String): PlayItem {
         var o = JSONObject(client.request("/Users/$uid/Items/$id?Fields=Trickplay,MediaSources"))
         if (o.optString("Type") == "Series") {
@@ -115,7 +115,7 @@ class PlayerApi(val client: JellyfinClient) {
     private fun parseTrickplay(o: JSONObject): Trickplay? {
         val t = o.optJSONObject("Trickplay") ?: return null
         val perSource = t.keys().asSequence().firstOrNull()?.let { t.optJSONObject(it) } ?: return null
-        // kleinste Breite ab 240 px reicht für die Vorschau 160 × 90
+        // the smallest width from 240 px up is enough for the 160 × 90 preview
         val widths = perSource.keys().asSequence().mapNotNull { it.toIntOrNull() }.sorted().toList()
         val w = widths.firstOrNull { it >= 240 } ?: widths.lastOrNull() ?: return null
         val i = perSource.optJSONObject(w.toString()) ?: return null
@@ -128,8 +128,8 @@ class PlayerApi(val client: JellyfinClient) {
     }
 
     /**
-     * Fragt Jellyfin, wie gestreamt wird. [maxBitrate] null = Original (Direct Play erlaubt).
-     * [maxChannels] null = Original, sonst wird der Ton auf 6 bzw. 2 Kanäle umgerechnet.
+     * Asks Jellyfin how to stream. [maxBitrate] null = original (direct play allowed).
+     * [maxChannels] null = original, otherwise the audio is converted to 6 or 2 channels.
      */
     fun playbackInfo(item: PlayItem, profile: JSONObject, maxBitrate: Long?, audioIndex: Int?, subIndex: Int?, burnSub: Boolean): Source {
         val body = JSONObject()
@@ -143,7 +143,7 @@ class PlayerApi(val client: JellyfinClient) {
             .put("AllowAudioStreamCopy", true)
             .put("AutoOpenLiveStream", true)
         audioIndex?.let { body.put("AudioStreamIndex", it) }
-        // Text-Untertitel zeichnet der Player selbst; nur Bild-Untertitel brennt Jellyfin beim Umrechnen ein
+        // The player draws text subtitles itself; Jellyfin only burns in image subtitles when transcoding
         if (burnSub && subIndex != null) body.put("SubtitleStreamIndex", subIndex)
         val o = JSONObject(client.request("/Items/${item.id}/PlaybackInfo", "POST", body))
         val ms = o.optJSONArray("MediaSources")?.optJSONObject(0) ?: throw IllegalStateException(errorText(o.optString("ErrorCode")))
@@ -223,11 +223,11 @@ class PlayerApi(val client: JellyfinClient) {
         return out
     }
 
-    /** Text-Untertitel als SRT (Jellyfin wandelt ASS, VTT und eingebettete Spuren selbst um). */
+    /** Text subtitles as SRT (Jellyfin converts ASS, VTT and embedded tracks itself). */
     fun subtitleSrt(itemId: String, sourceId: String, index: Int): String =
         client.request("/Videos/$itemId/$sourceId/Subtitles/$index/0/Stream.srt")
 
-    /** Intro und Abspann: Media Segments (Jellyfin 10.10), sonst der Intro-Skipper-Endpunkt. */
+    /** Intro and credits: media segments (Jellyfin 10.10), otherwise the Intro Skipper endpoint. */
     fun segments(itemId: String): Pair<Segment?, Segment?> {
         runCatching {
             val a = JSONObject(client.request("/MediaSegments/$itemId?includeSegmentTypes=Intro&includeSegmentTypes=Outro")).optJSONArray("Items") ?: JSONArray()
@@ -242,7 +242,7 @@ class PlayerApi(val client: JellyfinClient) {
         }.getOrDefault(null to null)
     }
 
-    /** Alle Folgen der Serie, sortiert (für „Folgen“ und „Nächste Folge“). */
+    /** All episodes of the series, sorted (for the episode list and the next episode). */
     fun episodes(seriesId: String): List<Episode> {
         val a = JSONObject(client.request("/Shows/$seriesId/Episodes?UserId=$uid&Fields=Overview&EnableImageTypes=Primary,Thumb&ImageTypeLimit=1")).optJSONArray("Items") ?: return emptyList()
         return (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
@@ -260,7 +260,7 @@ class PlayerApi(val client: JellyfinClient) {
         }.filter { it.seasonNo > 0 }
     }
 
-    // ---------- Fortschritt an Jellyfin (Weiterschauen) ----------
+    // ---------- Progress to Jellyfin (continue watching) ----------
 
     private fun report(path: String, item: PlayItem, src: Source, posMs: Long, paused: Boolean, audio: Int?, sub: Int?) {
         val b = JSONObject()

@@ -11,19 +11,19 @@ import de.jellydroid.launcher.home.HomeAssistant
 import org.json.JSONObject
 
 /**
- * Musik über den Receiver (Konfiguration › Home Assistant › Receiver). Spielt er etwas (playing/paused),
- * zeigt die Leiste die Musik-Kapsel; der Cover-Knopf öffnet den Vollbild-Player.
+ * Music via the receiver (configuration › Home Assistant › Receiver). If it plays something (playing/paused),
+ * the bar shows the music capsule; the cover button opens the full screen player.
  */
 object Music {
-    /** Vollbild-Player offen. */
+    /** Full screen player open. */
     var fullscreen by mutableStateOf(false)
 
     private fun HaEntity.playing() = state == "playing" || state == "paused"
 
     /**
-     * Eintrag, über den gerade Musik läuft, sonst null. Es gibt einen Player: den Receiver (HEOS) aus der Konfiguration.
-     * Die Pille erscheint, wenn er spielt und nicht auf einem Eingang des Receivers steht (TV, Xbox …).
-     * Spielt Music Assistant selbst auf diesem Receiver, kommen Spulen und Qualität von dort.
+     * Entry that music is currently playing through, otherwise null. There is one player: the receiver (HEOS) from the configuration.
+     * The pill appears if it plays and is not on an input of the receiver (TV, Xbox …).
+     * If Music Assistant itself plays on this receiver, seeking and quality come from there.
      */
     fun active(context: Context): HaEntity? {
         val prefs = HaPrefs(context)
@@ -38,25 +38,25 @@ object Music {
 
 
     /**
-     * Steht der Eintrag auf einem Eingang des Receivers (TV, Xbox …)? Dann meldet er „playing“ mit dem TV-Namen als Titel.
-     * Music Assistant und HEOS kennzeichnen Eingänge mit media_content_id „inputs/…“.
+     * Is the entry on an input of the receiver (TV, Xbox …)? Then it reports "playing" with the TV name as title.
+     * Music Assistant and HEOS mark inputs with media_content_id "inputs/…".
      */
     fun HaEntity.onTvInput(): Boolean = attrs.optString("media_content_id").startsWith("inputs/")
 
     val HaEntity.isMusicAssistant get() = attrs.has("mass_player_type")
     /**
-     * HA-Merkmal SEEK (2): HEOS und Denon/Marantz können nicht spulen. Music Assistant meldet SEEK immer,
-     * zeigt aber auch fremde Wiedergabe (z. B. Spotify Connect direkt am Gerät); spulen kann es nur
-     * seine eigene Warteschlange, also nur wenn deren aktueller Titel der laufende ist.
+     * HA feature SEEK (2): HEOS and Denon/Marantz cannot seek. Music Assistant always reports SEEK
+     * but also shows foreign playback (e.g. Spotify Connect directly on the device); it can only seek
+     * its own queue, i.e. only if the queue's current title is the one playing.
      */
     val HaEntity.canSeek get() =
         if (isMusicAssistant) maOwn[id + "|" + title] == true
         else (attrs.optLong("supported_features", 0L) and 2L) != 0L
 
-    /** Player|Titel, bei denen die Musik-Assistant-Warteschlange selbst spielt. */
+    /** Player|title for which the Music Assistant queue itself is playing. */
     private val maOwn = mutableStateMapOf<String, Boolean>()
 
-    /** Qualität aus Music Assistant (get_queue), je Player und Titel. */
+    /** Quality from Music Assistant (get_queue), per player and title. */
     val maQuality = mutableStateMapOf<String, List<String>>()
     private val maAsked = HashSet<String>()
 
@@ -66,7 +66,7 @@ object Music {
         if (!maAsked.add(key)) return
         HomeAssistant.callWithResponse("music_assistant", "get_queue", e.id) { resp ->
             val cur = resp?.optJSONObject(e.id)?.optJSONObject("current_item")
-            // Nur, wenn die eigene Warteschlange wirklich diesen Titel spielt (sonst alte Werte eines früheren Titels)
+            // Only if the own queue really plays this title (otherwise stale values of an earlier title)
             val name = cur?.optString("name").orEmpty()
             if (cur == null || !name.contains(e.title, ignoreCase = true)) return@callWithResponse
             maOwn[key] = true
@@ -78,7 +78,7 @@ object Music {
     fun prev(e: HaEntity) = HomeAssistant.call("media_player", "media_previous_track", e.id)
     fun next(e: HaEntity) = HomeAssistant.call("media_player", "media_next_track", e.id)
     fun playPause(e: HaEntity) {
-        // Sofort umschalten, HA bestätigt gleich danach
+        // Switch immediately, HA confirms right after
         HomeAssistant.states[e.id] = e.copy(state = if (e.state == "playing") "paused" else "playing")
         HomeAssistant.call("media_player", "media_play_pause", e.id)
     }
@@ -90,7 +90,7 @@ object Music {
     fun HaEntity.cover(context: Context) = HomeAssistant.pictureUrl(context, attrs.optString("entity_picture"))
     val HaEntity.durationSec get() = attrs.optDouble("media_duration", 0.0).takeIf { !it.isNaN() } ?: 0.0
 
-    /** Aktuelle Position in Sekunden (HA meldet sie nur bei Änderungen, dazwischen hochrechnen). */
+    /** Current position in seconds (HA only reports it on changes, extrapolate in between). */
     fun HaEntity.positionSec(nowMs: Long = System.currentTimeMillis()): Double {
         val pos = attrs.optDouble("media_position", 0.0).takeIf { !it.isNaN() } ?: 0.0
         if (state != "playing") return pos
@@ -101,8 +101,8 @@ object Music {
     }
 
     /**
-     * Qualitäts-Chips (Format zuerst). Nicht jeder Receiver meldet Format oder Bitrate (HEOS z. B. nicht):
-     * fehlt es, gibt es keine Chips statt geratener Werte.
+     * Quality chips (format first). Not every receiver reports format or bitrate (HEOS e.g. does not):
+     * if missing, there are no chips instead of guessed values.
      */
     fun HaEntity.quality(): List<String> = maQuality[id + "|" + title] ?: qualityOf(attrs)
 

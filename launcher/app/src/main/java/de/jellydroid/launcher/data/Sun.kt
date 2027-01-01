@@ -9,9 +9,9 @@ import kotlin.math.floor
 import kotlin.math.sin
 import kotlin.math.tan
 
-/** Sonnenauf- und -untergang (NOAA-Näherung, auf wenige Minuten genau), ohne Internet. */
+/** Sunrise and sunset (NOAA approximation, accurate to a few minutes), without internet. */
 object Sun {
-    /** Minuten seit Mitternacht (lokale Zeit) für Aufgang und Untergang, null bei Polartag/-nacht. */
+    /** Minutes since midnight (local time) for sunrise and sunset, null during polar day/night. */
     fun times(lat: Double, lon: Double, cal: Calendar = Calendar.getInstance()): Pair<Int, Int>? {
         val day = cal.get(Calendar.DAY_OF_YEAR)
         val tzOffsetH = TimeZone.getDefault().getOffset(cal.timeInMillis) / 3_600_000.0
@@ -40,7 +40,7 @@ object Sun {
         return (rise * 60).toInt() to (set * 60).toInt()
     }
 
-    /** Hell von 1 Stunde nach Sonnenaufgang bis 1 Stunde vor Sonnenuntergang. */
+    /** Light from 1 hour after sunrise until 1 hour before sunset. */
     fun isDaylight(lat: Double, lon: Double, cal: Calendar = Calendar.getInstance()): Boolean {
         val now = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
         val (rise, set) = times(lat, lon, cal) ?: return cal.get(Calendar.HOUR_OF_DAY) in 7..18

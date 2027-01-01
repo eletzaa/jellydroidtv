@@ -11,8 +11,8 @@ import de.jellydroid.launcher.jellyfin.ProfileImage
 import kotlinx.coroutines.delay
 
 /**
- * Profilbild aus Jellyfin (Leiste und Sidebar). Solange es sichtbar ist, wird jede Minute geprüft, ob es sich
- * dort geändert hat, dazu bei jedem Zurückkehren und nach dem Anmelden.
+ * Profile image from Jellyfin (bar and sidebar). While it is visible, it is checked every minute whether it
+ * has changed there, plus on every return and after logging in.
  */
 @Composable
 fun rememberAvatar(context: Context): ImageBitmap? {

@@ -10,10 +10,10 @@ import de.jellydroid.launcher.ui.GlassBase
 import de.jellydroid.launcher.ui.GlassEdge
 import de.jellydroid.launcher.ui.Pal
 
-/** Matte, halbtransparente Kapsel für die obere Leiste. */
+/** Matte, translucent capsule for the top bar. */
 fun Modifier.glass(tint: Float = 0f, alpha: Float = 1f): Modifier {
     val shape = RoundedCornerShape(percent = 50)
-    // Die Linse (tint) ist im dunklen Modus hell, im hellen Modus dunkel, damit die Schrift darauf (InkInverse) lesbar bleibt.
+    // The lens (tint) is light in dark mode and dark in light mode so the text on it (InkInverse) stays readable.
     val lens = if (Pal.light) Color(0xFF14171C) else Color.White
     return this
         .background(GlassBase.copy(alpha = 0.55f * alpha), shape)

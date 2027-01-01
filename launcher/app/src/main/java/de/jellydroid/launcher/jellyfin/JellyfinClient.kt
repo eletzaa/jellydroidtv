@@ -9,7 +9,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-/** Ein Film, eine Serie oder eine Folge aus Jellyfin, so weit der Launcher sie braucht. */
+/** A movie, series or episode from Jellyfin, as far as the launcher needs it. */
 data class MediaItem(
     val id: String,
     val type: String, // Movie, Series, Episode
@@ -22,10 +22,10 @@ data class MediaItem(
     val year: Int?,
     val overview: String?,
     val runtimeMin: Int?,
-    val progress: Float?, // 0..1, nur bei Weiterschauen
-    val remainingSec: Long? = null, // Restlaufzeit, nur bei angefangenen Titeln
-    val communityRating: Double?, // IMDb-ähnlich, 0..10
-    val criticRating: Int?, // Rotten Tomatoes in Prozent
+    val progress: Float?, // 0..1, only for continue watching
+    val remainingSec: Long? = null, // Remaining runtime, only for started titles
+    val communityRating: Double?, // IMDb-like, 0..10
+    val criticRating: Int?, // Rotten Tomatoes in percent
     val officialRating: String?,
     val genres: List<String>,
     val tmdb: String?,
@@ -33,21 +33,21 @@ data class MediaItem(
     val tvdb: String?,
     val trailerUrl: String?,
     val cast: List<String>,
-    /** Querformat-Bild: Thumb, sonst Backdrop (bei Folgen das der Serie). */
+    /** Landscape image: thumb, otherwise backdrop (for episodes that of the series). */
     val landscapeImage: String?,
     val backdropImage: String?,
-    /** Nur bei Seerr-Titeln: 1 unbekannt, 2 angefragt, 3 in Arbeit, 4 teilweise, 5 verfügbar. */
+    /** Only for Seerr titles: 1 unknown, 2 requested, 3 processing, 4 partial, 5 available. */
     val seerrMediaStatus: Int? = null,
-    /** Nur bei eigenen Anfragen: 1 wartet auf Freigabe, 2 freigegeben, 3 abgelehnt. */
+    /** Only for own requests: 1 waiting for approval, 2 approved, 3 declined. */
     val seerrRequestStatus: Int? = null,
-    /** Jellyfin-ID, falls ein Seerr-Titel schon in der Mediathek ist. */
+    /** Jellyfin ID if a Seerr title is already in the library. */
     val jellyfinId: String? = null,
-    /** Läuft im Netflix-Abo (Reihe „Neu auf Netflix“): wird in Netflix geöffnet statt in Plezy. */
-    /** Streamingdienst (Services.key), bei dem der Titel im Abo läuft: wird dort geöffnet statt in Plezy. */
+    /** Included in the Netflix subscription ("Neu auf Netflix" row): opened in Netflix instead of Plezy. */
+    /** Streaming service (Services.key) whose subscription includes the title: opened there instead of in Plezy. */
     val service: String? = null,
 ) {
     val isSeerr: Boolean get() = seerrMediaStatus != null
-    /** Kurzer Status für Seerr-Titel, z. B. in der Kachel-Unterzeile. */
+    /** Short status for Seerr titles, e.g. in the tile's second line. */
     val seerrLabel: String?
         get() = when {
             seerrMediaStatus == null -> null
@@ -69,12 +69,12 @@ data class MediaItem(
 data class QuickConnectStart(val code: String, val secret: String)
 
 /**
- * Schlanker Jellyfin-Client ohne zusätzliche Bibliothek (HttpURLConnection + org.json).
- * Anmeldung über Quick Connect, damit kein Passwort im Code oder auf dem Fernseher getippt werden muss.
+ * Slim Jellyfin client without an extra library (HttpURLConnection + org.json).
+ * Login via Quick Connect so no password has to be in the code or typed on the TV.
  */
 class JellyfinClient(context: Context, url: String = "") {
     private val prefs = context.getSharedPreferences("jellyfin", Context.MODE_PRIVATE)
-    /** Adresse des Jellyfin-Servers (Konfiguration › Jellyfin). Beim Wechsel wird abgemeldet. */
+    /** Address of the Jellyfin server (configuration › Jellyfin). Changing it logs out. */
     var baseUrl: String = url.trimEnd('/')
         set(v) {
             val n = v.trimEnd('/')
@@ -107,7 +107,7 @@ class JellyfinClient(context: Context, url: String = "") {
 
     class HttpException(val code: Int, msg: String) : IOException(msg)
 
-    /** Profilbild des angemeldeten Benutzers. Die Adresse /UserImage gibt es ab Jellyfin 10.9. */
+    /** Profile image of the logged-in user. The address /UserImage exists since Jellyfin 10.9. */
     internal fun userImage(tag: String): ByteArray {
         val size = "quality=90&fillWidth=384&fillHeight=384&tag=${URLEncoder.encode(tag, "UTF-8")}"
         return try { bytes("/UserImage?userId=$userId&$size") }
@@ -148,7 +148,7 @@ class JellyfinClient(context: Context, url: String = "") {
         return QuickConnectStart(o.getString("Code"), o.getString("Secret"))
     }
 
-    /** true, sobald der Code in einer anderen Jellyfin-App bestätigt wurde. */
+    /** true once the code has been confirmed in another Jellyfin app. */
     fun quickConnectApproved(secret: String): Boolean =
         JSONObject(request("/QuickConnect/Connect?secret=" + enc(secret))).optBoolean("Authenticated")
 
@@ -159,46 +159,46 @@ class JellyfinClient(context: Context, url: String = "") {
         prefs.edit().putString("token", token).putString("user_id", userId).apply()
     }
 
-    /** Bestätigt den Quick-Connect-Code eines anderen Geräts (Handy-App) mit dieser Anmeldung. */
+    /** Confirms the Quick Connect code of another device (phone app) with this login. */
     fun quickConnectAuthorize(code: String): Boolean =
         request("/QuickConnect/Authorize?code=" + enc(code), "POST").trim().toBoolean()
 
-    // ---------- Inhalte ----------
+    // ---------- Content ----------
 
     private val fields = "Overview,Genres,ProviderIds,RemoteTrailers,People,CommunityRating,CriticRating,OfficialRating"
     private val imageParams = "&EnableImageTypes=Thumb,Backdrop,Primary&ImageTypeLimit=1"
 
-    /** Weiterschauen: angefangene Filme/Folgen, danach nächste Folgen laufender Serien. */
+    /** Continue watching: started movies/episodes, then next episodes of current series. */
     fun continueWatching(limit: Int = 16): List<MediaItem> {
         val uid = userId ?: return emptyList()
-        // Titel mit höchstens 1 Minute Rest gelten als fertig geschaut (Abspann) und fallen raus
+        // Titles with at most 1 minute left count as finished (credits) and are dropped
         val resume = items(request("/Users/$uid/Items/Resume?Limit=$limit&MediaTypes=Video&Fields=$fields$imageParams"))
             .filter { (it.remainingSec ?: Long.MAX_VALUE) > 60 }
         val nextUp = runCatching {
             items(request("/Shows/NextUp?UserId=$uid&Limit=$limit&Fields=$fields$imageParams&EnableResumable=false"))
         }.getOrDefault(emptyList())
-        // Pro Serie nur eine Kachel: die neueste angefangene Folge. Wer ab dem Abspann zur
-        // nächsten Folge springt, hat sonst vier, fünf halb gesehene Folgen derselben Serie.
-        // Angefangene und "nächste" Folgen zusammen betrachten, die mit der höchsten Nummer gewinnt.
+        // Only one tile per series: the latest started episode. Otherwise, jumping to the next
+        // episode at the credits leaves four or five half-watched episodes of the same series.
+        // Consider started and "next" episodes together, the one with the highest number wins.
         val newestPerSeries = (resume + nextUp).filter { it.seriesId != null }
             .groupBy { it.seriesId }
             .mapValues { (_, eps) -> eps.maxWith(compareBy({ it.seasonNo }, { it.episodeNo })) }
         val seen = mutableSetOf<String>()
         val merged = (resume + nextUp).mapNotNull { item ->
-            val sid = item.seriesId ?: return@mapNotNull item // Filme bleiben einzeln
+            val sid = item.seriesId ?: return@mapNotNull item // Movies stay separate
             if (!seen.add(sid)) null else newestPerSeries[sid] ?: item
         }
         return merged.take(limit)
     }
 
-    /** Neu in der Mediathek (Filme + Serien), bis Seerr die Trends liefert. */
+    /** New in the library (movies + series), until Seerr delivers the trends. */
     fun latest(limit: Int = 20): List<MediaItem> {
         val uid = userId ?: return emptyList()
-        // /Items/Latest lieferte am TV eine leere Liste; die normale Suche nach Datum ist verlässlicher
+        // /Items/Latest returned an empty list on the TV; the normal search by date is more reliable
         return items(request("/Users/$uid/Items?IncludeItemTypes=Movie,Series&Recursive=true&SortBy=DateCreated&SortOrder=Descending&Limit=$limit&Fields=$fields$imageParams"))
     }
 
-    /** Genres der Mediathek, die meistgenutzten zuerst. */
+    /** Genres of the library, most used first. */
     fun genres(max: Int = 8): List<String> {
         val uid = userId ?: return emptyList()
         val o = JSONObject(request("/Genres?UserId=$uid&IncludeItemTypes=Movie,Series&Recursive=true&Fields=ItemCounts&EnableTotalRecordCount=false"))
@@ -211,7 +211,7 @@ class JellyfinClient(context: Context, url: String = "") {
             .map { it.first }
     }
 
-    /** Filme und Serien eines Genres, bestbewertete zuerst. */
+    /** Movies and series of a genre, best rated first. */
     fun byGenre(genre: String, limit: Int = 20): List<MediaItem> {
         val uid = userId ?: return emptyList()
         return items(request("/Users/$uid/Items?Genres=${enc(genre)}&IncludeItemTypes=Movie,Series&Recursive=true&SortBy=CommunityRating,SortName&SortOrder=Descending&Limit=$limit&Fields=$fields$imageParams"))
@@ -280,13 +280,13 @@ class JellyfinClient(context: Context, url: String = "") {
             tvdb = provider?.optString("Tvdb")?.ifBlank { null },
             trailerUrl = trailers?.optJSONObject(0)?.optString("Url")?.ifBlank { null },
             cast = cast,
-            // Kacheln sind höchstens ~530 px breit: kleinere Bilder laden und dekodieren schneller
+            // Tiles are at most ~530 px wide: smaller images load and decode faster
             landscapeImage = (thumb ?: episodeImage ?: backdrop)?.replace("maxWidth=720", "maxWidth=560"),
             backdropImage = backdrop ?: thumb,
         )
     }
 
-    /** Für Folgen die Kennungen der Serie, damit Plezy die nächste Folge findet. */
+    /** For episodes the IDs of the series so Plezy finds the next episode. */
     fun seriesIds(seriesId: String): Triple<String?, String?, String?> {
         val uid = userId ?: return Triple(null, null, null)
         val o = JSONObject(request("/Users/$uid/Items/$seriesId"))
@@ -294,7 +294,7 @@ class JellyfinClient(context: Context, url: String = "") {
         return Triple(p?.optString("Tmdb")?.ifBlank { null }, p?.optString("Imdb")?.ifBlank { null }, p?.optString("Tvdb")?.ifBlank { null })
     }
 
-    /** TMDB-IDs aller gesehenen Filme (für „Gesehenes ausblenden“ auf Entdecken). */
+    /** TMDB IDs of all watched movies (for hiding watched titles on the discover tab). */
     fun watchedMovieTmdbIds(): Set<String> {
         val uid = userId ?: return emptySet()
         val a = JSONObject(request("/Users/$uid/Items?IsPlayed=true&IncludeItemTypes=Movie&Recursive=true&Fields=ProviderIds&EnableImages=false&EnableUserData=false"))
@@ -303,8 +303,8 @@ class JellyfinClient(context: Context, url: String = "") {
     }
 
     /**
-     * Bild und Ton für das Detail-Fenster, z. B. ["4K", "Dolby Vision", "Dolby Atmos", "7.1"].
-     * Bei Serien zählt die erste Folge. Leer, wenn der Titel nicht in der Mediathek ist.
+     * Video and audio for the detail window, e.g. ["4K", "Dolby Vision", "Dolby Atmos", "7.1"].
+     * For series the first episode counts. Empty if the title is not in the library.
      */
     fun techInfo(item: MediaItem): List<String> {
         val uid = userId ?: return emptyList()
@@ -365,13 +365,13 @@ class JellyfinClient(context: Context, url: String = "") {
         return out
     }
 
-    /** Markiert einen Titel (Film/Folge) in Jellyfin als gesehen. */
+    /** Marks a title (movie/episode) as watched in Jellyfin. */
     fun markPlayed(itemId: String) {
         val uid = userId ?: return
         request("/Users/$uid/PlayedItems/$itemId", "POST")
     }
 
-    /** Server-Kennung (Id aus /System/Info/Public); Plezy findet Titel damit exakt per server+id. */
+    /** Server ID (Id from /System/Info/Public); with it Plezy finds titles exactly via server+id. */
     private var cachedServerId: String? = prefs.getString("server_id", null)
     fun serverId(): String? {
         cachedServerId?.let { return it }

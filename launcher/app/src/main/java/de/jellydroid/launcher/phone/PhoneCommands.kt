@@ -43,7 +43,7 @@ import java.io.ByteArrayOutputStream
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 
-/** Führt die Befehle der Handy-App aus (docs/HANDY-SCHNITTSTELLE.md, Abschnitt 4). */
+/** Executes the commands of the phone app (docs/PHONE-INTERFACE.md, section 4). */
 class PhoneCommands(private val app: Context) {
     private val main = Handler(Looper.getMainLooper())
     private val audio = app.getSystemService(AudioManager::class.java)
@@ -99,9 +99,9 @@ class PhoneCommands(private val app: Context) {
         return null
     }
 
-    // ---------- Zustand ----------
+    // ---------- State ----------
 
-    /** Nur im Hauptthread aufrufen. */
+    /** Only call on the main thread. */
     fun state(): JSONObject {
         val pp = PhonePrefs(app)
         val c = PlayerController.active
@@ -131,12 +131,12 @@ class PhoneCommands(private val app: Context) {
             .put("intro", c.intro?.let { i -> c.positionMs in i.startMs until i.endMs } == true)
     }
 
-    // ---------- Fernbedienung ----------
+    // ---------- Remote control ----------
 
     private fun key(k: String, long: Boolean) {
         MEDIA[k]?.let { return media(k, it) }
         when (k) {
-            "home" -> { wake(); onMain { service?.home("Handy-App") ?: openLauncher() } }
+            "home" -> { wake(); onMain { service?.home("phone app") ?: openLauncher() } }
             "menu" -> { wake(); onMain { service?.toggleSidebar() ?: SidebarController.open(SideView.Main) } }
             "back" -> if (!inject(KeyEvent.KEYCODE_BACK, long) && onMain { service?.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK) } != true) fail("not_possible")
             else -> {
@@ -146,7 +146,7 @@ class PhoneCommands(private val app: Context) {
         }
     }
 
-    /** Taste an ein eigenes Fenster (Launcher, Player, Sidebar). false, wenn gerade eine andere App vorne ist. */
+    /** Key to an own window (launcher, player, sidebar). false if another app is in front. */
     private fun inject(code: Int, long: Boolean): Boolean = runCatching {
         val ins = Instrumentation(); val t = SystemClock.uptimeMillis()
         fun send(action: Int, repeat: Int = 0) = ins.sendKeySync(KeyEvent(t, SystemClock.uptimeMillis(), action, code, repeat, 0,
@@ -156,7 +156,7 @@ class PhoneCommands(private val app: Context) {
         send(KeyEvent.ACTION_UP)
     }.isSuccess
 
-    /** Steuerkreuz in fremden Apps: ab Android 13 offiziell, vorher über den Fokus der Bedienungshilfe, soweit die App das mitmacht. */
+    /** D-pad in other apps: officially from Android 13 on, before that via the focus of the accessibility service as far as the app cooperates. */
     private fun foreignKey(d: Pad, long: Boolean): Boolean {
         val s = service ?: return false
         if (Build.VERSION.SDK_INT >= 33) return s.performGlobalAction(d.global)
@@ -173,7 +173,7 @@ class PhoneCommands(private val app: Context) {
         }
     }
 
-    /** Schreibt in das fokussierte Feld; ohne Feld öffnet sich im Launcher die Suche. */
+    /** Writes into the focused field; without a field the search opens in the launcher. */
     private fun text(t: String, done: Boolean) {
         onMain {
             val node = service?.rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable }
@@ -204,11 +204,11 @@ class PhoneCommands(private val app: Context) {
 
     private fun adjust(how: Int) = audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, how, AudioManager.FLAG_SHOW_UI)
 
-    /** Bildschirm einschalten, falls der Fernseher im Standby ist. Manche Geräte lassen das nur über ein Fenster zu. */
+    /** Turn the screen on if the TV is in standby. Some devices only allow that via a window. */
     @Suppress("DEPRECATION")
     private fun wake() {
         if (power.isInteractive) return
-        power.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP, "jellydroid:handy").acquire(5_000)
+        power.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP, "jellydroid:phone").acquire(5_000)
         if (awake(500)) return
         onMain { runCatching { (service ?: app).startActivity(Intent(app, WakeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
         if (!awake(4_000)) fail("not_possible")
@@ -220,7 +220,7 @@ class PhoneCommands(private val app: Context) {
         return power.isInteractive
     }
 
-    // ---------- Wiedergabe ----------
+    // ---------- Playback ----------
 
     private fun play(p: JSONObject) {
         val id = p.text("itemId")
@@ -259,7 +259,7 @@ class PhoneCommands(private val app: Context) {
         }
     }
 
-    // ---------- Apps, Quellen, Einstellungen ----------
+    // ---------- Apps, sources, settings ----------
 
     private fun apps(): JSONObject {
         val repo = AppRepository(app)
@@ -280,7 +280,7 @@ class PhoneCommands(private val app: Context) {
         return JSONObject().put("png", PhoneCrypto.b64(out.toByteArray())).put("banner", banner != null)
     }
 
-    /** HDMI und andere Eingänge des Fernsehers (Kennung, Name). Am Streaming-Stick leer. */
+    /** HDMI and other inputs of the TV (ID, name). Empty on a streaming stick. */
     private fun inputs(): List<Pair<String, String>> = runCatching {
         app.getSystemService(TvInputManager::class.java)?.tvInputList.orEmpty()
             .filter { it.isPassthroughInput && it.parentId == null && !it.isHidden(app) }
@@ -306,7 +306,7 @@ class PhoneCommands(private val app: Context) {
     private fun config(p: JSONObject): JSONObject {
         val c = LauncherConfig.live ?: LauncherConfig(app)
         val players = JellyfinApps.installed(app)
-        // Erst alles prüfen, dann ändern
+        // Check everything first, then change
         val theme = p.optString("theme").ifBlank { null }?.let { t -> ThemeMode.entries.firstOrNull { it.name == t } ?: fail("bad_request") }
         val player = p.optString("player").ifBlank { null }?.also { k -> if (players.none { it.pkg == k }) fail("not_found") }
         theme?.let(c::updateTheme)
@@ -316,9 +316,9 @@ class PhoneCommands(private val app: Context) {
             .put("players", JSONArray(players.map { JSONObject().put("id", it.pkg).put("label", it.name) }))
     }
 
-    // ---------- Updates und Einrichtung ----------
+    // ---------- Updates and setup ----------
 
-    /** Die Quelle ist fest eingebaut, das Handy kann nur suchen und starten. */
+    /** The source is hard-coded, the phone can only search and start. */
     private fun update(what: String): JSONObject {
         when (what) {
             "", "info" -> Unit
@@ -334,7 +334,7 @@ class PhoneCommands(private val app: Context) {
 
     private fun setup(p: JSONObject): JSONObject {
         when {
-            // Home Assistant: Die App öffnet die Anmeldeseite, die der Fernseher sonst als QR-Code zeigt
+            // Home Assistant: the app opens the login page that the TV otherwise shows as a QR code
             p.optString("open") == "homeassistant" && !onMain { HaPrefs(app).configured } -> return onMain {
                 loginGone.run()
                 val s = HaSetupServer(app) { main.removeCallbacks(loginGone); main.postDelayed(loginGone, 5_000); Features.changed(app, "homeassistant") }
@@ -349,7 +349,7 @@ class PhoneCommands(private val app: Context) {
         return onMain { HomeAssistant.start(app); JSONObject().put("features", Features.json(app)) }
     }
 
-    // ---------- Konten ----------
+    // ---------- Accounts ----------
 
     private fun conf(k: String) = app.getSharedPreferences("config", Context.MODE_PRIVATE).getString(k, "").orEmpty()
     private fun jellyfin() = JellyfinClient(app, conf("jellyfin_url"))
@@ -374,7 +374,7 @@ class PhoneCommands(private val app: Context) {
     private class Pad(val code: Int, val global: Int, val focus: Int)
 
     companion object {
-        /** Suche im Launcher öffnen und füllen; setzt LauncherApp. */
+        /** Open and fill the search in the launcher; set by LauncherApp. */
         var search: ((String) -> Unit)? = null
 
         fun version(c: Context): String = c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: ""

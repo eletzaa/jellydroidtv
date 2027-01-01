@@ -1,10 +1,10 @@
 package de.jellydroid.launcher.phone
 
 /**
- * Codes zum Koppeln. Zwei Wege:
- * - Seite „Handy verbinden“ ist offen: QR-Geheimnis und Code stehen dort, solange sie offen ist.
- * - Das Handy hat den Fernseher im Netz gefunden: Code in einem Hinweis, 3 Minuten gültig.
- * Ohne Android-Klassen.
+ * Codes for pairing. Two ways:
+ * - The "Handy verbinden" page is open: QR secret and code are shown there while it is open.
+ * - The phone found the TV in the network: code in a notice, valid for 3 minutes.
+ * No Android classes.
  */
 class PairGate(private val now: () -> Long = System::currentTimeMillis) {
     class Page(val secret: String = PhoneCrypto.secret(), val code: String = PhoneCrypto.code()) { var left = TRIES }
@@ -18,18 +18,18 @@ class PairGate(private val now: () -> Long = System::currentTimeMillis) {
 
     var page: Page? = null; private set
     var hint: Hint? = null; private set
-    /** Wird nach jeder Änderung aufgerufen (aus beliebigem Thread). */
+    /** Called after every change (from any thread). */
     var onChange: () -> Unit = {}
-    /** Kann der Fernseher den Hinweis gerade zeigen? Ohne Bedienungshilfe nur auf der Seite selbst. */
+    /** Can the TV show the notice right now? Without the accessibility service only on the page itself. */
     var canShowHint: () -> Boolean = { true }
     private val failed = ArrayDeque<Long>()
 
     fun openPage() = change { page = Page() }
     fun closePage() = change { page = null }
-    /** Hinweis am Fernseher geschlossen. */
+    /** Notice closed on the TV. */
     fun dismissHint() = change { if (hint != null) { hint = null; failed.addLast(now()) } }
 
-    /** Beginn einer Kopplung. null = darf, sonst Fehlercode. */
+    /** Start of a pairing. null = allowed, otherwise an error code. */
     fun begin(owner: Any, qr: Boolean, phoneName: String): String? {
         var error: String? = null
         change {
@@ -46,7 +46,7 @@ class PairGate(private val now: () -> Long = System::currentTimeMillis) {
         return error
     }
 
-    /** Prüft einen Versuch; [matches] rechnet für einen Code nach. */
+    /** Checks an attempt; [matches] verifies one code. */
     fun check(owner: Any, qr: Boolean, matches: (String) -> Boolean): Result {
         var r: Result = Result.Closed
         change {
@@ -75,7 +75,7 @@ class PairGate(private val now: () -> Long = System::currentTimeMillis) {
         return r
     }
 
-    /** Verbindung weg: Hinweis dieses Handys schließen. */
+    /** Connection gone: close the notice of this phone. */
     fun drop(owner: Any) = change { if (hint?.owner === owner) { hint = null; failed.addLast(now()) } }
 
     private fun expire() {
@@ -91,7 +91,7 @@ class PairGate(private val now: () -> Long = System::currentTimeMillis) {
     companion object {
         const val TRIES = 5
         const val HINT_MS = 3 * 60_000L
-        /** Nach so vielen erfolglosen Codes ist das Tippen 10 Minuten gesperrt (QR-Code geht weiter). */
+        /** After this many failed codes, typing is locked for 10 minutes (the QR code still works). */
         const val MAX_FAILED = 4
         const val BLOCK_MS = 10 * 60_000L
     }

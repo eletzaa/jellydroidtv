@@ -12,12 +12,12 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Jellyseerr (Adresse aus der Konfiguration). Anmeldung einmalig mit Jellyfin-Benutzer und Passwort;
- * gespeichert wird nur das Sitzungs-Cookie (connect.sid), nie das Passwort.
+ * Jellyseerr (address from the configuration). One-time login with Jellyfin user and password;
+ * only the session cookie (connect.sid) is stored, never the password.
  */
 class SeerrClient(context: Context, url: String = "") {
     private val prefs = context.getSharedPreferences("seerr", Context.MODE_PRIVATE)
-    /** Adresse von Seerr (Konfiguration › Seerr). Beim Wechsel wird abgemeldet. */
+    /** Address of Seerr (configuration › Seerr). Changing it logs out. */
     var url: String = url.trimEnd('/')
         set(v) { val n = v.trimEnd('/'); if (n != field) { field = n; logout() } }
     private val base get() = "$url/api/v1"
@@ -28,7 +28,7 @@ class SeerrClient(context: Context, url: String = "") {
     class HttpException(val code: Int, msg: String) : IOException(msg)
 
     companion object {
-        /** Anbieter in DE (Kauf/Leihe/Abo): Apple, Google Play, Amazon Video, Rakuten, Sky Store, Netflix, Prime, Disney+, WOW. */
+        /** Providers in DE (buy/rent/subscription): Apple, Google Play, Amazon Video, Rakuten, Sky Store, Netflix, Prime, Disney+, WOW. */
         const val HOME_PROVIDERS = "2|3|10|35|130|8|9|337|30"
     }
 
@@ -52,12 +52,12 @@ class SeerrClient(context: Context, url: String = "") {
                 conn.outputStream.use { it.write(body.toString().toByteArray()) }
             }
             val code = conn.responseCode
-            // Sitzung erneuert sich bei jeder Antwort; neues Cookie übernehmen
+            // The session is renewed with every response; take over the new cookie
             conn.headerFields["Set-Cookie"]?.firstOrNull { it.startsWith("connect.sid=") }?.let {
                 cookie = it.substringBefore(';')
                 prefs.edit().putString("cookie", cookie).apply()
             }
-            // 403 kommt auch bei Kontingent oder fehlenden Rechten; nur ein gescheitertes Lesen heißt "Sitzung weg"
+            // 403 also occurs for quota or missing rights; only a failed read means "session gone"
             if ((code == 401 || code == 403) && method == "GET") logout()
             if (code !in 200..299) {
                 val err = runCatching { conn.errorStream?.bufferedReader()?.use { it.readText() } }.getOrNull()
@@ -69,7 +69,7 @@ class SeerrClient(context: Context, url: String = "") {
         }
     }
 
-    /** Einmalige Anmeldung. Wirft HttpException(401/403) bei falschen Daten. */
+    /** One-time login. Throws HttpException(401/403) for wrong credentials. */
     fun login(username: String, password: String) {
         cookie = null
         val o = JSONObject(request("/auth/jellyfin", "POST", JSONObject().put("username", username).put("password", password)))
@@ -78,19 +78,19 @@ class SeerrClient(context: Context, url: String = "") {
         if (cookie == null) throw IOException("Keine Sitzung erhalten")
     }
 
-    /** Trends von TMDB über Seerr (Filme und Serien, ohne Personen). */
+    /** TMDB trends via Seerr (movies and series, no people). */
     fun trending(): List<MediaItem> {
         val a = JSONObject(request("/discover/trending?page=1&language=de")).optJSONArray("results") ?: JSONArray()
         return (0 until a.length()).mapNotNull { runCatching { parseDiscover(a.getJSONObject(it)) }.getOrNull() }
     }
 
-    /** Filter aus der Konfiguration für „Beliebt“ und die Genre-Reihen. */
+    /** Filters from the configuration for "Beliebt" and the genre rows. */
     data class Filter(val minRating: Float, val minVotes: Int, val yearsBack: Int, val homeRelease: Boolean)
 
     /**
-     * Beliebte Filme nach Filter, optional je Genre, ohne [exclude] (TMDB-IDs, z. B. schon gesehen).
-     * „Heimkino“: Seerr kennt keinen Blu-ray-Filter. Stattdessen: mindestens 60 Tage alt und in
-     * Deutschland digital zu kaufen, leihen oder streamen. Das deckt sich fast immer mit der Blu-ray.
+     * Popular movies by filter, optionally per genre, without [exclude] (TMDB IDs, e.g. already watched).
+     * "Heimkino": Seerr has no Blu-ray filter. Instead: at least 60 days old and digitally
+     * available to buy, rent or stream in Germany. That almost always matches the Blu-ray.
      */
     fun popularMovies(f: Filter, genre: Int? = null, exclude: Set<String> = emptySet(), want: Int = 20): List<MediaItem> {
         val q = buildString {
@@ -110,9 +110,9 @@ class SeerrClient(context: Context, url: String = "") {
 
     private fun discover(path: String, mediaType: String, service: String? = null, page: Int = 1): List<MediaItem> {
         val sep = if (path.contains('?')) '&' else '?'
-        // Achtung: "language" filtert bei Seerr-Discover nach Originalsprache, deshalb hier weglassen
+        // Careful: in Seerr discover, "language" filters by original language, so leave it out here
         val a = JSONObject(request("$path${sep}page=$page")).optJSONArray("results") ?: JSONArray()
-        android.util.Log.i("JellydroidSeerr", "$path -> ${a.length()} Treffer")
+        android.util.Log.i("JellydroidSeerr", "$path -> ${a.length()} results")
         return (0 until a.length()).mapNotNull { i ->
             runCatching {
                 val o = a.getJSONObject(i)
@@ -124,23 +124,23 @@ class SeerrClient(context: Context, url: String = "") {
 
     private fun daysAgo(d: Long) = java.time.LocalDate.now().minusDays(d).toString()
 
-    /** Gut bewertete Neuheiten (letzte 2 Jahre) bei einem Streamingdienst in DE, Filme und Serien gemischt. */
+    /** Well-rated new releases (last 2 years) of a streaming service in DE, movies and series mixed. */
     fun newOn(service: de.jellydroid.launcher.data.StreamService): List<MediaItem> {
         fun load(days: Long?, votes: Int): List<MediaItem> {
             val q = "watchRegion=DE&watchProviders=${service.tmdbProvider}&sortBy=popularity.desc&voteAverageGte=6.5&voteCountGte=$votes"
             val m = runCatching { discover("/discover/movies?$q" + (days?.let { "&primaryReleaseDateGte=${daysAgo(it)}" } ?: ""), "movie", service = service.key) }.getOrDefault(emptyList())
             val s = runCatching { discover("/discover/tv?$q" + (days?.let { "&firstAirDateGte=${daysAgo(it)}" } ?: ""), "tv", service = service.key) }.getOrDefault(emptyList())
-            // abwechselnd Film und Serie
+            // alternating movie and series
             return (0 until maxOf(m.size, s.size)).flatMap { listOfNotNull(m.getOrNull(it), s.getOrNull(it)) }
         }
         val fresh = load(730, 20)
-        // zu wenige Neuheiten: mit den beliebtesten gut bewerteten Titeln des Dienstes auffüllen
+        // too few new releases: fill up with the most popular well-rated titles of the service
         return (if (fresh.size >= 10) fresh else (fresh + load(null, 100)).distinctBy { it.id }).take(20)
     }
 
     /**
-     * Dienstinterne Titelnummer über Wikidata (TMDB-ID -> z. B. Netflix-ID), damit der Titel direkt
-     * aufgeht. Kein Schlüssel nötig; fehlt der Eintrag, wird nur die App geöffnet.
+     * Title number within the service via Wikidata (TMDB ID -> e.g. Netflix ID), so the title opens
+     * directly. No key needed; if the entry is missing, only the app is opened.
      */
     fun serviceTitleId(item: MediaItem, s: de.jellydroid.launcher.data.StreamService): String? {
         val tmdb = item.tmdb ?: return null
@@ -157,7 +157,7 @@ class SeerrClient(context: Context, url: String = "") {
         } catch (_: Exception) { null } finally { conn.disconnect() }
     }
 
-    /** Eigene Anfragen, neueste zuerst, mit Titel und Bild aus den Detaildaten (parallel geholt). */
+    /** Own requests, newest first, with title and image from the details (fetched in parallel). */
     suspend fun myRequests(limit: Int = 20): List<MediaItem> = coroutineScope {
         if (userId < 0) return@coroutineScope emptyList()
         val a = JSONObject(request("/request?take=$limit&skip=0&filter=all&sort=added&requestedBy=$userId")).optJSONArray("results") ?: JSONArray()
@@ -175,15 +175,15 @@ class SeerrClient(context: Context, url: String = "") {
         } }.awaitAll().filterNotNull()
     }
 
-    /** Suche nach Filmen und Serien (Personen fallen weg), Reihenfolge wie von TMDB geliefert. */
+    /** Search for movies and series (people are dropped), order as delivered by TMDB. */
     fun search(query: String): List<MediaItem> {
-        // Seerr lehnt "+" als Leerzeichen ab, deshalb %20
+        // Seerr rejects "+" as a space, hence %20
         val q = java.net.URLEncoder.encode(query.trim(), "UTF-8").replace("+", "%20")
         val a = JSONObject(request("/search?query=$q&page=1&language=de")).optJSONArray("results") ?: return emptyList()
         return (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let { runCatching { parseDiscover(it) }.getOrNull() } }
     }
 
-    /** Neue Anfrage: Filme direkt, Serien mit allen Staffeln. */
+    /** New request: movies directly, series with all seasons. */
     fun requestMedia(item: MediaItem) {
         val tmdb = item.tmdb?.toIntOrNull() ?: throw IOException("Keine TMDB-Kennung")
         val body = JSONObject().put("mediaId", tmdb)
@@ -220,7 +220,7 @@ class SeerrClient(context: Context, url: String = "") {
             tvdb = null,
             trailerUrl = null,
             cast = emptyList(),
-            landscapeImage = backdrop?.replace("/w1280", "/w780"), // Kachel: kleineres Bild, schneller
+            landscapeImage = backdrop?.replace("/w1280", "/w780"), // Tile: smaller image, faster
             backdropImage = backdrop,
             seerrMediaStatus = info?.optInt("status", 1) ?: 1,
             jellyfinId = info?.optString("jellyfinMediaId")?.ifBlank { null },

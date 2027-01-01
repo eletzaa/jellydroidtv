@@ -19,16 +19,16 @@ sealed interface JellyfinStatus {
     data class Error(val message: String) : JellyfinStatus
 }
 
-/** Hält Anmeldung und Reihen; die Oberfläche beobachtet nur diese Werte. */
+/** Holds login and rows; the UI only observes these values. */
 class JellyfinState(val client: JellyfinClient, private val scope: CoroutineScope, val marks: LocalMarks? = null, private val app: android.content.Context) {
     var status by mutableStateOf<JellyfinStatus>(if (client.isLoggedIn) JellyfinStatus.Loading else JellyfinStatus.LoggedOut)
         private set
     var continueWatching by mutableStateOf<List<MediaItem>>(emptyList()); private set
     var popular by mutableStateOf<List<MediaItem>>(emptyList()); private set
-    /** Genre-Reihen für Entdecken (Name + Titel). */
+    /** Genre rows for the discover tab (name + titles). */
     var genreRows by mutableStateOf<List<Pair<String, List<MediaItem>>>>(emptyList()); private set
     private var genresLoadedAt = 0L
-    /** Verbindungsproblem trotz Anmeldung (für den Hinweis in der Leiste). */
+    /** Connection problem despite being logged in (for the hint in the bar). */
     var offline by mutableStateOf(false); private set
 
     private var qcJob: Job? = null
@@ -47,7 +47,7 @@ class JellyfinState(val client: JellyfinClient, private val scope: CoroutineScop
                 popular = pop
                 offline = false
                 status = JellyfinStatus.Ready
-                // Genres ändern sich selten: höchstens alle 30 Minuten neu laden
+                // Genres rarely change: reload at most every 30 minutes
                 if (System.currentTimeMillis() - genresLoadedAt > 30 * 60_000) {
                     genreRows = withContext(Dispatchers.IO) {
                         client.genres().mapNotNull { g -> runCatching { g to client.byGenre(g) }.getOrNull()?.takeIf { it.second.size >= 4 } }
@@ -66,15 +66,15 @@ class JellyfinState(val client: JellyfinClient, private val scope: CoroutineScop
 
     fun startQuickConnect() {
         qcJob?.cancel()
-        // Keine vorbelegte Adresse: ohne eingetragenen Server gibt es nichts zu verbinden
+        // No preset address: without a configured server there is nothing to connect to
         if (client.baseUrl.isBlank()) {
             status = JellyfinStatus.Error("Keine Jellyfin-Adresse eingetragen (Zahnrad › Konfiguration › Konten)")
             return
         }
         qcJob = scope.launch {
             try {
-                // Jellyfin verwirft einen Code nach 10 Minuten. Deshalb kurz vorher (oder sobald der
-                // Server ihn nicht mehr kennt) automatisch einen neuen holen, eine Stunde lang.
+                // Jellyfin discards a code after 10 minutes. So fetch a new one automatically shortly before
+                // (or as soon as the server no longer knows it), for one hour.
                 val giveUp = System.currentTimeMillis() + 60 * 60_000
                 while (isActive && System.currentTimeMillis() < giveUp) {
                     val start = withContext(Dispatchers.IO) { client.quickConnectStart() }
@@ -85,7 +85,7 @@ class JellyfinState(val client: JellyfinClient, private val scope: CoroutineScop
                         val approved = try {
                             withContext(Dispatchers.IO) { client.quickConnectApproved(start.secret) }
                         } catch (e: JellyfinClient.HttpException) {
-                            if (e.code == 404) break else throw e // abgelaufen: neuer Code
+                            if (e.code == 404) break else throw e // expired: new code
                         }
                         if (approved) {
                             withContext(Dispatchers.IO) { client.quickConnectFinish(start.secret) }
@@ -104,7 +104,7 @@ class JellyfinState(val client: JellyfinClient, private val scope: CoroutineScop
         }
     }
 
-    /** „Abschließen“: als gesehen markieren, sofort aus Weiterschauen nehmen, dann neu laden. */
+    /** "Abschließen": mark as watched, remove from continue watching immediately, then reload. */
     fun complete(context: android.content.Context, item: MediaItem) {
         continueWatching = continueWatching.filter { it.id != item.id }
         scope.launch {
@@ -114,10 +114,10 @@ class JellyfinState(val client: JellyfinClient, private val scope: CoroutineScop
         }
     }
 
-    /** Serie dieses Titels (Folge oder Serie selbst), sonst null. */
+    /** Series of this title (episode or the series itself), otherwise null. */
     private fun seriesOf(item: MediaItem): String? = item.seriesId ?: item.id.takeIf { item.type == "Series" }
 
-    /** „Serie ausblenden“: verschwindet lokal aus Weiterschauen, in Jellyfin ändert sich nichts. */
+    /** "Serie ausblenden": disappears locally from continue watching, nothing changes in Jellyfin. */
     fun hideSeries(context: android.content.Context, item: MediaItem) {
         val sid = seriesOf(item) ?: return
         marks?.hideSeries(sid)
@@ -125,7 +125,7 @@ class JellyfinState(val client: JellyfinClient, private val scope: CoroutineScop
         android.widget.Toast.makeText(context, "„${item.title}“ ausgeblendet", android.widget.Toast.LENGTH_SHORT).show()
     }
 
-    /** „Serie gesehen“: alle Folgen in Jellyfin als gesehen markieren. */
+    /** "Serie gesehen": mark all episodes as watched in Jellyfin. */
     fun seriesWatched(context: android.content.Context, item: MediaItem) {
         val sid = seriesOf(item) ?: return
         continueWatching = continueWatching.filter { it.seriesId != sid }
@@ -136,11 +136,11 @@ class JellyfinState(val client: JellyfinClient, private val scope: CoroutineScop
         }
     }
 
-    /** Bild und Ton für das Detail-Fenster (leer, wenn unbekannt). */
+    /** Video and audio for the detail window (empty if unknown). */
     suspend fun techInfo(item: MediaItem): List<String> =
         runCatching { withContext(Dispatchers.IO) { client.techInfo(item) } }.getOrDefault(emptyList())
 
-    /** Konfiguration › Jellyfin: neue Adresse (meldet ab) bzw. neu per Quick Connect verbinden. */
+    /** Configuration › Jellyfin: new address (logs out) or reconnect via Quick Connect. */
     fun setUrl(url: String) {
         client.baseUrl = url
         continueWatching = emptyList(); popular = emptyList(); genreRows = emptyList(); genresLoadedAt = 0L
@@ -155,19 +155,19 @@ class JellyfinState(val client: JellyfinClient, private val scope: CoroutineScop
         startQuickConnect()
     }
 
-    /** Womit Mediathek-Titel abgespielt werden: eigener Player ("jellydroid") oder Paket einer App (Konfiguration › Abspielen mit). */
+    /** What plays library titles: built-in player ("jellydroid") or an app's package (configuration › "Abspielen mit"). */
     var playerApp: String = de.jellydroid.launcher.player.PlayerActivity.APP_KEY
 
     fun play(context: android.content.Context, item: MediaItem) {
         if (playerApp == de.jellydroid.launcher.player.PlayerActivity.APP_KEY) {
-            // Eigener Player: Seerr-Titel nur, wenn sie schon in der Mediathek sind
+            // Built-in player: Seerr titles only if they are already in the library
             val id = if (item.isSeerr) item.jellyfinId else item.id
             if (id != null) { de.jellydroid.launcher.player.PlayerActivity.start(context, id); return }
             android.widget.Toast.makeText(context, "„${item.title}“ ist noch nicht in der Mediathek", android.widget.Toast.LENGTH_SHORT).show()
             return
         }
         if (playerApp != "com.edde746.plezy") {
-            // Andere Jellyfin-Apps bieten keinen Link auf einen einzelnen Titel: App öffnen, Titel nennen
+            // Other Jellyfin apps offer no link to a single title: open the app, name the title
             val pm = context.packageManager
             val intent = pm.getLeanbackLaunchIntentForPackage(playerApp) ?: pm.getLaunchIntentForPackage(playerApp)
             if (intent != null) {
@@ -176,11 +176,11 @@ class JellyfinState(val client: JellyfinClient, private val scope: CoroutineScop
                 return
             }
         }
-        // Bevorzugt: exakter Link über Server- und Titel-ID. Die Suche über TMDB/IMDb fand
-        // Titel auf dem eigenen Server nicht ("Couldn't find this title in your library").
+        // Preferred: exact link via server and title ID. The search via TMDB/IMDb did not find
+        // titles on the own server ("Couldn't find this title in your library").
         scope.launch {
             val server = runCatching { withContext(Dispatchers.IO) { client.serverId() } }.getOrNull()
-            // Seerr-Titel tragen die Jellyfin-ID nur, wenn sie schon in der Mediathek sind
+            // Seerr titles only carry the Jellyfin ID if they are already in the library
             val itemId = if (item.isSeerr) item.jellyfinId else item.id
             if (server != null && itemId != null) MediaActions.playItem(context, server, itemId)
             else playByCatalog(context, item)

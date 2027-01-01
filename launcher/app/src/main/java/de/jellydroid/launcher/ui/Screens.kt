@@ -57,11 +57,11 @@ private fun RowTitle(text: String, source: String? = null) {
 private fun Int.sp() = androidx.compose.ui.unit.TextUnit(this.toFloat(), androidx.compose.ui.unit.TextUnitType.Sp)
 
 
-/** Seitenränder des Inhalts. Reihen laufen bis an den Bildschirmrand und blenden rechts weich aus. */
+/** Side margins of the content. Rows run to the screen edge and fade out softly on the right. */
 val ScreenStart = 48.dp
 val ScreenEnd = 40.dp
 
-/** Blendet den rechten Rand weich aus statt hart abzuschneiden. */
+/** Fades the right edge softly instead of cutting it off hard. */
 fun Modifier.fadeRightEdge(width: androidx.compose.ui.unit.Dp = 96.dp): Modifier = this
     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     .drawWithContent {
@@ -73,7 +73,7 @@ fun Modifier.fadeRightEdge(width: androidx.compose.ui.unit.Dp = 96.dp): Modifier
         )
     }
 
-/** Rechter und (optional) oberer Rand in einer einzigen Ebene weich ausblenden. */
+/** Fade the right and (optionally) top edge softly in a single layer. */
 fun Modifier.fadeEdges(right: androidx.compose.ui.unit.Dp = 96.dp, top: androidx.compose.ui.unit.Dp = 0.dp): Modifier = this
     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     .drawWithContent {
@@ -83,7 +83,7 @@ fun Modifier.fadeEdges(right: androidx.compose.ui.unit.Dp = 96.dp, top: androidx
         if (top > 0.dp) drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black), startY = 0f, endY = top.toPx()), blendMode = BlendMode.DstIn)
     }
 
-/** Blendet den oberen Rand einer Scrollfläche weich aus (Reste der vorigen Reihe). */
+/** Fades the top edge of a scroll area softly (remains of the previous row). */
 fun Modifier.fadeTopEdge(height: androidx.compose.ui.unit.Dp = 56.dp): Modifier = this
     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     .drawWithContent {
@@ -106,9 +106,9 @@ fun StartScreen(
     refocus: Pair<String, Int>?,
     hero: @Composable () -> Unit = {},
     continueWatching: @Composable () -> Unit = {},
-    onSection: (Int) -> Unit = {}, // -1 = nichts unten fokussiert, 0 = Weiterschauen, 1 = Favoriten
+    onSection: (Int) -> Unit = {}, // -1 = nothing focused below, 0 = continue watching, 1 = favorites
 ) {
-  // Banner oben steht fest (wie auf Entdecken), darunter scrollen Weiterschauen und Favoriten.
+  // The banner at the top is fixed (as on the discover tab), continue watching and favorites scroll below.
   Column(Modifier.fillMaxSize()) {
     hero()
     Column(
@@ -131,7 +131,7 @@ fun StartScreen(
         LazyRow(
             modifier = Modifier.fillMaxWidth().fadeRightEdge(),
             horizontalArrangement = Arrangement.spacedBy(11.dp),
-            // unten genug Platz, damit der Schatten der fokussierten App nicht abgeschnitten wird
+            // enough room at the bottom so the shadow of the focused app is not cut off
             contentPadding = PaddingValues(start = ScreenStart, end = ScreenEnd + 96.dp, top = 12.dp, bottom = 30.dp),
         ) {
             items(favorites, key = { it.packageName }) { app ->

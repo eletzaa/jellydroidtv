@@ -13,7 +13,7 @@ import androidx.lifecycle.lifecycleScope
 import de.jellydroid.launcher.jellyfin.JellyfinClient
 import de.jellydroid.launcher.ui.Pal
 
-/** Eigener Player (V1.18): spielt einen Titel direkt von Jellyfin. */
+/** Built-in player (V1.18): plays a title directly from Jellyfin. */
 class PlayerActivity : ComponentActivity() {
     private var controller: PlayerController? = null
     private var lightBefore = false
@@ -39,11 +39,11 @@ class PlayerActivity : ComponentActivity() {
         setContent { PlayerScreen(c) }
     }
 
-    // Der Player ist immer dunkel; der Launcher bekommt seine Einstellung beim Zurückkehren wieder
+    // The player is always dark; the launcher gets its setting back when returning
     override fun onResume() { super.onResume(); lightBefore = Pal.light; Pal.light = false }
     override fun onPause() { super.onPause(); Pal.light = lightBefore }
 
-    /** Home-Taste oder andere App: Stand melden und beenden, damit nichts im Hintergrund weiterläuft. */
+    /** Home key or another app: report the position and stop so nothing keeps running in the background. */
     override fun onStop() {
         super.onStop()
         if (!isChangingConfigurations) { controller?.exit(); finish() }
@@ -58,7 +58,7 @@ class PlayerActivity : ComponentActivity() {
         private const val EXTRA_SUB = "sub"
         private const val EXTRA_PLAYING = "playing"
         private const val NONE = Int.MIN_VALUE
-        /** Paketname-Ersatz in der Konfiguration „Abspielen mit“. */
+        /** Stands in for the package name in the "Abspielen mit" setting. */
         const val APP_KEY = "jellydroid"
 
         fun start(context: Context, itemId: String, opt: PlayerController.Start = PlayerController.Start()) {

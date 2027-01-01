@@ -31,7 +31,7 @@ import de.jellydroid.launcher.ui.DisplayFont
 import de.jellydroid.launcher.ui.TextFont
 import de.jellydroid.launcher.ui.bleed
 
-/** Karte oben rechts mit dem Code, wenn sich ein Handy verbinden will. Maße wie [DoorbellCard]. */
+/** Card at the top right with the code when a phone wants to connect. Dimensions like [DoorbellCard]. */
 @Composable
 fun PhoneCodeCard(hint: PairGate.Hint, onClose: () -> Unit) {
     val first = remember { FocusRequester() }

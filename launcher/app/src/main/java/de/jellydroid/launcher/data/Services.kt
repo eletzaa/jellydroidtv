@@ -3,8 +3,8 @@ package de.jellydroid.launcher.data
 import android.content.Context
 
 /**
- * Streamingdienst: TMDB-Anbieter-ID (für „Neu bei …“), App-Paket am Fernseher und, wo möglich,
- * die Wikidata-Eigenschaft der dienstinternen Titelnummer samt Link zum direkten Öffnen.
+ * Streaming service: TMDB provider ID (for "Neu bei …"), app package on the TV and, where possible,
+ * the Wikidata property of the service's own title number plus a link to open it directly.
  */
 data class StreamService(
     val key: String,
@@ -18,8 +18,8 @@ data class StreamService(
 )
 
 /**
- * Katalog bekannter Dienste. Angezeigt wird zur Laufzeit nur, was auf dem jeweiligen Fernseher
- * installiert ist (je Dienst mehrere mögliche Paketnamen, z. B. TV- und Handy-Version).
+ * Catalog of known services. At runtime only what is installed on the TV is shown
+ * (several possible package names per service, e.g. TV and phone version).
  */
 object Services {
     val all = listOf(
@@ -40,7 +40,7 @@ object Services {
 
     fun byKey(key: String?) = all.firstOrNull { it.key == key }
 
-    /** Nur Dienste, deren App auf dem Fernseher installiert ist. */
+    /** Only services whose app is installed on the TV. */
     fun installed(context: Context) = all.filter { s -> s.packages.any { isInstalled(context, it) } }
 
     fun packageOf(context: Context, s: StreamService) = s.packages.firstOrNull { isInstalled(context, it) }
@@ -49,7 +49,7 @@ object Services {
         runCatching { context.packageManager.getPackageInfo(pkg, 0) }.isSuccess
 }
 
-/** Jellyfin-Apps, mit denen Titel aus der Mediathek geöffnet werden können. */
+/** Jellyfin apps that can open titles from the library. */
 data class JellyfinApp(val pkg: String, val name: String, val canOpenTitle: Boolean)
 
 object JellyfinApps {
@@ -61,13 +61,13 @@ object JellyfinApps {
         JellyfinApp("com.github.damontecres.wholphin", "Wholphin", canOpenTitle = false),
     )
 
-    /** Eigener Player, immer vorhanden. */
+    /** Built-in player, always available. */
     val jellydroid = JellyfinApp("jellydroid", "Jellydroid", canOpenTitle = true)
 
     fun installed(context: Context) = listOf(jellydroid) + all.filter { Services.isInstalled(context, it.pkg) }
 }
 
-/** Länder für „Dynamisch“ (Sonnenauf- und -untergang), je Landesmitte: einfacher, auf einige Minuten genau. */
+/** Countries for "Dynamisch" (sunrise and sunset), using the center of each: simpler, accurate to a few minutes. */
 object Places {
     val all = listOf(
         Triple("Deutschland", 51.16, 10.45), Triple("Österreich", 47.59, 14.12), Triple("Schweiz", 46.80, 8.23),

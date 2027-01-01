@@ -7,8 +7,8 @@ import de.jellydroid.launcher.airplay.AirPlay
 import de.jellydroid.launcher.phone.PhoneRemote
 
 /**
- * Der eine Name des Fernsehers, für AirPlay und die Jellydroid App (Prefs "config" › tv_name).
- * Ohne eigenen Namen gilt der bisherige aus V1.28 oder früher, sonst der Gerätename aus den Android-Einstellungen.
+ * The one name of the TV, for AirPlay and the Jellydroid app (prefs "config" › tv_name).
+ * Without a custom name the one from V1.28 or earlier applies, otherwise the device name from the Android settings.
  */
 object TvName {
     const val KEY = "tv_name"
@@ -26,7 +26,7 @@ object TvName {
         ).firstNotNullOfOrNull { clean(it()) } ?: "Fernseher"
     }
 
-    /** Neuer Name, sofort für AirPlay und Handys. Leer = Gerätename des Fernsehers. */
+    /** New name, immediately for AirPlay and phones. Empty = device name of the TV. */
     fun set(context: Context, name: String) {
         context.getSharedPreferences("phone", Context.MODE_PRIVATE).edit().remove("name").apply()
         context.getSharedPreferences("config", Context.MODE_PRIVATE).edit().remove("airplay_name").putString(KEY, clean(name)).apply()

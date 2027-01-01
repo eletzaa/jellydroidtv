@@ -1,4 +1,4 @@
-# Graphify: fremder C-Code (UxPlay, libplist, llhttp) bringt für die Launcher-Arbeit nichts
+# Graphify: third-party C code (UxPlay, libplist, llhttp) is of no use for work on the launcher
 airplay/src/main/cpp/third_party/
 **/build/
 .gradle/

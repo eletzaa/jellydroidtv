@@ -3,20 +3,20 @@ package de.jellydroid.launcher.home
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Media Player aus den Registern von Home Assistant, mit den festen Kennungen von Eintrag und Gerät. */
+/** Media player from the Home Assistant registries, with the stable identifiers of entry and device. */
 data class PlayerInfo(
     val id: String,
     val regId: String,
     val platform: String,
     val uniqueId: String,
-    /** unique_id, Geräte-Kennungen und Verbindungen (MAC, UPnP), klein geschrieben. */
+    /** unique_id, device identifiers and connections (MAC, UPnP), lowercase. */
     val keys: Set<String>,
     val serial: String,
 )
 
 /**
- * Ordnet Einträge desselben Geräts über feste Kennungen zu, nie über Namen oder entity_id (beide sind änderbar).
- * Gleiche Regeln im Installer: installer/oberflaeche/app.js, Abschnitt „Zuordnung der Media Player“.
+ * Matches entries of the same device by stable identifiers, never by name or entity_id (both can be changed).
+ * Same rules in the installer: installer/ui/app.js, section "Media player matching".
  */
 object PlayerMatch {
     const val TURN_ON = 128L
@@ -38,7 +38,7 @@ object PlayerMatch {
             fun add(s: String) { s.trim().lowercase().removePrefix("uuid:").takeIf { it.length >= 6 }?.let { keys += it } }
             add(unique)
             for (list in listOf("identifiers", "connections")) dev?.optJSONArray(list)?.let { a ->
-                // [["heos", "123"], …]: der erste Wert ist die Art, die Kennung folgt
+                // [["heos", "123"], …]: the first value is the kind, the identifier follows
                 for (k in 0 until a.length()) a.optJSONArray(k)?.let { p -> if (p.length() > 1) add(p.optString(1)) }
             }
             val serial = if (dev == null || dev.isNull("serial_number")) "" else dev.optString("serial_number").trim().lowercase()
@@ -47,7 +47,7 @@ object PlayerMatch {
         return out
     }
 
-    /** Music-Assistant-Eintrag desselben Players: seine unique_id ist die Player-ID der ursprünglichen Integration. */
+    /** Music Assistant entry of the same player: its unique_id is the player ID of the original integration. */
     fun musicAssistant(players: Map<String, PlayerInfo>, id: String): String? {
         val r = players[id] ?: return null
         if (r.platform == "music_assistant") return id
@@ -55,14 +55,14 @@ object PlayerMatch {
     }
 
     /**
-     * Media Player, der das Gerät von [id] ein- und ausschaltet und den Eingang wählt: der Player selbst, falls er
-     * alles kann, sonst der eindeutige Eintrag desselben Geräts. null = kein oder kein eindeutiger Treffer.
+     * Media player that switches the device of [id] on and off and selects the input: the player itself if it
+     * supports everything, otherwise the unique entry of the same device. null = no match or no unique match.
      */
     fun power(players: Map<String, PlayerInfo>, id: String, features: (String) -> Long): String? {
         if (canPower(features(id))) return id
         val r = players[id] ?: return null
         val hits = players.values.filter { it.id != id && canPower(features(it.id)) && sameDevice(r, it) }
-        // Mehrere Zonen eines Receivers haben dieselbe Seriennummer: die Hauptzone zählt
+        // Several zones of a receiver share the serial number: the main zone counts
         return (hits.singleOrNull() ?: hits.filter { it.uniqueId.endsWith("-Main") }.singleOrNull())?.id
     }
 
@@ -73,15 +73,15 @@ object PlayerMatch {
 
     private fun hasSerial(p: PlayerInfo, serial: String): Boolean {
         if (serial.length < 6) return false
-        // Manche Integrationen führen die Seriennummer nur in der Kennung (Denon AVR: „Modell-Seriennummer-Zone“)
+        // Some integrations only have the serial number in the identifier (Denon AVR: "model-serial-zone")
         val part = Regex("(^|[^a-z0-9])" + Regex.escape(serial) + "($|[^a-z0-9])")
         return p.serial == serial || p.keys.any { part.containsMatchIn(it) }
     }
 
-    /** Feste Kennung zum Merken: übersteht Umbenennen (Register-ID) und erneutes Hinzufügen (Integration + unique_id). */
+    /** Stable identifier to store: survives renaming (registry ID) and re-adding (integration + unique_id). */
     fun ref(p: PlayerInfo): String = listOf(p.regId, p.platform, p.uniqueId).joinToString("|")
 
-    /** Heutige entity_id zu einer gemerkten Kennung, null = gibt es nicht mehr. */
+    /** Current entity_id for a stored identifier, null = no longer exists. */
     fun resolve(players: Map<String, PlayerInfo>, ref: String): String? {
         val (reg, platform, unique) = ref.split("|", limit = 3).takeIf { it.size == 3 } ?: return null
         return (players.values.firstOrNull { it.regId.isNotBlank() && it.regId == reg }

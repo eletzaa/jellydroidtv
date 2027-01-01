@@ -16,8 +16,8 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * Profilbild des angemeldeten Jellyfin-Benutzers. [sync] fragt nach der Kennung des Bildes und lädt es nur,
- * wenn sie sich geändert hat. Ohne Verbindung bleibt das zuletzt geladene Bild (files/profilbild).
+ * Profile image of the logged-in Jellyfin user. [sync] asks for the image tag and only loads it
+ * if it has changed. Without a connection the last loaded image stays (files/profilbild).
  */
 object ProfileImage {
     var image by mutableStateOf<ImageBitmap?>(null); private set
@@ -57,7 +57,7 @@ object ProfileImage {
 
     private fun clear(file: File) { file.delete(); image = null }
 
-    /** Mittiger quadratischer Ausschnitt, auf 192 px verkleinert. */
+    /** Centered square crop, scaled down to 192 px. */
     private fun decode(file: File): ImageBitmap? = runCatching {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.path, bounds)

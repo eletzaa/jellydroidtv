@@ -25,24 +25,24 @@ import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
 
-/** Neue Version im Repo: Name, Datei und die Funktionen, die gegenüber der installierten dazukommen. */
+/** New version in the repo: name, file and the features added compared to the installed one. */
 class Release(val version: String, val url: String, val sha: String, val size: Long, val news: List<News>)
 
-/** Zeile aus installer/daten/funktionen.tsv. [page] = Installer-Seite, "-" = braucht keine Einrichtung. */
+/** Row of installer/data/features.tsv. [page] = installer page, "-" = needs no setup. */
 class News(val key: String, val since: String, val name: String, val page: String)
 
-/** Lesen und Vergleichen, ohne Android (Test: UpdatesTest). */
+/** Reading and comparing, without Android (test: UpdatesTest). */
 object Releases {
     private val APK = Regex("""Jellydroid-V(\d+(?:\.\d+)+)\.apk""")
 
-    /** Zahl für Zahl: 1.9 < 1.10. */
+    /** Number by number: 1.9 < 1.10. */
     fun compare(a: String, b: String): Int {
         val x = a.split('.').map { it.toIntOrNull() ?: 0 }; val y = b.split('.').map { it.toIntOrNull() ?: 0 }
         for (i in 0 until maxOf(x.size, y.size)) (x.getOrElse(i) { 0 }).compareTo(y.getOrElse(i) { 0 }).let { if (it != 0) return it }
         return 0
     }
 
-    /** Höchste APK aus der Ordnerliste von GitHub, null = nichts Neueres als [installed]. */
+    /** Highest APK from GitHub's folder listing, null = nothing newer than [installed]. */
     fun newest(listing: JSONArray, installed: String): Release? = (0 until listing.length()).map { listing.getJSONObject(it) }
         .mapNotNull { o -> APK.matchEntire(o.optString("name"))?.let { it.groupValues[1] to o } }
         .maxWithOrNull { a, b -> compare(a.first, b.first) }
@@ -54,7 +54,7 @@ object Releases {
         .map { News(it[0].trim(), it[1].trim(), it[2].trim(), it[3].trim()) }
         .filter { compare(it.since, installed) > 0 && compare(it.since, version) <= 0 }
 
-    /** Prüfsumme wie bei Git: SHA-1 über "blob <Größe>\0" und den Inhalt. */
+    /** Checksum as in Git: SHA-1 over "blob <size>\0" and the content. */
     fun gitSha(f: File): String {
         val d = MessageDigest.getInstance("SHA-1").apply { update("blob ${f.length()}\u0000".toByteArray()) }
         f.inputStream().use { i -> val b = ByteArray(1 shl 16); while (true) { val n = i.read(b); if (n < 0) break; d.update(b, 0, n) } }
@@ -65,14 +65,15 @@ object Releases {
 enum class Phase { IDLE, CHECKING, LOADING, CONFIRM, INSTALLING }
 
 /**
- * Updates des Launchers aus dem öffentlichen Repo (launcher/ausgabe).
- * Gesucht wird einmal je Start des Launchers, sonst nur auf Knopfdruck (Konfiguration oder Jellydroid App).
- * Installiert Android nur, wenn die neue APK mit demselben Schlüssel signiert ist.
+ * Launcher updates from the public repo (launcher/ausgabe).
+ * Searched once per launcher start, otherwise only on request (configuration or Jellydroid app).
+ * Android only installs if the new APK is signed with the same key.
  */
 object Updates {
     private const val TAG = "JellydroidUpdate"
+    private const val WRONG_FILE = "wrong file"
     private const val API = "https://api.github.com/repos/eletzaa/jellydroidtv/contents"
-    /** Nach dem Hochfahren steht das WLAN oft noch nicht: ein paar Versuche, dann ist bis zum nächsten Start Ruhe. */
+    /** After booting, the Wi-Fi is often not up yet: a few attempts, then quiet until the next start. */
     private val START_TRIES = longArrayOf(4_000, 10_000, 20_000, 40_000)
 
     private val main = Handler(Looper.getMainLooper())
@@ -80,19 +81,19 @@ object Updates {
     @Volatile private var worker: Thread? = null
     @Volatile private var session = -1
 
-    // Zustand für die Oberfläche (nur im Hauptthread geändert)
+    // State for the UI (only modified on the main thread)
     var release by mutableStateOf<Release?>(null); private set
     var phase by mutableStateOf(Phase.IDLE); private set
     var percent by mutableStateOf(0); private set
     var error by mutableStateOf<String?>(null); private set
-    /** Zuletzt erfolgreich gesucht, nichts Neues gefunden. */
+    /** Last search succeeded, nothing new found. */
     var upToDate by mutableStateOf(false); private set
-    /** Beim Start gefunden und noch nicht gefragt. */
+    /** Found at start and not asked yet. */
     var ask by mutableStateOf(false); private set
 
     private fun prefs(c: Context): SharedPreferences = c.getSharedPreferences("update", Context.MODE_PRIVATE)
 
-    /** Aus MainActivity.onCreate: einmal je Prozess. */
+    /** From MainActivity.onCreate: once per process. */
     fun onLauncherStart(context: Context) {
         if (started) return
         started = true
@@ -102,9 +103,9 @@ object Updates {
             for ((i, wait) in START_TRIES.withIndex()) {
                 Thread.sleep(wait)
                 try { found = fetch(app); break } catch (e: IOException) {
-                    // Inzwischen hat jemand auf „Suchen“ oder „Aktualisieren“ gedrückt
+                    // Someone has pressed "Suchen" or "Aktualisieren" in the meantime
                     if (worker !== Thread.currentThread()) return@run
-                    Log.i(TAG, "Suche beim Start: ${e.message}"); if (i == START_TRIES.lastIndex) return@run
+                    Log.i(TAG, "Search at start: ${e.message}"); if (i == START_TRIES.lastIndex) return@run
                 }
             }
             main.post { found(found); ask = found != null && prefs(app).getString("asked", "") != found.version }
@@ -113,7 +114,7 @@ object Updates {
 
     fun asked(context: Context) { ask = false; release?.let { prefs(context).edit().putString("asked", it.version).apply() } }
 
-    /** Suche auf Knopfdruck. */
+    /** Search on request. */
     fun check(context: Context) {
         val app = context.applicationContext
         if (phase != Phase.IDLE) return
@@ -122,7 +123,7 @@ object Updates {
 
     private fun found(r: Release?) { release = r; upToDate = r == null; error = null }
 
-    /** Laden und installieren. */
+    /** Download and install. */
     fun install(context: Context) {
         val app = context.applicationContext
         if (phase == Phase.LOADING || phase == Phase.CHECKING || phase == Phase.INSTALLING) return
@@ -133,14 +134,14 @@ object Updates {
         }
         percent = 0
         run(Phase.LOADING) {
-            val r = fetch(app) // frisch, seit dem Start kann eine neuere Version dazugekommen sein
+            val r = fetch(app) // fresh, a newer version may have appeared since the start
             main.post { found(r); if (r == null) phase = Phase.IDLE }
             if (r == null) return@run
             val apk = download(app, r)
             val info = app.packageManager.getPackageArchiveInfo(apk.path, 0)
             val own = app.packageManager.getPackageInfo(app.packageName, 0)
-            if (info?.packageName != app.packageName || info.longVersionCode <= own.longVersionCode) { apk.delete(); throw IOException("Falsche Datei") }
-            // Nach dem Neustart weiß der Launcher daran, dass er sich selbst aktualisiert hat
+            if (info?.packageName != app.packageName || info.longVersionCode <= own.longVersionCode) { apk.delete(); throw IOException(WRONG_FILE) }
+            // This tells the launcher after the restart that it has updated itself
             prefs(app).edit().putString("asked", r.version).putString("pending", r.version)
                 .putString("pending_keys", r.news.filter { it.page == "-" }.joinToString(" ") { it.key }).commit()
             commit(app, apk)
@@ -149,13 +150,13 @@ object Updates {
 
     private fun run(start: Phase, work: () -> Unit) {
         if (start != Phase.IDLE) { phase = start; error = null; upToDate = false }
-        // Eine Suche beim Start wartet vielleicht noch aufs Netz, der Knopfdruck geht vor
+        // A search at start may still be waiting for the network, the button press takes precedence
         worker?.interrupt()
         worker = Thread {
             val me = Thread.currentThread()
             try { work() } catch (_: InterruptedException) { } catch (e: Exception) {
                 Log.w(TAG, "Update", e)
-                if (start != Phase.IDLE) main.post { if (worker === me) { phase = Phase.IDLE; error = if (e is IOException && e.message == "Falsche Datei") "Die Datei ist beschädigt" else "GitHub ist nicht erreichbar" } }
+                if (start != Phase.IDLE) main.post { if (worker === me) { phase = Phase.IDLE; error = if (e is IOException && e.message == WRONG_FILE) "Die Datei ist beschädigt" else "GitHub ist nicht erreichbar" } }
             }
         }.also { it.start() }
     }
@@ -171,8 +172,8 @@ object Updates {
         val own = PhoneCommands.version(app)
         val r = try { Releases.newest(JSONArray(get("$API/launcher/ausgabe").use { it.body!!.string() }), own) }
             catch (e: org.json.JSONException) { throw IOException(e) } ?: return null
-        // Ohne die Liste der Neuerungen geht das Update trotzdem
-        val news = runCatching { Releases.news(get("$API/installer/daten/funktionen.tsv").use { it.body!!.string() }, own, r.version) }.getOrDefault(emptyList())
+        // The update works without the list of new features too
+        val news = runCatching { Releases.news(get("$API/installer/data/features.tsv").use { it.body!!.string() }, own, r.version) }.getOrDefault(emptyList())
         return Release(r.version, r.url, r.sha, r.size, news)
     }
 
@@ -192,7 +193,7 @@ object Updates {
                 }
             }
         }
-        if (Releases.gitSha(f) != r.sha) { f.delete(); throw IOException("Falsche Datei") }
+        if (Releases.gitSha(f) != r.sha) { f.delete(); throw IOException(WRONG_FILE) }
         return f
     }
 
@@ -201,7 +202,7 @@ object Updates {
         pi.mySessions.forEach { runCatching { pi.abandonSession(it.sessionId) } }
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(app.packageName); setSize(apk.length())
-            // Ab Android 12 ohne Nachfrage, davor fragt Android jedes Mal
+            // From Android 12 on without asking, before that Android asks every time
             if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
         }
         val id = pi.createSession(params)
@@ -218,13 +219,13 @@ object Updates {
     private fun open(app: Context, i: Intent) {
         HomeButtonService.instance?.closeOverlays()
         runCatching { (HomeButtonService.instance ?: app).startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            .onFailure { Log.w(TAG, "Start fehlgeschlagen", it) }
+            .onFailure { Log.w(TAG, "Start failed", it) }
     }
 
-    /** Rückmeldung von Android zur Installation. Klappt sie, wird der Prozess beendet und neu gestartet. */
+    /** Feedback from Android about the installation. If it succeeds, the process is ended and restarted. */
     @Suppress("DEPRECATION")
     fun onStatus(context: Context, i: Intent) {
-        // Ein früherer, durch einen neuen Versuch ersetzter Vorgang (-1 = Prozess neu gestartet)
+        // An earlier session replaced by a new attempt (-1 = process restarted)
         if (session != -1 && i.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1) != session) return
         when (val st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
@@ -246,7 +247,7 @@ object Updates {
         }
     }
 
-    /** Hat sich der Launcher gerade selbst aktualisiert? Liefert die Version genau einmal. */
+    /** Has the launcher just updated itself? Returns the version exactly once. */
     fun takeInstalled(context: Context): String? {
         val p = prefs(context)
         val v = p.getString("pending", null) ?: return null
@@ -259,7 +260,7 @@ object Updates {
 
     fun selfUpdated(context: Context) = prefs(context).getString("pending", null)?.let { Releases.compare(PhoneCommands.version(context), it) >= 0 } == true
 
-    /** Für die Jellydroid App (docs/HANDY-SCHNITTSTELLE.md). */
+    /** For the Jellydroid app (docs/PHONE-INTERFACE.md). */
     fun json(): JSONObject = JSONObject().put("ver", release?.version ?: JSONObject.NULL)
         .put("phase", phase.name.lowercase()).put("pct", percent).put("error", error ?: JSONObject.NULL)
 }

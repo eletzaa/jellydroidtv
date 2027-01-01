@@ -21,7 +21,7 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 
-/** Lebenszyklus für Compose in einem Fenster ohne Activity (Overlay der Bedienungshilfe). */
+/** Lifecycle for Compose in a window without an activity (overlay of the accessibility service). */
 private class OverlayOwner : LifecycleOwner, SavedStateRegistryOwner, ViewModelStoreOwner {
     private val registry = LifecycleRegistry(this)
     private val saved = SavedStateRegistryController.create(this)
@@ -41,8 +41,8 @@ private class OverlayOwner : LifecycleOwner, SavedStateRegistryOwner, ViewModelS
 }
 
 /**
- * Ein Compose-Fenster über allen Apps. Muss mit dem Context der Bedienungshilfe erzeugt werden
- * (TYPE_ACCESSIBILITY_OVERLAY braucht keine weitere Berechtigung).
+ * A Compose window above all apps. Must be created with the context of the accessibility service
+ * (TYPE_ACCESSIBILITY_OVERLAY needs no further permission).
  */
 class OverlayWindow(
     private val context: Context,
@@ -84,14 +84,14 @@ class OverlayWindow(
 }
 
 /**
- * Öffnen der Sidebar von überall: Menü-Taste (Bedienungshilfe) oder Symbole in der Menüleiste.
- * Läuft die Bedienungshilfe nicht, zeigt der Launcher die Sidebar selbst ([inApp]).
+ * Opens the sidebar from anywhere: Menu key (accessibility service) or icons in the menu bar.
+ * If the accessibility service is not running, the launcher shows the sidebar itself ([inApp]).
  */
 object SidebarController {
-    /** Rückfall im Launcher: gesetzte Ansicht = Sidebar offen. */
+    /** Fallback in the launcher: view set = sidebar open. */
     var inApp by mutableStateOf<SideView?>(null)
 
-    /** Setzt die Bedienungshilfe, solange sie läuft. */
+    /** Set by the accessibility service while it runs. */
     var overlayHost: ((SideView) -> Boolean)? = null
 
     fun open(view: SideView) {

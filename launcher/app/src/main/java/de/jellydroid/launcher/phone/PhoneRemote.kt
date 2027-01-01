@@ -18,11 +18,11 @@ import org.json.JSONObject
 import java.net.URLEncoder
 
 /**
- * Verbindung zur Handy-App: hält Server, Bekanntmachung im Netz (mDNS) und die gekoppelten Handys.
- * Die Befehle selbst stehen in [PhoneCommands], der Ablauf in docs/HANDY-SCHNITTSTELLE.md.
+ * Connection to the phone app: holds the server, the network announcement (mDNS) and the paired phones.
+ * The commands themselves are in [PhoneCommands], the flow in docs/PHONE-INTERFACE.md.
  */
 object PhoneRemote {
-    const val TAG = "JellydroidHandy"
+    const val TAG = "JellydroidPhone"
     private val main = Handler(Looper.getMainLooper())
     private lateinit var app: Context
     private lateinit var prefs: PhonePrefs
@@ -32,14 +32,14 @@ object PhoneRemote {
     private var nsd: NsdManager.RegistrationListener? = null
     private var network: ConnectivityManager.NetworkCallback? = null
 
-    // Zustand für die Oberfläche (nur im Hauptthread geändert)
+    // State for the UI (only modified on the main thread)
     var phones by mutableStateOf<List<PairedPhone>>(emptyList()); private set
     var enabled by mutableStateOf(true); private set
     var name by mutableStateOf(""); private set
     var page by mutableStateOf<PairGate.Page?>(null); private set
     var hint by mutableStateOf<PairGate.Hint?>(null); private set
 
-    /** Setzt die Bedienungshilfe, solange sie läuft: zeigt den Code über allen Apps. */
+    /** Set by the accessibility service while it runs: shows the code above all apps. */
     var hintHost: ((PairGate.Hint?) -> Unit)? = null
 
     fun start(context: Context) {
@@ -47,7 +47,7 @@ object PhoneRemote {
             app = context.applicationContext
             prefs = PhonePrefs(app)
             commands = PhoneCommands(app)
-            prefs.tvId // beim ersten Start anlegen, bevor mehrere Threads danach fragen
+            prefs.tvId // create on first start, before several threads ask for it
             phones = prefs.phones(); enabled = prefs.enabled; name = TvName.get(app)
             gate.canShowHint = { hintHost != null }
             gate.onChange = { main.post { page = gate.page; val h = gate.hint; if (h !== hint) { hint = h; hintHost?.invoke(h) } } }
@@ -56,7 +56,7 @@ object PhoneRemote {
     }
 
     fun updateEnabled(on: Boolean) { enabled = on; prefs.enabled = on; if (on) startServer() else stopServer() }
-    /** Nach [TvName.set]: im Netz und bei verbundenen Handys umbenennen. */
+    /** After [TvName.set]: rename in the network and on connected phones. */
     fun nameChanged() {
         if (!::app.isInitialized) return
         name = TvName.get(app)
@@ -65,9 +65,9 @@ object PhoneRemote {
     fun remove(phone: PairedPhone) { prefs.remove(phone.id); phones = prefs.phones(); server?.kick(phone.id) }
     fun dismissHint() = gate.dismissHint()
 
-    // ---------- Codes zum Koppeln ----------
+    // ---------- Pairing codes ----------
 
-    // Sie gelten, solange die Seite am Fernseher offen ist oder der Installer danach fragt
+    // They are valid while the page is open on the TV or the installer asks for them
     private var onTv = false
     private var forInstaller = false
     private val installerGone = Runnable { closeForInstaller() }
@@ -75,11 +75,11 @@ object PhoneRemote {
     fun openPage() { onTv = true; if (gate.page == null) gate.openPage() }
     fun closePage() { onTv = false; if (!forInstaller) gate.closePage() }
 
-    /** Der Installer fragt alle paar Sekunden. Bleibt er 30 Sekunden weg, verfallen die Codes. Nur im Hauptthread. */
+    /** The installer asks every few seconds. If it stays away for 30 seconds, the codes expire. Main thread only. */
     fun openForInstaller(): PairGate.Page? {
         forInstaller = true
         main.removeCallbacks(installerGone); main.postDelayed(installerGone, 30_000)
-        startServer() // auch wenn die Verbindung ausgeschaltet ist, dauerhaft an erst mit dem ersten Handy
+        startServer() // even if the connection is switched off, permanently on only with the first phone
         if (gate.page == null) gate.openPage()
         return gate.page
     }
@@ -92,7 +92,7 @@ object PhoneRemote {
         if (!enabled) stopServer()
     }
 
-    /** Inhalt des QR-Codes, null ohne Netz. */
+    /** Content of the QR code, null without network. */
     fun link(page: PairGate.Page): String? {
         val ip = HaSetupServer.localIp(app) ?: return null
         val port = server?.port?.takeIf { it > 0 } ?: return null
@@ -105,12 +105,12 @@ object PhoneRemote {
         override fun keyOf(phone: String) = prefs.phones().firstOrNull { it.id == phone }?.key
         override fun paired(phone: String, name: String, key: ByteArray) {
             prefs.add(PairedPhone(phone, name, key))
-            Log.i(TAG, "Handy gekoppelt")
+            Log.i(TAG, "Phone paired")
             main.post { phones = prefs.phones(); if (!enabled) updateEnabled(true); Toast.makeText(app, "„$name“ ist verbunden", Toast.LENGTH_LONG).show() }
         }
         override fun handle(phone: String, method: String, p: JSONObject): JSONObject? {
             if (method == "unpair") {
-                // Erst antworten, dann trennen
+                // Respond first, then disconnect
                 main.postDelayed({ prefs.phones().firstOrNull { it.id == phone }?.let(::remove) }, 300)
                 return null
             }
@@ -123,11 +123,11 @@ object PhoneRemote {
     private fun startServer() {
         if (server != null) return
         val s = PhoneServer(host, gate) { Log.i(TAG, it) }
-        if (!s.start()) { Log.w(TAG, "Kein Port frei"); return }
+        if (!s.start()) { Log.w(TAG, "No free port"); return }
         server = s
-        Log.i(TAG, "Bereit auf Port ${s.port}")
+        Log.i(TAG, "Ready on port ${s.port}")
         main.post(watch)
-        // Bei jedem Netzwechsel neu bekannt machen
+        // Announce again on every network change
         val cb = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(n: Network) { main.post { announce() } }
         }
@@ -147,8 +147,8 @@ object PhoneRemote {
         val m = app.getSystemService(NsdManager::class.java) ?: return
         nsd?.let { runCatching { m.unregisterService(it) } }
         val l = object : NsdManager.RegistrationListener {
-            override fun onServiceRegistered(i: NsdServiceInfo) { Log.i(TAG, "Im Netz sichtbar") }
-            override fun onRegistrationFailed(i: NsdServiceInfo, e: Int) { Log.w(TAG, "Bekanntmachen fehlgeschlagen ($e)") }
+            override fun onServiceRegistered(i: NsdServiceInfo) { Log.i(TAG, "Visible in the network") }
+            override fun onRegistrationFailed(i: NsdServiceInfo, e: Int) { Log.w(TAG, "Announcing failed ($e)") }
             override fun onServiceUnregistered(i: NsdServiceInfo) = Unit
             override fun onUnregistrationFailed(i: NsdServiceInfo, e: Int) = Unit
         }
@@ -157,10 +157,10 @@ object PhoneRemote {
             setAttribute("id", prefs.tvId); setAttribute("api", "1"); setAttribute("ver", PhoneCommands.version(app))
         }
         nsd = l
-        runCatching { m.registerService(info, NsdManager.PROTOCOL_DNS_SD, l) }.onFailure { nsd = null; Log.w(TAG, "Bekanntmachen fehlgeschlagen", it) }
+        runCatching { m.registerService(info, NsdManager.PROTOCOL_DNS_SD, l) }.onFailure { nsd = null; Log.w(TAG, "Announcing failed", it) }
     }
 
-    // ---------- Zustand an die Handys ----------
+    // ---------- State to the phones ----------
 
     private var last = ""
     private var lastPos = 0L
@@ -170,7 +170,7 @@ object PhoneRemote {
         override fun run() { pushState(); main.postDelayed(this, 1_000) }
     }
 
-    /** Schickt den Zustand, wenn sich etwas geändert hat; die laufende Zeit nur alle 5 Sekunden oder nach einem Sprung. */
+    /** Sends the state if something changed; the running time only every 5 seconds or after a jump. */
     private fun pushState() {
         val s = server?.takeIf { it.connected } ?: run { last = ""; return }
         val o = commands.state()

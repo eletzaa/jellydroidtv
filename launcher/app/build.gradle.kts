@@ -6,7 +6,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// Lokal (bauen.ps1): Build-Ausgabe außerhalb von OneDrive, sonst sperrt die Synchronisation Dateien.
+// Local builds (build.ps1): build output outside OneDrive, otherwise syncing locks files.
 System.getenv("JELLYDROID_BUILD_DIR")?.let { layout.buildDirectory.set(file("$it/app")) }
 
 android {
@@ -21,12 +21,12 @@ android {
         versionName = "1.32"
     }
 
-    // Signaturschlüssel liegt NICHT im Repo (öffentlich). Reihenfolge:
-    // 1. Umgebungsvariable JELLYDROID_KEYSTORE_B64 (Keystore als Base64, z. B. Cloud-Umgebung oder GitHub-Secret)
-    // 2. Umgebungsvariable JELLYDROID_KEYSTORE (Pfad zur Datei)
-    // 3. launcher/signing/debug.keystore (lokal, per .gitignore ausgeschlossen)
-    // Ohne Schlüssel wird mit dem lokalen Debug-Schlüssel signiert; die APK geht dann nicht per
-    // "adb install -r" über die installierte Version.
+    // The signing key is NOT in the (public) repo. Order:
+    // 1. Environment variable JELLYDROID_KEYSTORE_B64 (keystore as Base64, e.g. cloud environment or GitHub secret)
+    // 2. Environment variable JELLYDROID_KEYSTORE (path to the file)
+    // 3. launcher/signing/debug.keystore (local, excluded via .gitignore)
+    // Without a key the local debug key is used; the APK then cannot be installed over
+    // the installed version with "adb install -r".
     val tvKey: File? = run {
         val b64 = System.getenv("JELLYDROID_KEYSTORE_B64")?.trim()
         val path = System.getenv("JELLYDROID_KEYSTORE")?.trim()
@@ -78,15 +78,15 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.tv:tv-material:1.0.0")
     implementation(project(":airplay"))
-    // Home Assistant: WebSocket + Anmeldung, QR-Code für die Anmeldung per Handy
+    // Home Assistant: WebSocket + login, QR code for logging in from the phone
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.google.zxing:core:3.5.3")
-    // Eigener Player (V1.18): Wiedergabe direkt von Jellyfin
+    // Built-in player (V1.18): playback directly from Jellyfin
     val media3 = "1.4.1"
     implementation("androidx.media3:media3-exoplayer:$media3")
     implementation("androidx.media3:media3-exoplayer-hls:$media3")
     implementation("androidx.media3:media3-ui:$media3")
-    // Handy-Schnittstelle am Rechner prüfen (./gradlew testReleaseUnitTest)
+    // Check the phone interface on the computer (./gradlew testReleaseUnitTest)
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
 }

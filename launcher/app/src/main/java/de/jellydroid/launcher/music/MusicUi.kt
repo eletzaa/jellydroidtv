@@ -94,7 +94,7 @@ import kotlinx.coroutines.delay
 private val EaseOutQuint = CubicBezierEasing(.22f, 1f, .36f, 1f)
 private val Ease = CubicBezierEasing(.4f, 0f, .2f, 1f)
 
-/** Inhalt der Musik-Kapsel in der Leiste (die Glas-Fläche setzt die Leiste): Cover 34, Zurück, Play/Pause, Vor. */
+/** Content of the music capsule in the bar (the bar provides the glass surface): cover 34, previous, play/pause, next. */
 @Composable
 fun MusicCapsuleContent(e: HaEntity) {
     val context = LocalContext.current
@@ -107,7 +107,7 @@ fun MusicCapsuleContent(e: HaEntity) {
     }
 }
 
-/** Rundes Cover 34, zugleich Knopf für den Vollbild-Player; Fokus = Ring 3 innen. */
+/** Round cover 34, also the button for the full screen player; focus = ring 3 inside. */
 @Composable
 private fun CoverButton(url: String?, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
@@ -121,7 +121,7 @@ private fun CoverButton(url: String?, onClick: () -> Unit) {
     }
 }
 
-/** Symbolknopf wie in der Systemleiste: 34 rund, Fokus voll Ink. */
+/** Icon button like in the system bar: 34 round, focus full ink. */
 @Composable
 private fun BarButton(onClick: () -> Unit, icon: @Composable (Color) -> Unit) {
     val interaction = remember { MutableInteractionSource() }
@@ -140,7 +140,7 @@ private fun Cover(url: String?, modifier: Modifier) {
     bmp?.let { Image(it, null, contentScale = ContentScale.Crop, modifier = modifier) }
 }
 
-/** Unscharfe Kopie des Covers: stark verkleinert und wieder vergrößert (Blur geht auf Android 11 nicht als Effekt). */
+/** Blurred copy of the cover: heavily scaled down and up again (blur is not available as an effect on Android 11). */
 private fun blurred(src: ImageBitmap): ImageBitmap {
     val b = src.asAndroidBitmap().let { if (it.config == Bitmap.Config.HARDWARE) it.copy(Bitmap.Config.ARGB_8888, false) else it }
     val tiny = Bitmap.createScaledBitmap(b, 8, 8, true)
@@ -148,7 +148,7 @@ private fun blurred(src: ImageBitmap): ImageBitmap {
     return mid.asImageBitmap()
 }
 
-/** Sättigung 1,9 und Helligkeit 1,25 wie in der Werkstatt. */
+/** Saturation 1.9 and brightness 1.25 as in the UI workshop. */
 private val GlowFilter: ColorFilter = run {
     val m = ColorMatrix().apply { setToSaturation(1.9f) }
     val b = ColorMatrix(floatArrayOf(1.25f, 0f, 0f, 0f, 0f, 0f, 1.25f, 0f, 0f, 0f, 0f, 0f, 1.25f, 0f, 0f, 0f, 0f, 0f, 1f, 0f))
@@ -157,18 +157,18 @@ private val GlowFilter: ColorFilter = run {
 }
 
 /**
- * Vollbild-Player: tiefschwarz, links das Cover (340, Radius 32) mit Schimmer seiner Farben,
- * rechts Receiver, Titel, Künstler, Qualitäts-Chips, Zeitleiste und Knöpfe.
- * Nach 10 s ohne Taste blenden Zurück und die Knopfreihe aus, der Schimmer wird schwächer (.55 -> .22);
- * jede Taste weckt auf und wirkt normal.
+ * Full screen player: deep black, cover on the left (340, radius 32) with a glow of its colors,
+ * receiver, title, artist, quality chips, timeline and buttons on the right.
+ * After 10 s without a key, back and the button row fade out, the glow gets weaker (.55 -> .22);
+ * any key wakes it up and works as usual.
  */
 @Composable
 fun MusicFullscreen(onClose: () -> Unit) {
     val context = LocalContext.current
     val e = Music.active(context)
-    // Läuft nichts mehr über den Receiver, schließt sich der Player
+    // If nothing plays via the receiver any more, the player closes
     LaunchedEffect(e == null) { if (e == null) { delay(1500); if (Music.active(context) == null) onClose() } }
-    // Qualität kommt bei Music Assistant per get_queue (nicht als Attribut)
+    // With Music Assistant, quality comes via get_queue (not as an attribute)
     LaunchedEffect(e?.id, e?.title) { e?.let { Music.loadQuality(it) } }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         if (e == null) { Box(Modifier.fillMaxSize().background(Color.Black)); return@Dialog }
@@ -195,7 +195,7 @@ fun MusicFullscreen(onClose: () -> Unit) {
             if (idle) return@LaunchedEffect
             delay(10_000)
             idle = true
-            // Ausgeblendete Knöpfe sind nicht fokussierbar: Fokus parken (außer auf der Zeitleiste)
+            // Faded-out buttons are not focusable: park the focus (except on the timeline)
             if (last != "timeline") repeat(3) { withFrameNanos { }; runCatching { holder.requestFocus() } }
         }
         var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -203,8 +203,8 @@ fun MusicFullscreen(onClose: () -> Unit) {
 
         val glow by animateFloatAsState(if (idle) .22f else .55f, tween(2400), label = "glow")
         val btnAlpha by animateFloatAsState(if (idle) 0f else 1f, tween(if (idle) 1200 else 600), label = "btn")
-        // Ruhezustand: Knöpfe blenden an Ort und Stelle aus, der ganze Infoblock gleitet als Einheit
-        // um die halbe Knopfreihe (22 + 80) / 2 = 51 nach unten, mittig zum Cover (nur Grafikebene, kein Layout)
+        // Idle state: buttons fade out in place, the whole info block glides as one
+        // down by half the button row (22 + 80) / 2 = 51, centered to the cover (graphics layer only, no layout)
         val shift by animateDpAsState(if (idle) 51.dp else 0.dp, tween(1600, easing = Ease), label = "shift")
         val url = e.cover(context)
 
@@ -222,7 +222,7 @@ fun MusicFullscreen(onClose: () -> Unit) {
                     if (!idle) return@onPreviewKeyEvent false
                     idle = false
                     if (last == "timeline") return@onPreviewKeyEvent false
-                    // Geweckt: die Taste wirkt trotzdem (OK = Play/Pause, Pfeile bewegen vom letzten Knopf aus)
+                    // Woken up: the key still works (OK = play/pause, arrows move from the last button)
                     when (code) {
                         AKey.KEYCODE_DPAD_CENTER, AKey.KEYCODE_ENTER, AKey.KEYCODE_NUMPAD_ENTER -> { Music.playPause(e); focusTo = last; true }
                         AKey.KEYCODE_DPAD_LEFT -> { moveAfter = FocusDirection.Left; focusTo = last; true }
@@ -240,7 +240,7 @@ fun MusicFullscreen(onClose: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.size(340.dp), contentAlignment = Alignment.Center) {
-                    // Schimmer: unscharfe, gesättigte Kopie des Covers (880), läuft radial in Schwarz aus
+                    // Glow: blurred, saturated copy of the cover (880), fading radially into black
                     Crossfade(url, animationSpec = tween(800), label = "glow") { u ->
                         var bmp by remember(u) { mutableStateOf<ImageBitmap?>(null) }
                         LaunchedEffect(u) { bmp = u?.let { ImageCache.load(it) }?.let { runCatching { blurred(it) }.getOrNull() } }
@@ -264,7 +264,7 @@ fun MusicFullscreen(onClose: () -> Unit) {
                     if (q.isNotEmpty()) Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         q.forEachIndexed { i, t -> QualityChip(t, highlight = i == 0) }
                     }
-                    // Ohne Dauer keine Zeitleiste; fokussierbar (Spulen) nur, wenn der Player SEEK kann
+                    // No timeline without a duration; focusable (seeking) only if the player supports SEEK
                     if (e.durationSec > 0) MusicTimeline(e, now, idle, e.canSeek, Modifier.padding(top = 14.dp).focusRequester(timeline).onFocusChanged { if (it.isFocused) last = "timeline" })
                     Box(Modifier.padding(top = 22.dp).height(80.dp).graphicsLayer { alpha = btnAlpha }) {
                         Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -277,7 +277,7 @@ fun MusicFullscreen(onClose: () -> Unit) {
                     }
                 }
             }
-            // Zurück-Knopf 48 oben links (32 Rand)
+            // Back button 48 at the top left (margin 32)
             Box(Modifier.padding(32.dp).graphicsLayer { alpha = btnAlpha }) {
                 RoundButton(48.dp, false, Modifier.focusRequester(back).focusProperties { canFocus = !idle }.onFocusChanged { if (it.isFocused) last = "back" }, onClose) { BackIcon(it, Modifier.size(20.dp)) }
             }
@@ -299,7 +299,7 @@ private fun QualityChip(text: String, highlight: Boolean) {
     }
 }
 
-/** Zeitleiste: 6 hoch; fokussiert 12 hoch mit Ring (im Ruhezustand ohne). Links/Rechts = ∓10 s, OK = Play/Pause. Ohne SEEK nur Anzeige. */
+/** Timeline: 6 high; focused 12 high with a ring (none in the idle state). Left/right = ∓10 s, OK = play/pause. Display only without SEEK. */
 @Composable
 private fun MusicTimeline(e: HaEntity, now: Long, idle: Boolean, seekable: Boolean, modifier: Modifier) {
     val interaction = remember { MutableInteractionSource() }
@@ -342,7 +342,7 @@ private fun MusicTimeline(e: HaEntity, now: Long, idle: Boolean, seekable: Boole
     }
 }
 
-/** Runder Knopf des Vollbild-Players: Ink 10 % (Play 22 %) + Rand 25 %, Fokus voll. */
+/** Round button of the full screen player: ink 10 % (play 22 %) + border 25 %, focus full. */
 @Composable
 private fun RoundButton(size: Dp, big: Boolean, modifier: Modifier, onClick: () -> Unit, icon: @Composable (Color) -> Unit) {
     val interaction = remember { MutableInteractionSource() }

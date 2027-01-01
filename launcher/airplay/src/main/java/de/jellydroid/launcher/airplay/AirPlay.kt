@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.content.ContextCompat
 
-/** Schnittstelle für den Launcher: Empfänger ein-/ausschalten und Einstellungen übergeben. */
+/** Interface for the launcher: switch the receiver on/off and pass settings. */
 object AirPlay {
     const val DEFAULT_NAME = "Jellydroid"
     internal const val EXTRA_ENABLED = "enabled"

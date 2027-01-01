@@ -122,10 +122,10 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import android.view.KeyEvent as AKey
 
-/** Ansichten der Sidebar. */
+/** Views of the sidebar. */
 enum class SideView { Main, Settings, Wifi, Ha, Audio }
 
-/** Was die Sidebar draußen auslöst (Launcher-Fenster, Android-Einstellungen …). */
+/** What the sidebar triggers outside (launcher window, Android settings …). */
 interface SidebarActions {
     fun openLauncherConfig()
     fun openTvSettings()
@@ -136,8 +136,8 @@ interface SidebarActions {
     fun setAirplay(on: Boolean)
 }
 
-// Farben und Maße nach der abgenommenen Vorschau (1 cqw ≈ 9,6 dp auf dem 960-dp-Fernseher)
-// Hell/Dunkel folgt dem Launcher-Design (Pal.light, bei "Dynamisch" nach Sonnenstand).
+// Colors and dimensions follow the approved preview (1 cqw ≈ 9.6 dp on the 960 dp TV)
+// Light/dark follows the launcher theme (Pal.light, by the sun with "Dynamisch").
 internal object S {
     private val l get() = Pal.light
     val Text get() = if (l) Color(0xFF14171C) else Color(0xFFF4F6FB)
@@ -152,7 +152,7 @@ internal object S {
     val Heat get() = if (l) Color(0x24FF7A3D) else Color(0x24FF8C5A)
     val HeatIcon get() = if (l) Color(0xFFE5672F) else Color(0xFFFF9A6A)
     val Accent = Color(0xFF7AA7FF)
-    /** Gewählter Filter: volle Fläche und Schrift darauf. */
+    /** Selected filter: full surface and the text on it. */
     val Selected get() = if (l) Color(0xFF14171C) else Color.White
     val OnSelected get() = if (l) Color.White else Color(0xFF0D1220)
     val Focus get() = if (l) Color(0xFF14171C) else Color.White
@@ -163,7 +163,7 @@ internal object S {
     val HeatGradient = listOf(Color(0xFF6AA8FF), Color(0xFFFFD08A), Color(0xFFFF7A4A))
 }
 
-/** Hell/Dunkel wie im Launcher (Konfiguration › Design); gilt auch, wenn die Sidebar über einer App liegt. */
+/** Light/dark as in the launcher (configuration › Design); also applies when the sidebar lies above an app. */
 @Composable
 private fun FollowLauncherTheme() {
     val context = LocalContext.current
@@ -186,8 +186,8 @@ internal fun disp(size: Float, w: FontWeight = FontWeight.SemiBold) = TextStyle(
 internal fun txt(size: Float, w: FontWeight = FontWeight.Normal) = TextStyle(fontFamily = TextFont, fontWeight = w, fontSize = size.sp)
 
 /**
- * Die Sidebar: Leiste von rechts mit Uhrzeit, Einstellungen und Kacheln.
- * Wird über allen Apps (Bedienungshilfe) und als Rückfall im Launcher gezeigt.
+ * The sidebar: panel from the right with time, settings and tiles.
+ * Shown above all apps (accessibility service) and as a fallback in the launcher.
  */
 @Composable
 fun Sidebar(start: SideView, actions: SidebarActions, onClose: () -> Unit, visible: Boolean = true) {
@@ -220,7 +220,7 @@ fun Sidebar(start: SideView, actions: SidebarActions, onClose: () -> Unit, visib
                 true
             },
     ) {
-        // Abdunkeln nach rechts, damit die Leiste auch über hellen Bildern lesbar bleibt
+        // Darken towards the right so the panel stays readable above bright images
         Box(
             Modifier.fillMaxSize().graphicsLayer { alpha = 1f - slide }
                 .background(Brush.horizontalGradient(0.3f to Color.Transparent, 1f to S.Shade)),
@@ -267,19 +267,19 @@ fun Sidebar(start: SideView, actions: SidebarActions, onClose: () -> Unit, visib
     }
 }
 
-// ---------- Bausteine ----------
+// ---------- Components ----------
 
-/** true, solange der umgebende Knopf/Chip/Zeile (volle Fläche) fokussiert ist. */
+/** true while the surrounding button/chip/row (full surface) is focused. */
 internal val LocalSideFocused = compositionLocalOf { false }
 
-/** Schrift auf Knöpfen, Chips und Zeilen: invertiert, wenn fokussiert. */
+/** Text on buttons, chips and rows: inverted when focused. */
 internal val sideInk: Color @Composable get() = if (LocalSideFocused.current) S.OnSelected else S.Text
-/** Nebentext und Symbole in Zeilen: auf Fokus invertiert mit 62 %. */
+/** Secondary text and icons in rows: inverted with 62 % on focus. */
 internal val sideDim: Color @Composable get() = if (LocalSideFocused.current) S.OnSelected.copy(alpha = .62f) else S.Dim
 
 /**
- * Fokus der Kacheln (Schnell, Gerät, Szene, Heizung): die Farbe bleibt, darüber eine weiße
- * Aufhellung (soft-light) und ein Rahmen 2,5 innen. Kein Vergrößern, so bleiben alle Abstände gleich.
+ * Focus of the tiles (quick, device, scene, heating): the color stays, with a white
+ * highlight (soft-light) on top and a 2.5 border inside. No scaling, so all spacing stays the same.
  */
 @Composable
 internal fun Modifier.sideFocus(interaction: MutableInteractionSource, shape: Shape): Modifier {
@@ -295,8 +295,8 @@ internal fun Modifier.sideFocus(interaction: MutableInteractionSource, shape: Sh
 }
 
 /**
- * [fill] = Knopf, Chip oder Zeile: Fokus füllt die Fläche voll (wie im Launcher), Schrift invertiert,
- * kein Rahmen. [outline] = Rand im Ruhezustand. Sonst Kachel-Fokus ([sideFocus]).
+ * [fill] = button, chip or row: focus fills the surface (as in the launcher), text inverted,
+ * no border. [outline] = border when idle. Otherwise tile focus ([sideFocus]).
  */
 @Composable
 internal fun Pressable(
@@ -333,7 +333,7 @@ internal fun Pressable(
     }
 }
 
-/** Symbolknopf der Sidebar: rund, Text 10 % + Rand 25 %, Fokus voll. */
+/** Icon button of the sidebar: round, text 10 % + border 25 %, focus full. */
 @Composable
 internal fun SideIconButton(onClick: () -> Unit, modifier: Modifier, onFocus: (() -> Unit)? = null, content: @Composable BoxScope.() -> Unit) =
     Pressable(CircleShape, S.Text.copy(alpha = .10f), onClick, modifier, onFocus = onFocus, fill = true, outline = S.Text.copy(alpha = .25f), content = content)
@@ -357,14 +357,14 @@ internal fun ViewColumn(scroll: Boolean = false, content: @Composable () -> Unit
         Modifier
             .fillMaxSize()
             .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-            .padding(16.dp), // außen 32 = Kacheln 16 + Abstand 16
+            .padding(16.dp), // outer 32 = tiles 16 + spacing 16
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) { content() }
 }
 
-// Hauptansicht und Bearbeiten-Modus: SidebarMain.kt
+// Main view and edit mode: SidebarMain.kt
 
-// ---------- Einstellungen ----------
+// ---------- Settings ----------
 
 @Composable
 private fun SettingsView(actions: SidebarActions, onBack: () -> Unit) {
@@ -390,7 +390,7 @@ internal fun ListRow(label: String, icon: (@Composable (Color) -> Unit)?, modifi
     }
 }
 
-// ---------- WLAN ----------
+// ---------- Wi-Fi ----------
 
 @Composable
 private fun WifiView(actions: SidebarActions, onBack: () -> Unit) {
@@ -440,12 +440,12 @@ private fun HaView(
     var focusedOnce by remember { mutableStateOf(false) }
     val tileFocus = remember { HashMap<String, FocusRequester>() }
     val chevron = remember { FocusRequester() }
-    // Raumwechsel: Fokus wieder auf die erste Kachel des neuen Raums
+    // Room change: focus back on the first tile of the new room
     LaunchedEffect(ha.roomId) { focusedOnce = false; tileFocus.clear() }
     LaunchedEffect(detailOpen, devices.isNotEmpty(), roomsOpen, ha.roomId) {
         if (detailOpen || roomsOpen) return@LaunchedEffect
         delay(30)
-        // nach der Feinsteuerung zurück auf dieselbe Lampe, beim ersten Öffnen auf die erste Kachel
+        // after fine control back to the same light, on first opening to the first tile
         val back2 = returnTo?.let { tileFocus[it] }
         runCatching {
             when {
@@ -481,7 +481,7 @@ private fun HaView(
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     HaFilter.entries.forEach { f ->
                         val sel = f == filter
-                        // Auswahl-Chip wie im Launcher: gewählt grün, Fokus voll, gewählt + Fokus grün mit Rand
+                        // Selection chip as in the launcher: selected green, focus full, selected + focus green with border
                         Pressable(RoundedCornerShape(50), if (sel) de.jellydroid.launcher.ui.ChoiceGreen else S.Text.copy(alpha = .10f), { filter = f },
                             Modifier.height(32.dp), fill = true, focusBorder = sel) {
                             Text(f.label, style = disp(14f, FontWeight.Medium), color = if (sel) Color(0xFF0D1220) else sideInk,
@@ -493,7 +493,7 @@ private fun HaView(
                     if (scenes.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         scenes.chunked(3).forEach { line ->
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                // Höchstens drei pro Reihe; sind es weniger, teilen sie sich die ganze Breite
+                                // At most three per row; if there are fewer, they share the full width
                                 line.forEach { s -> SceneButton(s, Modifier.weight(1f)) }
                             }
                         }
@@ -518,8 +518,8 @@ private fun HaView(
 }
 
 /**
- * Kopf: Zurück-Knopf 48 und EINE Aufklapp-Pille (Raumname + Pfeil im Kreis 32, 48 hoch, Display 600 18,
- * Text 10 % + Rand 25 %, Fokus voll), Abstand 8, gleicher Randabstand wie die Kacheln.
+ * Header: back button 48 and ONE dropdown pill (room name + arrow in a circle 32, 48 high, Display 600 18,
+ * text 10 % + border 25 %, focus full), spacing 8, same edge margin as the tiles.
  */
 @Composable
 private fun RoomHeader(name: String, open: Boolean, onBack: () -> Unit, back: FocusRequester, chevron: FocusRequester, onToggle: () -> Unit) {
@@ -531,7 +531,7 @@ private fun RoomHeader(name: String, open: Boolean, onBack: () -> Unit, back: Fo
     }
 }
 
-/** Aufklapp-Pille der Sidebar (Raumwahl): 48 hoch, rund, Pfeil im Kreis 32 dreht sich beim Öffnen. */
+/** Dropdown pill of the sidebar (room selection): 48 high, round, the arrow in a circle 32 turns when opening. */
 @Composable
 internal fun SelectPill(text: String, open: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val turn by animateFloatAsState(if (open) 180f else 0f, appleSpring(), label = "chev")
@@ -551,13 +551,13 @@ private fun RoomList(rooms: List<Pair<String, String>>, current: String?, home: 
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { delay(60); runCatching { first.requestFocus() } }
     Column(
-        // außen 24 = Zeilen 16 + Abstand 8
+        // outer 24 = rows 16 + spacing 8
         Modifier.fillMaxWidth().background(S.Tile, RoundedCornerShape(24.dp)).border(1.dp, S.Edge, RoundedCornerShape(24.dp)).padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         rooms.forEachIndexed { i, (id, label) ->
             val sel = id == current
-            // Gewählt grün, gewählt + Fokus grün mit Ring, Fokus allein voll
+            // Selected green, selected + focus green with ring, focus alone full
             Pressable(RoundedCornerShape(16.dp), if (sel) de.jellydroid.launcher.ui.ChoiceGreen else Color.Transparent, { onPick(id) },
                 Modifier.fillMaxWidth().then(if (sel || (current !in rooms.map { it.first } && i == 0)) Modifier.focusRequester(first) else Modifier), fill = true, focusBorder = sel) {
                 val fg = if (sel) Color(0xFF0D1220) else sideInk
@@ -619,7 +619,7 @@ private fun DeviceTile(e: HaEntity, modifier: Modifier, onDetail: (String) -> Un
 
 private fun fmtTemp(v: Double) = String.format(Locale.GERMANY, "%.1f °C", v)
 
-/** Heizung: breite Kachel, links/rechts ändert die Solltemperatur (Schritt aus HA, sonst 0,5 °C). */
+/** Heating: wide tile, left/right changes the target temperature (step from HA, otherwise 0.5 °C). */
 @Composable
 private fun HeatTile(e: HaEntity) {
     val min = e.attrs.optDouble("min_temp", 7.0)
@@ -629,7 +629,7 @@ private fun HeatTile(e: HaEntity) {
     val ist = e.attrs.optDouble("current_temperature", Double.NaN)
     var target by remember(e.id) { mutableDoubleStateOf(if (haTarget.isNaN()) (min + max) / 2 else haTarget) }
     var edited by remember(e.id) { mutableLongStateOf(0L) }
-    // Fremde Änderungen übernehmen, solange hier gerade niemand dreht
+    // Take over foreign changes while nobody is adjusting here
     LaunchedEffect(haTarget) { if (!haTarget.isNaN() && System.currentTimeMillis() - edited > 2_000) target = haTarget }
     LaunchedEffect(edited) {
         if (edited == 0L) return@LaunchedEffect
@@ -692,7 +692,7 @@ private fun HeatTrack(min: Double, max: Double, target: Double, ist: Double) {
     }
 }
 
-// ---------- Feinsteuerung Lampe ----------
+// ---------- Fine control of a light ----------
 
 @Composable
 private fun LightDetail(id: String, onClose: () -> Unit) {
@@ -733,8 +733,8 @@ private fun LightDetail(id: String, onClose: () -> Unit) {
                     when (code) {
                         AKey.KEYCODE_DPAD_UP -> { pct = (pct + 10).coerceAtMost(100); edited = System.currentTimeMillis(); true }
                         AKey.KEYCODE_DPAD_DOWN -> { pct = (pct - 10).coerceAtLeast(0); edited = System.currentTimeMillis(); true }
-                        // Die OK-Taste ist vom langen Drücken noch unten (Wiederholungen + Loslassen kommen hier an).
-                        // Erst ein neuer Druck schließt die Feinsteuerung, beim Loslassen.
+                        // The OK key is still down from the long press (repeats + release arrive here).
+                        // Only a new press closes the fine control, on release.
                         AKey.KEYCODE_DPAD_CENTER, AKey.KEYCODE_ENTER, AKey.KEYCODE_NUMPAD_ENTER -> {
                             if (k.nativeKeyEvent.repeatCount == 0) okArmed = true
                             true
@@ -759,7 +759,7 @@ private fun LightDetail(id: String, onClose: () -> Unit) {
     }
 }
 
-// ---------- Anmeldung per QR ----------
+// ---------- Login via QR ----------
 
 @Composable
 private fun SetupCard(onDone: () -> Unit) {

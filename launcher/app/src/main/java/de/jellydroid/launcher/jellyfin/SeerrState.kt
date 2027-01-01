@@ -14,8 +14,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Seerr-Reihen für Entdecken. „Beliebt“ und die Genre-Reihen kommen aus TMDB (über Seerr) und
- * mischen Titel aus der Mediathek (Abspielen) mit noch nicht vorhandenen (Anfragen).
+ * Seerr rows for the discover tab. "Beliebt" and the genre rows come from TMDB (via Seerr) and
+ * mix titles from the library (play) with those not available yet (request).
  */
 class SeerrState(
     private val client: SeerrClient,
@@ -26,12 +26,12 @@ class SeerrState(
     var loggedIn by mutableStateOf(client.isLoggedIn); private set
     var requests by mutableStateOf<List<MediaItem>>(emptyList()); private set
     var popular by mutableStateOf<List<MediaItem>>(emptyList()); private set
-    /** „Neu bei …“ je gewähltem Streamingdienst (Services.key zu Titeln). */
+    /** "Neu bei …" per selected streaming service (Services.key to titles). */
     var serviceRows by mutableStateOf<List<Pair<String, List<MediaItem>>>>(emptyList()); private set
     val isLoggedInNow get() = client.isLoggedIn
     val url get() = client.url
     fun setUrl(u: String) { client.url = u; loggedIn = client.isLoggedIn; requests = emptyList(); popular = emptyList(); genreRows = emptyList(); serviceRows = emptyList() }
-    /** Genre-ID zu Titeln, in der Reihenfolge der Konfiguration. */
+    /** Genre ID to titles, in the order of the configuration. */
     var genreRows by mutableStateOf<List<Pair<Int, List<MediaItem>>>>(emptyList()); private set
     var loginError by mutableStateOf<String?>(null); private set
     var busy by mutableStateOf(false); private set
@@ -56,8 +56,8 @@ class SeerrState(
             serviceRows = rowServices.map { s ->
                 async(Dispatchers.IO) { s.key to runCatching { client.newOn(s) }.getOrDefault(emptyList()).filter { m -> m.tmdb !in watched } }
             }.awaitAll().filter { it.second.isNotEmpty() }
-            // Genres parallel laden. Ein Film darf in mehreren Genres stehen (Wunsch von Elias),
-            // nur was schon in „Beliebt“ steht, wird dort nicht wiederholt.
+            // Load genres in parallel. A movie may appear in several genres on purpose,
+            // only what is already in "Beliebt" is not repeated there.
             val shown = popular.map { it.id }.toSet()
             genreRows = genreIds.map { g ->
                 async(Dispatchers.IO) { g to runCatching { client.popularMovies(f, genre = g, exclude = watched, want = 24) }.getOrDefault(emptyList()) }
@@ -65,7 +65,7 @@ class SeerrState(
                 .map { (g, items) -> g to items.filter { it.id !in shown }.take(20) }
                 .filter { it.second.size >= 4 }
             loggedIn = client.isLoggedIn
-            // Erst nach erfolgreichem Laden merken, sonst bleibt Entdecken nach einem Fehlstart 5 Minuten leer.
+            // Remember only after a successful load, otherwise the discover tab stays empty for 5 minutes after a failed start.
             if (ok) { loadedAt = System.currentTimeMillis(); loadedVersion = version }
         } finally { loading = false } }
     }
@@ -85,15 +85,15 @@ class SeerrState(
     fun request(context: Context, item: MediaItem) {
         scope.launch {
             val r = runCatching { withContext(Dispatchers.IO) { client.requestMedia(item) } }
-            Toast.makeText(context, if (r.isSuccess) "„${item.title}“ angefragt" else "Anfrage fehlgeschlagen", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, if (r.isSuccess) "„${item.title}“ angefragt" else "Request failed", Toast.LENGTH_SHORT).show()
             if (r.isSuccess) refresh(force = true)
             loggedIn = client.isLoggedIn
         }
     }
 
     /**
-     * Öffnet den Titel im Streamingdienst: direkt, wenn Wikidata die dienstinterne Nummer kennt
-     * (Netflix, Disney+), sonst wird nur die App gestartet.
+     * Opens the title in the streaming service: directly if Wikidata knows the service's number
+     * (Netflix, Disney+), otherwise only the app is started.
      */
     fun openService(context: Context, item: MediaItem) {
         val s = de.jellydroid.launcher.data.Services.byKey(item.service) ?: return
@@ -112,7 +112,7 @@ class SeerrState(
         }
     }
 
-    /** Suche (Lupe in der Leiste). Wirft bei Fehlern, damit die Oberfläche sie anzeigen kann. */
+    /** Search (magnifier in the bar). Throws on errors so the UI can show them. */
     suspend fun search(query: String): List<MediaItem> = withContext(Dispatchers.IO) { client.search(query) }.also { loggedIn = client.isLoggedIn }
 
     fun logout() { client.logout(); loggedIn = false; requests = emptyList(); popular = emptyList(); genreRows = emptyList() }

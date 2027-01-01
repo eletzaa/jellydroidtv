@@ -6,20 +6,20 @@ import java.net.Socket
 import java.util.concurrent.CopyOnWriteArrayList
 import javax.crypto.Cipher
 
-/** Fehlercode für die Handy-App (siehe Schnittstelle, Abschnitt 4). */
+/** Error code for the phone app (see interface, section 4). */
 class PhoneError(val code: String) : Exception(code)
 
-/** Was der Server vom Fernseher braucht. */
+/** What the server needs from the TV. */
 interface PhoneHost {
     val tvId: String
     val tvName: String
     fun keyOf(phone: String): ByteArray?
     fun paired(phone: String, name: String, key: ByteArray)
-    /** Führt einen Befehl aus. null = leere Antwort. Läuft im Thread der Verbindung. */
+    /** Executes a command. null = empty response. Runs on the connection's thread. */
     fun handle(phone: String, method: String, p: JSONObject): JSONObject?
 }
 
-/** Nimmt Handys im Heimnetz an: Koppeln, Sitzung, Befehle. Ablauf in docs/HANDY-SCHNITTSTELLE.md. Ohne Android-Klassen. */
+/** Accepts phones in the home network: pairing, session, commands. Flow in docs/PHONE-INTERFACE.md. No Android classes. */
 class PhoneServer(private val host: PhoneHost, private val gate: PairGate, private val log: (String) -> Unit = {}) {
     private class Session(val phone: String, val ws: WebSocketConn, val out: PhoneCrypto.Direction) { @Volatile var ready = false }
 
@@ -39,12 +39,12 @@ class PhoneServer(private val host: PhoneHost, private val gate: PairGate, priva
                 if (sockets.size >= MAX_CONNECTIONS) { runCatching { c.close() }; continue }
                 sockets.add(c)
                 Thread({
-                    try { c.tcpNoDelay = true; serve(WebSocketConn(c)) } catch (e: Exception) { log("Verbindung beendet: ${e.javaClass.simpleName}") }
+                    try { c.tcpNoDelay = true; serve(WebSocketConn(c)) } catch (e: Exception) { log("Connection closed: ${e.javaClass.simpleName}") }
                     finally { sockets.remove(c) }
-                }, "handy").apply { isDaemon = true }.start()
+                }, "phone").apply { isDaemon = true }.start()
             }
-        }, "handy-server").apply { isDaemon = true }.start()
-        Thread({ while (!s.isClosed) { try { Thread.sleep(20_000) } catch (_: InterruptedException) { break }; sessions.forEach { it.ws.ping() } } }, "handy-ping").apply { isDaemon = true }.start()
+        }, "phone-server").apply { isDaemon = true }.start()
+        Thread({ while (!s.isClosed) { try { Thread.sleep(20_000) } catch (_: InterruptedException) { break }; sessions.forEach { it.ws.ping() } } }, "phone-ping").apply { isDaemon = true }.start()
         return true
     }
 
@@ -53,13 +53,13 @@ class PhoneServer(private val host: PhoneHost, private val gate: PairGate, priva
         sockets.forEach { runCatching { it.close() } }
     }
 
-    /** Ereignis an alle Handys mit laufender Sitzung. */
+    /** Event to all phones with an active session. */
     fun broadcast(ev: String, d: JSONObject? = null) {
         val o = JSONObject().put("ev", ev).apply { d?.let { put("d", it) } }.toString()
         sessions.forEach { if (it.ready) send(it, o) }
     }
 
-    /** Handy wurde am Fernseher entfernt. */
+    /** Phone was removed on the TV. */
     fun kick(phone: String) = sessions.filter { it.phone == phone }.forEach { send(it, "{\"ev\":\"unpaired\"}"); it.ws.close() }
 
     private fun send(s: Session, json: String) = s.ws.sendBinary { s.out.next(json.toByteArray()) }
@@ -77,7 +77,7 @@ class PhoneServer(private val host: PhoneHost, private val gate: PairGate, priva
                 else -> error(ws, "bad_request")
             }
             ws.close()
-            // Antwort noch ankommen lassen
+            // Let the response arrive first
             runCatching { ws.timeout(2_000); while (ws.read() != null) Unit }
         } finally { ws.closeNow() }
     }
@@ -124,9 +124,9 @@ class PhoneServer(private val host: PhoneHost, private val gate: PairGate, priva
             while (true) {
                 val m = ws.read() ?: return
                 if (m.text) return
-                // Falscher Schlüssel oder veränderte Nachricht: Exception, Verbindung endet
+                // Wrong key or modified message: exception, the connection ends
                 val q = JSONObject(String(inp.next(m.data)))
-                // Zwischenzeitlich entfernt
+                // Removed in the meantime
                 if (host.keyOf(id)?.contentEquals(key) != true) return
                 if (!s.ready) { s.ready = true; ws.timeout(60_000) }
                 val a = JSONObject().put("id", q.opt("id"))
@@ -134,7 +134,7 @@ class PhoneServer(private val host: PhoneHost, private val gate: PairGate, priva
                     a.put("ok", true).put("r", host.handle(id, q.optString("m"), q.optJSONObject("p") ?: JSONObject()) ?: JSONObject())
                 } catch (e: Exception) {
                     a.put("ok", false).put("e", (e as? PhoneError)?.code ?: "failed")
-                    if (e !is PhoneError) log("${q.optString("m")} fehlgeschlagen: $e")
+                    if (e !is PhoneError) log("${q.optString("m")} failed: $e")
                 }
                 send(s, a.toString())
             }

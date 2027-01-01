@@ -58,7 +58,7 @@ private fun UpdateError(modifier: Modifier = Modifier) = Updates.error?.let {
     Text(it, style = LauncherType.Body, color = InkDim, modifier = modifier.padding(top = 4.dp, bottom = 8.dp))
 }
 
-/** Hinweis beim Start des Launchers, einmal je Version. */
+/** Notice when the launcher starts, once per version. */
 @Composable
 fun UpdateDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
@@ -89,7 +89,7 @@ private fun InfoRow(label: String, value: String) = RowFrame(focused = false) {
     Text(value, style = RowLabel, color = InkDim, modifier = Modifier.padding(end = 12.dp))
 }
 
-/** Untermenü Updates: Version, Neuerungen, Installation und was noch einzurichten ist. */
+/** Submenu updates: version, what is new, installation and what still needs setup. */
 @Composable
 internal fun UpdatePage(fr: FocusRequester, onBack: () -> Unit, onSetup: () -> Unit) {
     val context = LocalContext.current
@@ -103,7 +103,7 @@ internal fun UpdatePage(fr: FocusRequester, onBack: () -> Unit, onSetup: () -> U
         if (r.news.isNotEmpty()) { Section("Neu in V${r.version}"); News(); Spacer(Modifier.height(14.dp)) }
     }
     UpdateError(Modifier.padding(start = 20.dp))
-    // Ein Knopf für Suchen und Installieren, damit der Fokus beim Wechsel bleibt
+    // One button for searching and installing so the focus stays when it changes
     ConfigButton(
         when { r != null || Updates.phase != Phase.IDLE -> installLabel(); else -> "Nach Updates suchen" },
         primary = r != null, modifier = Modifier.focusRequester(fr),
@@ -115,8 +115,8 @@ internal fun UpdatePage(fr: FocusRequester, onBack: () -> Unit, onSetup: () -> U
 }
 
 /**
- * Funktionen einrichten. [keys] bleibt fest, solange die Konfiguration offen ist: fertig Eingerichtetes verschwindet
- * nicht unter dem Fokus. [installed] = Version, wenn der Launcher sich gerade selbst aktualisiert hat.
+ * Set up features. [keys] stays fixed while the configuration is open: finished ones do not disappear
+ * from under the focus. [installed] = version if the launcher has just updated itself.
  */
 @Composable
 internal fun SetupPage(keys: List<String>, installed: String?, fr: FocusRequester, onBack: () -> Unit, onPage: (String) -> Unit) {

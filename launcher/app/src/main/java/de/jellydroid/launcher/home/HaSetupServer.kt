@@ -16,23 +16,23 @@ import java.net.URLEncoder
 import java.security.SecureRandom
 
 /**
- * Kleiner Webserver für die Anmeldung per Handy (QR-Code auf dem Fernseher).
+ * Small web server for logging in from the phone (QR code on the TV).
  *
- * 1. Handy öffnet http://<TV>:8765/ und gibt die Home-Assistant-Adresse ein.
- * 2. Weiterleitung zur offiziellen HA-Anmeldung (OAuth, client_id = diese Seite).
- * 3. HA schickt den Code an /cb, der Fernseher tauscht ihn gegen Tokens.
- * Alternativ kann auf der Seite ein langlebiger Token eingetragen werden.
+ * 1. The phone opens http://<TV>:8765/ and enters the Home Assistant address.
+ * 2. Redirect to the official HA login (OAuth, client_id = this page).
+ * 3. HA sends the code to /cb, the TV exchanges it for tokens.
+ * Alternatively a long-lived token can be entered on the page.
  *
- * Läuft nur, solange die Anmeldung auf dem Bildschirm offen ist.
+ * Only runs while the login is open on the screen.
  */
 class HaSetupServer(private val context: Context, private val onDone: () -> Unit) {
     private var server: ServerSocket? = null
     private val main = Handler(Looper.getMainLooper())
     private val random = SecureRandom()
-    // Jede Anmeldung bekommt einen eigenen state; so kann kein anderes Gerät im WLAN die Adresse umbiegen
+    // Every login gets its own state, so no other device in the Wi-Fi can redirect the address
     private val pending = java.util.concurrent.ConcurrentHashMap<String, String>()
 
-    /** Adresse für den QR-Code, null wenn kein Netz. */
+    /** Address for the QR code, null without network. */
     var address: String? = null; private set
 
     fun start(): String? {
@@ -41,14 +41,14 @@ class HaSetupServer(private val context: Context, private val onDone: () -> Unit
             try {
                 server = ServerSocket(port)
                 break
-            } catch (_: Exception) { /* nächsten Port */ }
+            } catch (_: Exception) { /* next port */ }
         }
         val s = server ?: return null
         address = "http://$ip:${s.localPort}/"
         Thread {
             while (!s.isClosed) {
                 val c = try { s.accept() } catch (_: Exception) { break }
-                Thread { runCatching { serve(c) }.onFailure { Log.w(TAG, "Anfrage fehlgeschlagen", it) }; runCatching { c.close() } }.start()
+                Thread { runCatching { serve(c) }.onFailure { Log.w(TAG, "Request failed", it) }; runCatching { c.close() } }.start()
             }
         }.start()
         return address
@@ -108,7 +108,7 @@ class HaSetupServer(private val context: Context, private val onDone: () -> Unit
                     reply("200 OK", page("<p class=err>${e.message ?: "Fehler"}</p>$FORM"))
                 }
             }
-            // HA liest beim Anmelden diese Adresse, um den App-Namen anzuzeigen
+            // HA reads this address during login to show the app name
             else -> reply("404 Not Found", page("<p>Nicht gefunden</p>"))
         }
     }

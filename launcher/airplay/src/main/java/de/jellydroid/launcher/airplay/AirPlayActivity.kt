@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.tv.material3.Text
 
-/** Vollbild für Bildschirmsynchronisierung und den Verbindungs-Code. */
+/** Full screen view for screen mirroring and the connection code. */
 class AirPlayActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,7 +40,7 @@ class AirPlayActivity : ComponentActivity() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (keyCode == KeyEvent.KEYCODE_BACK) {
-            // Zurück beendet die Verbindung; das iPhone zeigt dann wieder seinen eigenen Bildschirm.
+            // Back ends the connection; the iPhone then shows its own screen again.
             AirPlayService.instance?.disconnect()
             finish()
             return true
@@ -52,7 +52,7 @@ class AirPlayActivity : ComponentActivity() {
 @Composable
 private fun Screen(onEnd: () -> Unit) {
     val s = AirPlayState
-    // Alles vorbei (Verbindung weg und kein Code offen): zurück zum Startbildschirm.
+    // All done (connection gone and no code pending): back to the home screen.
     val idle = !s.mirroring && s.pin == null
     LaunchedEffect(idle, s.connected) {
         if (idle) {

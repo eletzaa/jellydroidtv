@@ -11,32 +11,32 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-/** Einstellung einer Funktion. Fernseher und Jellydroid App zeichnen beide dieselbe Liste. */
+/** Setting of a feature. TV and Jellydroid app both draw the same list. */
 sealed class Field(val id: String, val label: String) {
     class Toggle(id: String, label: String, val on: Boolean, val set: (Boolean) -> Unit) : Field(id, label)
-    /** Auswahl aus (Kennung, Name). */
+    /** Selection from (ID, name). */
     class Choice(id: String, label: String, val options: List<Pair<String, String>>, val current: String, val set: (String) -> Unit) : Field(id, label)
     class Text(id: String, label: String, val value: String, val set: (String) -> Unit) : Field(id, label)
-    /** Anmeldung bei Home Assistant: am Fernseher per QR-Code, in der App im Browser. */
+    /** Login to Home Assistant: via QR code on the TV, in the browser in the app. */
     class Login(id: String, label: String) : Field(id, label)
-    /** Geht nur am Fernseher, [page] = Seite der Launcher Konfiguration (leer = Menü-Taste). */
+    /** Only possible on the TV, [page] = page of the launcher configuration (empty = Menu key). */
     class OnTv(id: String, label: String, val page: String) : Field(id, label)
 }
 
 class Feature(val key: String, val name: String, val done: Boolean, val fields: List<Field>)
 
 /**
- * Funktionen, die eine Einrichtung brauchen, mit Schlüsseln wie in installer/daten/funktionen.tsv.
- * Neue Funktion mit Einstellungen: hier ergänzen, dann steht sie nach dem Update am Fernseher und in der App.
+ * Features that need setup, with keys as in installer/data/features.tsv.
+ * New feature with settings: add it here, then it shows up on the TV and in the app after the update.
  */
 object Features {
-    /** Neueste zuerst. Nur im Hauptthread. */
+    /** Newest first. Main thread only. */
     fun all(context: Context): List<Feature> {
         val cfg = LauncherConfig.live ?: LauncherConfig(context)
         val conf = context.getSharedPreferences("config", Context.MODE_PRIVATE)
         val p = HaPrefs(context)
         val ha = HomeAssistant
-        // Was sich an den Werten nicht erkennen lässt, steht im Stand des Installers. Ohne Datei gilt es als eingerichtet.
+        // What cannot be derived from the values is in the installer's state file. Without the file it counts as set up.
         val stand = stand(context)
         fun known(key: String) = stand == null || key in stand
         fun pick(id: String, label: String, list: List<Pair<String, String>>, cur: String, none: String?, set: (String) -> Unit): Field {
@@ -48,7 +48,7 @@ object Features {
         val out = mutableListOf<Feature>()
         out += Feature("tvname", "Name des Fernsehers", conf.contains(TvName.KEY) || known("tvname"),
             listOf(Field.Text("name", "Name für AirPlay und Jellydroid App", TvName.get(context)) { cfg.updateTvName(it) }))
-        out += Feature("handyapp", "Jellydroid App", PhoneRemote.phones.isNotEmpty(), listOf(Field.OnTv("pair", "Handy verbinden", "handy")))
+        out += Feature("handyapp", "Jellydroid App", PhoneRemote.phones.isNotEmpty(), listOf(Field.OnTv("pair", "Handy verbinden", "phone")))
         if (p.configured) {
             out += Feature("receiverauto", "Receiver automatisch ein/aus", p.receiverAuto && p.receiver.isNotBlank() && p.receiverSource.isNotBlank(), buildList {
                 add(Field.Toggle("auto", "Receiver automatisch ein/aus", p.receiverAuto) { p.setBool("receiver_auto", it) })
@@ -90,9 +90,9 @@ object Features {
 
     fun open(context: Context) = all(context).filter { !it.done }
 
-    /** Nach einer Änderung: den Stand für den Installer nachführen, damit er nichts doppelt vorschlägt. */
+    /** After a change: update the state file for the installer so it does not suggest anything twice. */
     fun changed(context: Context, key: String) {
-        // Beim Ändern gilt die Funktion als eingerichtet, außer ihre Werte sagen, dass sie aus ist
+        // After a change the feature counts as set up unless its values say that it is off
         val valued = setOf("airplay", "homeassistant", "musikplayer", "receiverauto", "handyapp")
         val done = key !in valued || all(context).firstOrNull { it.key == key }?.done == true
         write(context) { if (done) it + key else it - key }
@@ -100,7 +100,7 @@ object Features {
 
     fun markDone(context: Context, keys: List<String>) = write(context) { it + keys }
 
-    // ---------- installer-stand.txt (installer/launcher-schnittstelle/SCHNITTSTELLE.md) ----------
+    // ---------- installer-stand.txt (installer/launcher-interface/INTERFACE.md) ----------
 
     private fun file(context: Context) = File(context.getExternalFilesDir(null), "installer-stand.txt")
     private var cached: Pair<Long, Set<String>>? = null
@@ -114,12 +114,12 @@ object Features {
         return line.removePrefix("funktionen=").split(' ').filter { it.isNotBlank() }.toSet().also { cached = at to it }
     }
 
-    /** Fehlt die Datei, bleibt das so: dann gilt für den Installer alles bis zur installierten Version als eingerichtet. */
+    /** If the file is missing, it stays that way: the installer then treats everything up to the installed version as set up. */
     private fun write(context: Context, change: (Set<String>) -> Set<String>) {
         val old = stand(context) ?: return
         val new = change(old)
         if (new == old) return
-        // Die Datei gehört dem Installer (adb), ersetzen geht, hineinschreiben nicht immer
+        // The file belongs to the installer (adb); replacing it works, writing into it not always
         runCatching { file(context).let { it.delete(); it.writeText("funktionen=" + new.joinToString(" ") + "\n") } }
             .onFailure { android.util.Log.w("JellydroidUpdate", "installer-stand.txt", it) }
         cached = null
@@ -127,7 +127,7 @@ object Features {
 
     // ---------- Jellydroid App ----------
 
-    /** Ohne die Kopplung selbst: die ist mit der App schon erledigt. */
+    /** Without the pairing itself: with the app that is already done. */
     fun json(context: Context): JSONArray = JSONArray(all(context).filter { it.key != "handyapp" }.map { f ->
         JSONObject().put("key", f.key).put("name", f.name).put("done", f.done).put("fields", JSONArray(f.fields.map { x ->
             val o = JSONObject().put("id", x.id).put("label", x.label)
@@ -142,7 +142,7 @@ object Features {
         }))
     })
 
-    /** false = Feld oder Wert gibt es nicht. */
+    /** false = field or value does not exist. */
     fun set(context: Context, key: String, field: String, value: Any?): Boolean {
         when (val x = all(context).firstOrNull { it.key == key }?.fields?.firstOrNull { it.id == field }) {
             is Field.Toggle -> x.set(value as? Boolean ?: return false)

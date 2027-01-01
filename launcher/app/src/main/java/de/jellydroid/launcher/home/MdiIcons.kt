@@ -18,8 +18,8 @@ import androidx.tv.material3.Text
 import de.jellydroid.launcher.R
 
 /**
- * Home-Assistant-Symbole ("mdi:lightbulb-group" usw.) über die Schrift der Material Design Icons
- * (Pictogrammers, Lizenz in assets/mdi-LICENSE.txt). Zuordnung Name → Zeichen in assets/mdi.txt.
+ * Home Assistant icons ("mdi:lightbulb-group" etc.) via the font of the Material Design Icons
+ * (Pictogrammers, license in assets/mdi-LICENSE.txt). Mapping name → glyph in assets/mdi.txt.
  */
 object MdiIcons {
     private val family = FontFamily(Font(R.font.mdi_icons))
@@ -36,14 +36,14 @@ object MdiIcons {
         }.getOrDefault(emptyMap()).also { map = it }
     }
 
-    /** Zeichen für "mdi:name", null wenn unbekannt oder kein mdi-Symbol. */
+    /** Glyph for "mdi:name", null if unknown or not an mdi icon. */
     fun glyph(context: Context, icon: String?): String? {
         val name = icon?.takeIf { it.startsWith("mdi:") }?.removePrefix("mdi:") ?: return null
         val cp = load(context)[name] ?: return null
         return String(Character.toChars(cp))
     }
 
-    /** Zeichnet das Symbol; ohne bekanntes Symbol [fallback]. */
+    /** Draws the icon; [fallback] if the icon is unknown. */
     @Composable
     fun Icon(icon: String?, color: Color, size: Dp, modifier: Modifier = Modifier, fallback: @Composable () -> Unit) {
         val g = glyph(LocalContext.current, icon)
